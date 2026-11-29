@@ -222,7 +222,15 @@
       "allergiesLabel": "Autres allergies (séparées par des virgules)",
       "allergiesPlaceholder": "ex : kiwi, ananas",
       "allergiesUnknownTitle": "Termes non reconnus",
-      "allergiesUnknownMessage": "Nous ne connaissons pas : {{terms}}. Les recettes qui citent ces mots seront masquées, mais un produit qui en contient sous un autre nom restera visible. Vérifiez toujours les ingrédients."
+      "allergiesUnknownMessage": "Nous ne connaissons pas : {{terms}}. Les recettes qui citent ces mots seront masquées, mais un produit qui en contient sous un autre nom restera visible. Vérifiez toujours les ingrédients.",
+      "errors": {
+        "emailInvalid": "Cette adresse email n'est pas valide.",
+        "emailTaken": "Cette adresse email est déjà utilisée par un autre compte.",
+        "ageOutOfRange": "L'âge doit être compris entre 1 et 130 ans.",
+        "locationInvalid": "La ville ou la région ne doit pas dépasser 100 caractères.",
+        "allergyListInvalid": "La liste d'allergies est trop longue : 100 termes de 100 caractères au plus.",
+        "saveFailed": "Impossible d'enregistrer vos modifications. Réessayez."
+      }
     },
     "allergens": {
       "gluten": "Gluten",

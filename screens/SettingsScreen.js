@@ -84,6 +84,16 @@ import InlineMessage from '../components/feedback/InlineMessage';
 
 const ICON_SIZE = 18;
 
+// Refusals of PUT /users/profile the modals can meet, by the API's English
+// `error` (cookez-backend docs/api-contracts.md). Any other one gets saveFailed.
+const PROFILE_ERROR_KEYS = {
+  'Email is not valid': 'settings.modals.errors.emailInvalid',
+  'Email already exists': 'settings.modals.errors.emailTaken',
+  'Age out of range': 'settings.modals.errors.ageOutOfRange',
+  'Invalid location': 'settings.modals.errors.locationInvalid',
+  'Invalid allergy list': 'settings.modals.errors.allergyListInvalid',
+};
+
 export default function SettingsScreen({ navigation }) {
   const css = useTheme();
   const t = useT();
@@ -185,7 +195,10 @@ export default function SettingsScreen({ navigation }) {
           closeModal();
         }
       } else {
-        setModalMessage({ type: 'error', text: data.error || t('common.networkError') });
+        setModalMessage({
+          type: 'error',
+          text: t(PROFILE_ERROR_KEYS[data.error] || 'settings.modals.errors.saveFailed'),
+        });
       }
     } catch {
       setModalMessage({ type: 'error', text: t('common.networkError') });
