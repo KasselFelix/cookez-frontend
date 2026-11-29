@@ -28,6 +28,24 @@ describe('SignUp', () => {
     expect(screen.queryByTestId('signup-error')).toBeNull();
   });
 
+  it.each([
+    [
+      'the API (JSON, English error)',
+      { result: false, error: 'Too many accounts created, try again later' },
+    ],
+    ['the firewall (plain text)', 'Too Many Requests'],
+  ])('shows a translated message on a 429 from %s', async (_label, body) => {
+    mockFetchJson(body, { status: 429, ok: false });
+    await openAndSubmit();
+
+    expect(
+      await screen.findByText(
+        'Too many accounts created from this network. Please try again later.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText('Network error. Please try again.')).toBeNull();
+  });
+
   it('shows a network error in the modal', async () => {
     mockFetchError();
     await openAndSubmit();

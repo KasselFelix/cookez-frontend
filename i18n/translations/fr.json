@@ -29,6 +29,8 @@
     "profile": "Profil"
   },
   "auth": {
+    "tooManySignIns": "Trop de tentatives de connexion. Réessayez dans quelques minutes.",
+    "tooManySignUps": "Trop de comptes créés depuis ce réseau. Réessayez plus tard.",
     "gate": {
       "title": "Créez un compte pour continuer",
       "reason": {

@@ -47,6 +47,12 @@ export default function SignIn({ navigation }) {
         }),
       });
 
+      // Too many attempts: the API's 429 is JSON with an English error, the
+      // firewall's is plain text. Both get the same translated message.
+      if (response.status === 429) {
+        setError(t('auth.tooManySignIns'));
+        return;
+      }
       const data = await response.json();
       if (data.result) {
         await AsyncStorage.setItem('userToken', data.userLogged.token);

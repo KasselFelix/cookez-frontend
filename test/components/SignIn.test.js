@@ -30,6 +30,22 @@ describe('SignIn', () => {
     expect(screen.queryByTestId('login-error')).toBeNull();
   });
 
+  it.each([
+    [
+      'the API (JSON, English error)',
+      { result: false, error: 'Too many sign-in attempts, try again later' },
+    ],
+    ['the firewall (plain text)', 'Too Many Requests'],
+  ])('shows a translated message on a 429 from %s', async (_label, body) => {
+    mockFetchJson(body, { status: 429, ok: false });
+    await openAndSubmit();
+
+    expect(
+      await screen.findByText('Too many sign-in attempts. Please try again in a few minutes.'),
+    ).toBeTruthy();
+    expect(screen.queryByText('Network error. Please try again.')).toBeNull();
+  });
+
   it('shows a network error in the modal', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     mockFetchError();
