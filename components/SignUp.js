@@ -54,7 +54,11 @@ export default function SignUp({ navigation }) {
         },
       }),
     })
-      .then((res) => res.json())
+      // Too many accounts from this network: the API's 429 is JSON with an
+      // English error, the firewall's is plain text. Both get one translated message.
+      .then((res) =>
+        res.status === 429 ? { result: false, error: t('auth.tooManySignUps') } : res.json(),
+      )
       .then((data) => {
         // console.log(data);
         if (data.result) {
