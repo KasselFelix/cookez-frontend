@@ -681,7 +681,9 @@ function EditModal({ schemaKind, draft, setDraft, message, isSaving, onSave, onC
             type={message?.type}
             title={message?.title}
             message={message?.text}
-            style={{ marginTop: css.spacing.sm }}
+            // The bottom margin exists only with a message: it keeps the
+            // buttons off it, as the fields above keep their own gap.
+            style={{ marginTop: css.spacing.sm, marginBottom: css.spacing.sm }}
           />
           <View style={[styles.modalActions, { marginTop: css.spacing.sm }]}>
             {savedWithWarning ? (
