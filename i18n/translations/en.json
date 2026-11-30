@@ -222,7 +222,16 @@
       "allergiesLabel": "Other allergies (comma-separated)",
       "allergiesPlaceholder": "e.g. kiwi, pineapple",
       "allergiesUnknownTitle": "Unrecognized terms",
-      "allergiesUnknownMessage": "We don't know: {{terms}}. Recipes that name these words will be hidden, but a product that contains them under another name stays visible. Always check the ingredients."
+      "allergiesUnknownMessage": "We don't know: {{terms}}. Recipes that name these words will be hidden, but a product that contains them under another name stays visible. Always check the ingredients.",
+      "errors": {
+        "emailInvalid": "This email address is not valid.",
+        "emailTaken": "This email address is already used by another account.",
+        "ageOutOfRange": "Age must be between 1 and 130.",
+        "locationInvalid": "City or region must be 100 characters or fewer.",
+        "allergyListInvalid": "The allergy list is too long: at most 100 terms of 100 characters.",
+        "saveFailed": "Your changes could not be saved. Please try again.",
+        "sessionExpired": "Your session has expired. Sign in again to save your changes."
+      }
     },
     "allergens": {
       "gluten": "Gluten",
