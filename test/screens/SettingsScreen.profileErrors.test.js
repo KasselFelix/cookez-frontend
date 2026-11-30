@@ -8,20 +8,59 @@ import { renderWithProviders } from '../helpers/renderWithProviders';
 // The Reanimated test mock has no LinearTransition, and these rows are unrelated.
 jest.mock('../../components/profile/ExpandableSettingsRow', () => () => null);
 
-// PUT /users/profile refuses with an English `error`: the modal shows it translated.
-async function saveRefusedWith(body, status = 200) {
+async function savePersonal({
+  body = { result: true, updated: {} },
+  status = 200,
+  user,
+  edit,
+} = {}) {
   global.fetch = jest.fn(async () => ({ status, ok: status < 400, json: async () => body }));
   renderWithProviders(<SettingsScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() }} />, {
-    preloadedState: { user: makeUserState() },
+    preloadedState: { user: makeUserState(user) },
   });
   await act(async () => {
     fireEvent.press(screen.getByText('Personal info'));
   });
+  if (edit) edit();
   await act(async () => {
     fireEvent.press(screen.getByRole('button', { name: 'Save' }));
   });
+}
+
+// PUT /users/profile refuses with an English `error`: the modal shows it translated.
+async function saveRefusedWith(body, status = 200) {
+  await savePersonal({ body, status });
   return screen.findByTestId('settings-modal-message');
 }
+
+const sentBody = () => {
+  const call = global.fetch.mock.calls.find(([url]) => String(url).includes('/users/profile'));
+  return JSON.parse(call[1].body);
+};
+
+describe('SettingsScreen, personal info save', () => {
+  const realFetch = global.fetch;
+
+  afterEach(() => {
+    global.fetch = realFetch;
+  });
+
+  it('sends no email when it is unchanged, so an account without one can still save', async () => {
+    await savePersonal({
+      user: { email: '' },
+      edit: () => fireEvent.changeText(screen.getByLabelText('Bio'), 'new bio'),
+    });
+    expect(sentBody()).toMatchObject({ bio: 'new bio' });
+    expect(sentBody()).not.toHaveProperty('email');
+  });
+
+  it('sends the email once changed', async () => {
+    await savePersonal({
+      edit: () => fireEvent.changeText(screen.getByLabelText('Email'), 'new@cookez.app'),
+    });
+    expect(sentBody().email).toBe('new@cookez.app');
+  });
+});
 
 describe('SettingsScreen, refused profile save', () => {
   const realFetch = global.fetch;
@@ -35,6 +74,8 @@ describe('SettingsScreen, refused profile save', () => {
     ['Email is not valid', 200, 'This email address is not valid.'],
     ['Age out of range', 200, 'Age must be between 1 and 130.'],
     ['Invalid location', 400, 'City or region must be 100 characters or fewer.'],
+    ['Invalid token', 401, 'Your session has expired. Sign in again to save your changes.'],
+    ['Unauthorized', 401, 'Your session has expired. Sign in again to save your changes.'],
     [
       'Invalid allergy list',
       400,

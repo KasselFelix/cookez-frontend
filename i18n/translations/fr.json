@@ -229,7 +229,8 @@
         "ageOutOfRange": "L'âge doit être compris entre 1 et 130 ans.",
         "locationInvalid": "La ville ou la région ne doit pas dépasser 100 caractères.",
         "allergyListInvalid": "La liste d'allergies est trop longue : 100 termes de 100 caractères au plus.",
-        "saveFailed": "Impossible d'enregistrer vos modifications. Réessayez."
+        "saveFailed": "Impossible d'enregistrer vos modifications. Réessayez.",
+        "sessionExpired": "Votre session a expiré. Reconnectez-vous pour enregistrer vos modifications."
       }
     },
     "allergens": {

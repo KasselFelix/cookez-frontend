@@ -92,6 +92,9 @@ const PROFILE_ERROR_KEYS = {
   'Age out of range': 'settings.modals.errors.ageOutOfRange',
   'Invalid location': 'settings.modals.errors.locationInvalid',
   'Invalid allergy list': 'settings.modals.errors.allergyListInvalid',
+  // 401 of requireAuth: a sign-in on another device replaced the token.
+  'Invalid token': 'settings.modals.errors.sessionExpired',
+  Unauthorized: 'settings.modals.errors.sessionExpired',
 };
 
 export default function SettingsScreen({ navigation }) {
@@ -270,7 +273,9 @@ export default function SettingsScreen({ navigation }) {
         return putUpdate({
           firstname: draft.firstname,
           lastname: draft.lastname,
-          email: draft.email,
+          // Sent only when changed: an account without an email would see the
+          // whole save refused as "not valid".
+          ...(draft.email !== (user.email || '') ? { email: draft.email } : {}),
           age: Number(draft.age) || 0,
           bio: draft.bio,
           // Region is the only field we update inside the location object.
