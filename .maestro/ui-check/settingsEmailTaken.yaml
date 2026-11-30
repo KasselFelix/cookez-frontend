@@ -1,6 +1,7 @@
 # Settings, Personal info modal refused with 409 "Email already exists" (plan 010, 2.27): the
 # translated InlineMessage in the five themes (or THEME). The email is the one of the second
-# account of the dev base (test@mail.fr); nothing is saved.
+# account of the dev base (test@mail.fr); nothing is saved. Not run by the CI: its seed has no
+# such account, and the save would then succeed.
 appId: com.v2.cookez.dev
 ---
 - runFlow: ../common/relaunch.yaml
@@ -11,17 +12,19 @@ appId: com.v2.cookez.dev
     visible:
       id: profile-screen
     timeout: 20000
-- tapOn: (Paramètres|Settings)
-- tapOn: (Informations personnelles|Personal info)
-# eraseText deletes before the cursor: tap the end of the field (its value is the dev account's
-# email, see verify.mjs account) so the whole email goes.
 - tapOn:
-    text: verify-dev@cookez\.invalid
+    id: profile-settings
+- tapOn:
+    id: settings-personal
+# eraseText deletes before the cursor: tap the end of the filled field (README).
+- tapOn:
+    id: settings-field-email
     point: 98%,50%
-- eraseText: 60
+- eraseText: 100
 - inputText: test@mail.fr
 - hideKeyboard
-- tapOn: (Enregistrer|Save)
+- tapOn:
+    id: settings-modal-save
 - extendedWaitUntil:
     visible:
       id: settings-modal-message

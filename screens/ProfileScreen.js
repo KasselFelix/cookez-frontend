@@ -225,9 +225,10 @@ function RecipeGrid({ data, prefix, emptyLabel, columns, css, navigation }) {
   );
 }
 
-function TopBarButton({ label, onPress, badge, children, css }) {
+function TopBarButton({ label, onPress, badge, children, css, testID }) {
   return (
     <TouchableOpacity
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={8}
@@ -662,6 +663,7 @@ export default function ProfileScreen({ navigation, route }) {
         <TopBarButton
           label={t('profile.topBarSettings')}
           onPress={() => navigation.navigate('Settings')}
+          testID="profile-settings"
           css={css}
         >
           <SettingsIcon size={25} color={css.palette.neutral900} />

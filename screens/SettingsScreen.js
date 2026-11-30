@@ -376,6 +376,7 @@ export default function SettingsScreen({ navigation }) {
         icon={<UserIcon size={ICON_SIZE} color={iconColor} />}
         label={t('settings.account.personal')}
         onPress={() => openModal('personal')}
+        testID="settings-personal"
       />
       <SettingsRow
         icon={<Lock size={ICON_SIZE} color={iconColor} />}
@@ -671,6 +672,7 @@ function EditModal({ schemaKind, draft, setDraft, message, isSaving, onSave, onC
                   placeholderTextColor={css.input.placeholderColor}
                   multiline={multiline}
                   accessibilityLabel={label}
+                  testID={`settings-field-${key}`}
                   value={draft[key]}
                   onChangeText={(v) => setDraft((d) => ({ ...d, [key]: v }))}
                   {...rest}
@@ -696,6 +698,7 @@ function EditModal({ schemaKind, draft, setDraft, message, isSaving, onSave, onC
                 <ModalButton
                   primary
                   label={t('common.save')}
+                  testID="settings-modal-save"
                   text={isSaving ? t('common.saving') : t('common.save')}
                   onPress={onSave}
                   disabled={isSaving}
@@ -711,9 +714,18 @@ function EditModal({ schemaKind, draft, setDraft, message, isSaving, onSave, onC
 }
 
 // Button of the edit modal: primary (filled) or secondary (outlined).
-function ModalButton({ label, text = label, onPress, primary = false, disabled = false, css }) {
+function ModalButton({
+  label,
+  text = label,
+  onPress,
+  primary = false,
+  disabled = false,
+  css,
+  testID,
+}) {
   return (
     <TouchableOpacity
+      testID={testID}
       onPress={onPress}
       disabled={disabled}
       style={[
