@@ -54,6 +54,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { joinAllergies, splitAllergies } from '../modules/allergenOptions';
 import { patchUserSettings, putUserProfile } from '../modules/recipesApi';
+import { profileErrorKey } from '../modules/profileErrors';
 import { clearCache as clearRecipeCache } from '../modules/recipeCache';
 import { exitToHome } from '../modules/sessionNavigation';
 import { setComments } from '../reducers/comment';
@@ -83,19 +84,6 @@ import { useToast } from '../contexts/ToastProvider';
 import InlineMessage from '../components/feedback/InlineMessage';
 
 const ICON_SIZE = 18;
-
-// Refusals of PUT /users/profile the modals can meet, by the API's English
-// `error` (cookez-backend docs/api-contracts.md). Any other one gets saveFailed.
-const PROFILE_ERROR_KEYS = {
-  'Email is not valid': 'settings.modals.errors.emailInvalid',
-  'Email already exists': 'settings.modals.errors.emailTaken',
-  'Age out of range': 'settings.modals.errors.ageOutOfRange',
-  'Invalid location': 'settings.modals.errors.locationInvalid',
-  'Invalid allergy list': 'settings.modals.errors.allergyListInvalid',
-  // 401 of requireAuth: a sign-in on another device replaced the token.
-  'Invalid token': 'settings.modals.errors.sessionExpired',
-  Unauthorized: 'settings.modals.errors.sessionExpired',
-};
 
 export default function SettingsScreen({ navigation }) {
   const css = useTheme();
@@ -200,7 +188,7 @@ export default function SettingsScreen({ navigation }) {
       } else {
         setModalMessage({
           type: 'error',
-          text: t(PROFILE_ERROR_KEYS[data.error] || 'settings.modals.errors.saveFailed'),
+          text: t(profileErrorKey(data.error)),
         });
       }
     } catch {

@@ -51,6 +51,7 @@ import { resolveRecipeImageSource } from '../modules/recipeImage';
 import RecipeImage from '../components/recipe/RecipeImage';
 import { addPantryItem, getPantry, removePantryItem, updatePantryItem } from '../modules/pantryApi';
 import { putUserProfile } from '../modules/recipesApi';
+import { profileErrorKey } from '../modules/profileErrors';
 import {
   addItem,
   removeItem,
@@ -439,7 +440,7 @@ export default function ProfileScreen({ navigation, route }) {
         // fields (post-normalisation), so we can dispatch it as-is.
         if (data.updated) dispatch(updateUserInStore(data.updated));
       } else {
-        showToast({ type: 'error', message: data.error || t('common.networkError') });
+        showToast({ type: 'error', message: t(profileErrorKey(data.error)) });
       }
     } catch {
       showToast({ type: 'error', message: t('common.networkError') });

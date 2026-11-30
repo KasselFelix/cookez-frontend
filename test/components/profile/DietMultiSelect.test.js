@@ -41,8 +41,8 @@ describe('DietMultiSelect', () => {
 });
 
 describe('DietMultiSelect errors (plan 020)', () => {
-  it('shows a failed save inside the modal and keeps it open', async () => {
-    mockFetchJsonAlways({ result: false, error: 'Invalid diet' });
+  it('shows a failed save inside the modal, translated, and keeps it open', async () => {
+    mockFetchJsonAlways({ result: false, error: 'Invalid token' });
     const onClose = jest.fn();
     renderWithProviders(<DietMultiSelect visible onClose={onClose} />, {
       withNavigation: false,
@@ -55,7 +55,10 @@ describe('DietMultiSelect errors (plan 020)', () => {
     fireEvent.press(await screen.findByLabelText('Gluten free'));
     fireEvent.press(screen.getByText('Save'));
 
-    expect(await screen.findByText('Invalid diet')).toBeTruthy();
+    expect(
+      await screen.findByText('Your session has expired. Sign in again to save your changes.'),
+    ).toBeTruthy();
+    expect(screen.queryByText('Invalid token')).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
 
     // The next choice clears it.
