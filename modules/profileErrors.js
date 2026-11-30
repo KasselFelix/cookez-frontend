@@ -2,17 +2,17 @@
 // (cookez-backend docs/api-contracts.md), mapped to their i18n keys. The app
 // never shows the raw `error`: any refusal missing here gets saveFailed.
 export const PROFILE_ERROR_KEYS = {
-  'Email is not valid': 'settings.modals.errors.emailInvalid',
-  'Email already exists': 'settings.modals.errors.emailTaken',
-  'Age out of range': 'settings.modals.errors.ageOutOfRange',
-  'Invalid location': 'settings.modals.errors.locationInvalid',
-  'Invalid allergy list': 'settings.modals.errors.allergyListInvalid',
+  'Email is not valid': 'profileErrors.emailInvalid',
+  'Email already exists': 'profileErrors.emailTaken',
+  'Age out of range': 'profileErrors.ageOutOfRange',
+  'Invalid location': 'profileErrors.locationInvalid',
+  'Invalid allergy list': 'profileErrors.allergyListInvalid',
   // 401 of requireAuth: a sign-in on another device replaced the token.
-  'Invalid token': 'settings.modals.errors.sessionExpired',
-  Unauthorized: 'settings.modals.errors.sessionExpired',
+  'Invalid token': 'profileErrors.sessionExpired',
+  Unauthorized: 'profileErrors.sessionExpired',
 };
 
-const SAVE_FAILED = 'settings.modals.errors.saveFailed';
+const SAVE_FAILED = 'profileErrors.saveFailed';
 
 const lookup = (table, error) =>
   typeof error === 'string' && Object.prototype.hasOwnProperty.call(table, error)
