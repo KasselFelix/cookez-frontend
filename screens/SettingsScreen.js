@@ -264,7 +264,9 @@ export default function SettingsScreen({ navigation }) {
           // Sent only when changed: an account without an email would see the
           // whole save refused as "not valid".
           ...(draft.email !== (user.email || '') ? { email: draft.email } : {}),
-          age: Number(draft.age) || 0,
+          // Same for the age: an account without one sent 0, which the back
+          // refuses as "Age out of range", so nothing could be saved.
+          ...(draft.age !== String(user.age ?? '') ? { age: Number(draft.age) || 0 } : {}),
           bio: draft.bio,
           // Region is the only field we update inside the location object.
           // Coords + consent are owned by LocationToggle.

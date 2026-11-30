@@ -54,6 +54,22 @@ describe('SettingsScreen, personal info save', () => {
     expect(sentBody()).not.toHaveProperty('email');
   });
 
+  it('sends no age when it is unchanged, so an account without one can still save', async () => {
+    await savePersonal({
+      user: { age: undefined },
+      edit: () => fireEvent.changeText(screen.getByLabelText('Bio'), 'new bio'),
+    });
+    expect(sentBody()).toMatchObject({ bio: 'new bio' });
+    expect(sentBody()).not.toHaveProperty('age');
+  });
+
+  it('sends the age once changed', async () => {
+    await savePersonal({
+      edit: () => fireEvent.changeText(screen.getByLabelText('Age'), '42'),
+    });
+    expect(sentBody().age).toBe(42);
+  });
+
   it('sends the email once changed', async () => {
     await savePersonal({
       edit: () => fireEvent.changeText(screen.getByLabelText('Email'), 'new@cookez.app'),
