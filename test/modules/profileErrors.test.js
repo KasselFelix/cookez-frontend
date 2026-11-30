@@ -8,6 +8,12 @@ describe('profileErrorKey', () => {
   it('maps each known refusal to its key', () => {
     expect(profileErrorKey('Email already exists')).toBe('profileErrors.emailTaken');
     expect(profileErrorKey('Invalid token')).toBe('profileErrors.sessionExpired');
+    // Account deleted after requireAuth: no retry can succeed.
+    expect(profileErrorKey('User not found')).toBe('profileErrors.sessionExpired');
+  });
+
+  it('accepts null overrides', () => {
+    expect(profileErrorKey('Invalid token', null)).toBe('profileErrors.sessionExpired');
   });
 
   it.each([undefined, null, '', 'Internal server error', 'constructor', '__proto__', 42])(

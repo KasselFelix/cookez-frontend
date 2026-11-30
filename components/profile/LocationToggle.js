@@ -54,7 +54,13 @@ export default function LocationToggle() {
         if (data.updated) dispatch(updateUserInStore(data.updated));
         return true;
       }
-      show({ type: 'error', message: t(profileErrorKey(data.error, LOCATION_ERROR_KEYS)) });
+      const key = profileErrorKey(data.error, LOCATION_ERROR_KEYS);
+      // A location refusal reads like the other location errors, with their title.
+      const title =
+        key === LOCATION_ERROR_KEYS['Invalid location']
+          ? t('settings.location.errorTitle')
+          : undefined;
+      show({ type: 'error', title, message: t(key) });
       return false;
     } catch {
       show({ type: 'error', message: t('common.networkError') });

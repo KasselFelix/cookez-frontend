@@ -10,6 +10,8 @@ export const PROFILE_ERROR_KEYS = {
   // 401 of requireAuth: a sign-in on another device replaced the token.
   'Invalid token': 'profileErrors.sessionExpired',
   Unauthorized: 'profileErrors.sessionExpired',
+  // The account was deleted after requireAuth: a retry can never succeed.
+  'User not found': 'profileErrors.sessionExpired',
 };
 
 const SAVE_FAILED = 'profileErrors.saveFailed';
@@ -26,6 +28,6 @@ const lookup = (table, error) =>
  *   for one caller, e.g. a refusal whose shared text names a field it never sends.
  * @returns {string}
  */
-export function profileErrorKey(error, overrides = {}) {
-  return lookup(overrides, error) || lookup(PROFILE_ERROR_KEYS, error) || SAVE_FAILED;
+export function profileErrorKey(error, overrides) {
+  return lookup(overrides ?? {}, error) || lookup(PROFILE_ERROR_KEYS, error) || SAVE_FAILED;
 }
