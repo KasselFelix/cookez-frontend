@@ -1,4 +1,4 @@
-// Base URL of the Cookez API. No fallback (audit 2.9): a build or a CI run
+// Base URL of the Cookez API. No fallback: a build or a CI run
 // without the variable used to target production silently. In a bundle, the
 // variable is inlined when Metro builds it, and metro.config.js already
 // refuses to start without it; this error covers the other paths (Jest).

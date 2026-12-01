@@ -26,7 +26,7 @@ export function resolveVideoUrl(recipe) {
 }
 
 // Exact hosts: a substring test let `youtube.com.evil.com` or
-// `x.com/?a=.youtube.com` pass for YouTube (audit 2.4).
+// `x.com/?a=.youtube.com` pass for YouTube.
 const YOUTUBE_HOSTS = new Set([
   'youtube.com',
   'www.youtube.com',
