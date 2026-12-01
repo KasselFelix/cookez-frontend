@@ -32,6 +32,16 @@
     "tooManySignIns": "Too many sign-in attempts. Please try again in a few minutes.",
     "tooManySignUps": "Too many accounts created from this network. Please try again later.",
     "passwordTooShort": "Password must be at least 8 characters.",
+    "signUp": {
+      "title": "Register",
+      "firstname": "First name",
+      "lastname": "Last name",
+      "username": "Username",
+      "age": "Age",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign up"
+    },
     "gate": {
       "title": "Create an account to continue",
       "reason": {

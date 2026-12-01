@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch } from 'react-redux';
+import { useTheme } from '../contexts/ThemeProvider';
 import addressIp from '../modules/addressIp';
 import { enterApp } from '../modules/sessionNavigation';
 import { addUserToStore } from '../reducers/user';
 import buttonStyles from '../styles/Button';
-import css from '../styles/Global';
 import MyButton from './MyButton';
 import InlineMessage from './feedback/InlineMessage';
 import useT from '../i18n/useT';
@@ -28,6 +28,21 @@ export default function SignUp({ navigation }) {
   // Error shown inside the modal: a toast would stay hidden under it.
   const [error, setError] = useState('');
   const t = useT();
+  const css = useTheme();
+  const inputStyle = [
+    styles.input,
+    {
+      backgroundColor: css.input.bg,
+      borderColor: css.input.borderColor,
+      borderWidth: css.input.borderWidth,
+      borderRadius: css.input.borderRadius,
+      paddingVertical: css.input.paddingV,
+      paddingHorizontal: css.input.paddingH,
+      color: css.input.textColor,
+      fontFamily: css.input.fontFamily,
+      fontSize: css.input.fontSize,
+    },
+  ];
   // Typing again clears the last error.
   const edit = (setter) => (value) => {
     setter(value);
@@ -100,12 +115,12 @@ export default function SignUp({ navigation }) {
           setError('');
           setModalVisible(true);
         }}
+        testID="signup-open"
         text={'SIGN UP'}
         buttonType={buttonStyles.buttonOne}
       />
       <Modal visible={modalVisible} animationtType="fade" transparent>
-        <View style={styles.modal}>
-          {/* <View  style={styles.modalContainer}> */}
+        <View style={[styles.modal, { backgroundColor: css.palette.overlayDark }]}>
           {submitted ? (
             <LottieView
               source={require('../assets/animation/Animation - 1723553895120.json')}
@@ -115,78 +130,101 @@ export default function SignUp({ navigation }) {
               style={styles.lottieAnim}
             />
           ) : (
-            <View style={styles.shadowView}>
-              <ScrollView style={styles.scroll} automaticallyAdjustKeyboardInsets={true}>
-                <Text style={styles.modalTitle}>Register</Text>
+            <View
+              style={[
+                styles.card,
+                {
+                  backgroundColor: css.palette.surfaceCard,
+                  borderRadius: css.radius.lg,
+                  padding: css.spacing.md,
+                  ...css.shadow.lg,
+                },
+              ]}
+            >
+              {/* On a small screen the buttons fall below the card: the bar shows it scrolls. */}
+              <ScrollView automaticallyAdjustKeyboardInsets={true} persistentScrollbar={true}>
+                <Text
+                  style={{
+                    color: css.palette.neutral900,
+                    fontFamily: css.typography.fontHeading,
+                    fontSize: css.typography.h3Size,
+                    marginBottom: css.spacing.sm,
+                  }}
+                >
+                  {t('auth.signUp.title')}
+                </Text>
 
-                {/*lire la doc pour specifier les options manquante */}
                 <TextInput
-                  placeholder="firstname"
-                  placeholderTextColor={'grey'}
-                  style={styles.formStyle}
+                  placeholder={t('auth.signUp.firstname')}
+                  placeholderTextColor={css.input.placeholderColor}
+                  style={inputStyle}
                   value={firstname}
                   onChangeText={edit(setFirstname)}
                 />
                 <TextInput
-                  placeholder="lastname"
-                  placeholderTextColor={'grey'}
-                  style={styles.formStyle}
+                  placeholder={t('auth.signUp.lastname')}
+                  placeholderTextColor={css.input.placeholderColor}
+                  style={inputStyle}
                   value={lastname}
                   onChangeText={edit(setLastname)}
                 />
                 <TextInput
-                  placeholder="username"
-                  placeholderTextColor={'grey'}
-                  style={styles.formStyle}
+                  placeholder={t('auth.signUp.username')}
+                  placeholderTextColor={css.input.placeholderColor}
+                  autoCapitalize="none"
+                  style={inputStyle}
                   value={username}
                   onChangeText={edit(setUsername)}
                 />
                 <TextInput
-                  placeholder="age"
-                  placeholderTextColor={'grey'}
-                  style={styles.formStyle}
+                  placeholder={t('auth.signUp.age')}
+                  placeholderTextColor={css.input.placeholderColor}
+                  keyboardType="number-pad"
+                  style={inputStyle}
                   value={age}
                   onChangeText={edit(setAge)}
                 />
                 <TextInput
-                  placeholder="email"
-                  placeholderTextColor={'grey'}
-                  KeyboardType={'email-address'}
-                  InputModeOptions={'email'}
-                  textContentType={'emailAddress'}
-                  autoCapitalize={'email'}
-                  style={styles.formStyle}
+                  placeholder={t('auth.signUp.email')}
+                  placeholderTextColor={css.input.placeholderColor}
+                  keyboardType="email-address"
+                  textContentType="emailAddress"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  style={inputStyle}
                   value={email}
                   onChangeText={edit(setEmail)}
                 />
                 <TextInput
-                  placeholder="password"
-                  placeholderTextColor={'grey'}
+                  testID="signup-password"
+                  placeholder={t('auth.signUp.password')}
+                  placeholderTextColor={css.input.placeholderColor}
                   textContentType="password"
                   autoComplete="new-password"
+                  autoCapitalize="none"
                   secureTextEntry={true}
-                  style={styles.formStyle}
+                  style={inputStyle}
                   value={password}
                   onChangeText={edit(setPassword)}
                 />
 
                 <InlineMessage testID="signup-error" message={error} style={styles.error} />
-                <MyButton
-                  dataFlow={signUpUser}
-                  text="Signup"
-                  buttonType={buttonStyles.buttonThree}
-                />
-
-                <MyButton
-                  dataFlow={() => setModalVisible(false)}
-                  text="Close"
-                  buttonType={buttonStyles.buttonThree}
-                />
+                <View style={{ gap: css.spacing.sm, marginTop: css.spacing.sm }}>
+                  <MyButton
+                    testID="signup-submit"
+                    dataFlow={signUpUser}
+                    text={t('auth.signUp.submit')}
+                    buttonType={buttonStyles.buttonThree}
+                  />
+                  <MyButton
+                    dataFlow={() => setModalVisible(false)}
+                    text={t('common.close')}
+                    buttonType={buttonStyles.buttonThree}
+                  />
+                </View>
               </ScrollView>
             </View>
           )}
-
-          {/* </View> */}
         </View>
       </Modal>
     </SafeAreaView>
@@ -202,67 +240,20 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
   },
-  modalContainer: {
-    backgroundColor: css.palette.secondary500,
-    borderRadius: 20,
-    padding: 20,
-    alignItems: 'center',
-    width: '80%',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.8,
-    shadowRadius: 2,
-    elevation: 5,
+  card: {
+    width: '85%',
+    maxHeight: '90%',
   },
-  scroll: {
-    backgroundColor: css.palette.secondary500,
-    borderRadius: 20,
-    padding: 20,
+  input: {
     width: '100%',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.8,
-    shadowRadius: 2,
-    elevation: 5,
+    marginVertical: 4,
   },
-  modalTitle: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    color: css.palette.primary800,
-    fontWeight: 'bold',
-    fontFamily: css.typography.fontHeading,
-    marginBottom: 5,
-  },
-  formStyle: {
-    width: '100%',
-    borderWidth: 2,
-    borderColor: '#264143',
-    borderRadius: 10,
-    padding: 12,
-    marginVertical: 10,
-    fontSize: 15,
-  },
-
   error: {
-    marginVertical: 8,
+    marginTop: 8,
   },
   lottieAnim: {
     width: '100%',
     height: '100%',
-  },
-
-  shadowView: {
-    backgroundColor: '#abd1c6',
-    borderRadius: 20,
-    padding: 20,
-    width: '80%',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.8,
-    shadowRadius: 2,
-    elevation: 5,
   },
 });

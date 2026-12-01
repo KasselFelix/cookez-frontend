@@ -33,7 +33,7 @@ jobs:
       - run: yarn install --frozen-lockfile
       # Warning budget: a PR may not add any. Lower it each time a cleanup
       # removes some.
-      - run: yarn lint --max-warnings 240
+      - run: yarn lint --max-warnings 238
       - run: yarn test --ci
       # Non bloquant tant que app.json, les icônes et les versions SDK 54 ne sont pas corrigés
       # (plan, phase 6). Repasse-le bloquant ensuite en retirant continue-on-error.

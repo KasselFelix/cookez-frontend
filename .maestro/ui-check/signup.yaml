@@ -1,0 +1,28 @@
+# Sign-up modal with the "password too short" message, in the five themes (or THEME). The app
+# refuses a password under 8 characters before any request: nothing reaches the backend.
+appId: com.v2.cookez.dev
+---
+- runFlow: ../common/launch.yaml
+- tapOn:
+    id: home-connect
+- extendedWaitUntil:
+    visible:
+      id: login-screen
+    timeout: 20000
+- tapOn:
+    id: signup-open
+- tapOn:
+    id: signup-password
+- inputText: abcdefg
+- hideKeyboard
+- tapOn:
+    id: signup-submit
+- extendedWaitUntil:
+    visible:
+      id: signup-error
+    timeout: 10000
+- waitForAnimationToEnd
+- runFlow:
+    file: ../common/capture.yaml
+    env:
+      SCREEN: signup

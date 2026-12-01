@@ -16,9 +16,9 @@ const pressButton = (label) => fireEvent(screen.getByRole('button', { name: labe
 async function openAndSubmit(password) {
   renderWithProviders(<SignUp navigation={{ reset: jest.fn(), navigate: jest.fn() }} />);
   pressButton('SIGN UP');
-  fireEvent.changeText(await screen.findByPlaceholderText('username'), 'chef');
-  if (password) fireEvent.changeText(screen.getByPlaceholderText('password'), password);
-  pressButton('Signup');
+  fireEvent.changeText(await screen.findByPlaceholderText('Username'), 'chef');
+  if (password) fireEvent.changeText(screen.getByPlaceholderText('Password'), password);
+  pressButton('Sign up');
 }
 
 // The sign-up requests, whatever else the app fetches.
@@ -36,7 +36,7 @@ describe('SignUp', () => {
 
     expect(await screen.findByText('User already exists')).toBeTruthy();
 
-    fireEvent.changeText(screen.getByPlaceholderText('email'), 'chef@example.com');
+    fireEvent.changeText(screen.getByPlaceholderText('Email'), 'chef@example.com');
     expect(screen.queryByTestId('signup-error')).toBeNull();
   });
 
@@ -98,7 +98,7 @@ describe('SignUp', () => {
       await openAndSubmit('abcdefg');
       expect(await screen.findByText(TOO_SHORT)).toBeTruthy();
 
-      fireEvent.changeText(screen.getByPlaceholderText('password'), 'abcdefgh');
+      fireEvent.changeText(screen.getByPlaceholderText('Password'), 'abcdefgh');
       expect(screen.queryByTestId('signup-error')).toBeNull();
     });
   });
