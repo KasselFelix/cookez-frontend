@@ -1,4 +1,4 @@
-# Settings, Personal info modal refused with 409 "Email already exists" (plan 010, 2.27): the
+# Settings, Personal info modal refused with 409 "Email already exists": the
 # translated InlineMessage in the five themes (or THEME). The email is the one of the second
 # account of the dev base (test@mail.fr); nothing is saved. Not run by the CI: its seed has no
 # such account, and the save would then succeed.
