@@ -2,7 +2,7 @@
 // card, recipe hero). A quiet themed surface with a chef-hat medallion, instead of the cropped
 // logo image: it reads as "no photo" without shouting, in all five themes.
 import { StyleSheet, View } from 'react-native';
-// Root import until the D17 migration (phase 6): 1.14 exports no per-icon path, and the 17
+// Root import until the migration to per-icon imports: 1.14 exports no per-icon path, and the 17
 // existing root imports already bundle the whole library, so this one adds no bytes.
 // eslint-disable-next-line no-restricted-imports
 import { ChefHat } from 'lucide-react-native';

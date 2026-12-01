@@ -31,7 +31,7 @@ export default function NutritionalGoalPicker({ visible, onClose }) {
 
   const [selected, setSelected] = useState(user?.nutritionalGoal || null);
   const [isSaving, setIsSaving] = useState(false);
-  // Shown inside the modal: a toast would stay hidden under it (plan 020).
+  // Shown inside the modal: a toast would stay hidden under it.
   const [error, setError] = useState('');
 
   useEffect(() => {

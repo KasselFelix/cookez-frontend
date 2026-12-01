@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     # The app requires its API URL: Metro refuses to start without it, and
-    # modules/addressIp.js throws (plan 019, audit 2.9). A non-routable URL:
+    # modules/addressIp.js throws. A non-routable URL:
     # this job never calls an API, and its bundle is never published.
     env:
       EXPO_PUBLIC_API_URL: https://api.invalid
@@ -32,7 +32,7 @@ jobs:
           cache: yarn
       - run: yarn install --frozen-lockfile
       # Warning budget: a PR may not add any. Lower it each time a cleanup
-      # removes some (plan 018, steps 7 and 12 of the workspace).
+      # removes some.
       - run: yarn lint --max-warnings 240
       - run: yarn test --ci
       # Non bloquant tant que app.json, les icônes et les versions SDK 54 ne sont pas corrigés

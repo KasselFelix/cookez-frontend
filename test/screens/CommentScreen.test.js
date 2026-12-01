@@ -1,4 +1,4 @@
-// Plan 019, step 3.1 (audit 2.15): editing a comment sends the message only,
+// Editing a comment sends the message only,
 // and deleting one sends no body at all. The backend reads the author from the
 // token in the Authorization header.
 import React from 'react';
@@ -109,7 +109,7 @@ describe('CommentScreen writes', () => {
     expect(screen.queryByTestId('comment-edit-error')).toBeNull();
   });
 
-  // Plan 021: the like count comes from upCount, or from up[] while the
+  // The like count comes from upCount, or from up[] while the
   // backend still sends it.
   it.each([
     ['new shape', { upCount: 1 }, { upCount: 5 }],

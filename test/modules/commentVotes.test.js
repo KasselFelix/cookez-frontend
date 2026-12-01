@@ -1,4 +1,4 @@
-// Plan 021: votes read from either backend shape. The new one sends counts on
+// Votes read from either backend shape. The new one sends counts on
 // the comment and the user's own votes on the user; the old one sends voter
 // lists. In the user's maps, null means "no vote" and a missing key "unknown".
 import {

@@ -22,8 +22,8 @@ import { useToast } from '../../contexts/ToastProvider';
 const LOCATION_ERROR_KEYS = { 'Invalid location': 'settings.location.errorMessage' };
 
 // We import lazily inside the handler so the component still mounts
-// even if expo-location isn't installed yet (the dependency is part
-// of the Vague 3 install list and the toggle no-ops gracefully).
+// even if expo-location is missing (the dependency is optional
+// for this component, and the toggle no-ops gracefully).
 let Location = null;
 try {
   // eslint-disable-next-line global-require
@@ -37,7 +37,7 @@ export default function LocationToggle() {
   const t = useT();
   const dispatch = useDispatch();
   const user = useSelector((state) => state.user.value);
-  // Non-blocking messages (plan 020): a Settings row, no modal above it.
+  // Non-blocking messages: a Settings row, no modal above it.
   const { show } = useToast();
   const consent = !!user?.location?.consent;
 

@@ -1,4 +1,4 @@
-// SettingsScreen — refactored for Vague 2 + 3.
+// SettingsScreen
 //
 // Sections:
 //   - Account             (Personal info, Security)
@@ -98,7 +98,7 @@ export default function SettingsScreen({ navigation }) {
   const [isSaving, setIsSaving] = useState(false);
   // Message shown inside the edit modal (a toast would stay hidden under it):
   // a save error, or the unrecognized-allergies warning after a save, which
-  // keeps the modal open until "Close" (plan 020).
+  // keeps the modal open until "Close".
   const [modalMessage, setModalMessage] = useState(null);
   const { show: showToast } = useToast();
 
@@ -108,7 +108,7 @@ export default function SettingsScreen({ navigation }) {
   const [dietPickerVisible, setDietPickerVisible] = useState(false);
   const [goalPickerVisible, setGoalPickerVisible] = useState(false);
 
-  // Exclusive accordion for the 3 Plan 003 preference rows below the
+  // Exclusive accordion for the 3 preference rows below the
   // "Culinary profile" section. Null = all collapsed. Holding the state
   // here (not in each row) keeps the "only one open at a time" rule
   // trivial without cross-row coordination.

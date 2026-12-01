@@ -23,7 +23,7 @@ const formatOrigin = (origin) => {
  * sur la branche `householdComposition` ou `recipe.servings` selon le
  * contexte (user loggué vs guest).
  *
- * U-A16 (Plan 005) — résilient aux recettes importées null-heavy :
+ * résilient aux recettes importées null-heavy :
  *   - image via `resolveRecipeImageSource` (imageUrl http > picture local/
  *     Cloudinary > placeholder) — jamais de <Image> cassée ;
  *   - difficulty / preparationTime masqués quand null (pas de "null/5" / "nullm").

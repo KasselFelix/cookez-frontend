@@ -1,4 +1,4 @@
-// LocationToggle (plan 020): its messages are toasts, not alerts — an info
+// LocationToggle: its messages are toasts, not alerts — an info
 // when location is off or refused, an error when saving fails.
 import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
@@ -77,7 +77,7 @@ describe('LocationToggle', () => {
   });
 });
 
-// Plan 019: the save goes through putUserProfile (modules/recipesApi.js).
+// The save goes through putUserProfile (modules/recipesApi.js).
 describe('LocationToggle, saved', () => {
   it('sends consent=false by PUT /users/profile and stores the diff', async () => {
     mockFetchJsonAlways({ result: true, updated: { location: { consent: false } } });

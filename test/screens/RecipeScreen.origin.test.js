@@ -1,4 +1,4 @@
-// Plan 017, step 2: RecipeScreen shows the same thing whatever screen opened
+// RecipeScreen shows the same thing whatever screen opened
 // it. A recipe from the Dashboard (/recipes/all), the profile or CommentScreen
 // lacks its populated ingredients and comments: the screen loads
 // GET /recipes/detail/:id. A recipe from ResultScreen is already complete.
@@ -110,7 +110,7 @@ describe('RecipeScreen by screen of origin', () => {
     expect(screen.queryByText('130 kcal')).toBeNull();
   });
 
-  // Plan 019, step 3.6: the shopping-list useMemo sat after the early return
+  // The shopping-list useMemo sat after the early return
   // of a recipe without a name. The first render (spinner) called one hook
   // fewer than the one with the loaded recipe, and React threw.
   it('opened without its name: renders the spinner, then the loaded recipe', async () => {

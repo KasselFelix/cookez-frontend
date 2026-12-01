@@ -1,5 +1,5 @@
 # Starts Cookez Dev from a clean state (logged out, light theme, permissions granted) and waits
-# for the home screen. The JS comes from Metro on localhost:8081 (adb reverse, set by /verify).
+# for the home screen. The JS comes from Metro on localhost:8081 (adb reverse tcp:8081 tcp:8081).
 appId: com.v2.cookez.dev
 ---
 - launchApp:

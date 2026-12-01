@@ -1,4 +1,4 @@
-// Plan 019, steps 3.1 and 3.2: publishing a recipe.
+// Publishing a recipe.
 // - The name placed in the upload URL is encoded: a `?`, `#` or `/` in the
 //   recipe name no longer cuts the path (the server cleans the name itself).
 // - /recipes/add takes `picture` from the upload response, and its body holds
@@ -67,7 +67,7 @@ describe('AddRecipeScreen publish', () => {
     for (const key of ['username', 'date', 'votes', 'comments']) {
       expect(body).not.toHaveProperty(key);
     }
-    // Plan 020: a success toast, never the "Alert" dialog.
+    // A success toast, never the "Alert" dialog.
     expect(await screen.findByTestId('toast')).toHaveTextContent('Your recipe is published.');
     expect(global.alert).not.toHaveBeenCalled();
     // The first render of this screen passes 5 s when the whole suite runs in
@@ -75,7 +75,7 @@ describe('AddRecipeScreen publish', () => {
   }, 15000);
 });
 
-// Plan 017, step 28: servings, difficulty and unit could not be chosen on an
+// Servings, difficulty and unit could not be chosen on an
 // iPhone (react-native-picker-select), so no ingredient could be added. They
 // are now OptionPicker fields: a button that opens a list in a modal.
 describe('AddRecipeScreen pickers', () => {
@@ -147,7 +147,7 @@ describe('AddRecipeScreen pickers', () => {
   }, 15000);
 });
 
-// Plan 017, step 29: in iOS "padding" mode, KeyboardAvoidingView replaces its
+// In iOS "padding" mode, KeyboardAvoidingView replaces its
 // paddingBottom with the keyboard height, 0 when closed. The space for the
 // floating tab bar was set there, so on an iPhone the card ran under the bar
 // and hid "Add Recipe". The space now sits on the card.
@@ -168,7 +168,7 @@ describe('AddRecipeScreen above the floating tab bar', () => {
   });
 });
 
-// Plan 019, step 3.7: since Unicons left, both photo buttons rendered an empty
+// Since Unicons left, both photo buttons rendered an empty
 // TouchableOpacity, and no recipe could get its picture.
 describe('AddRecipeScreen photo buttons', () => {
   const originalAlert = global.alert;
@@ -221,7 +221,7 @@ describe('AddRecipeScreen photo buttons', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Choose a photo from the gallery' }));
     fireEvent.press(screen.getByRole('button', { name: 'Take a photo of the recipe' }));
 
-    // Plan 020: under the photo buttons, where the user just touched.
+    // Under the photo buttons, where the user just touched.
     expect(screen.getByTestId('addRecipe-photo-message')).toHaveTextContent(
       /^Fill in the fields above first/,
     );
@@ -247,7 +247,7 @@ describe('AddRecipeScreen photo buttons', () => {
   }, 15000);
 });
 
-// Plan 020: a failed publication is an error toast, including the refused
+// A failed publication is an error toast, including the refused
 // upload that used to fail silently.
 describe('AddRecipeScreen publish failures', () => {
   const originalAlert = global.alert;
@@ -313,7 +313,7 @@ describe('AddRecipeScreen publish failures', () => {
   }, 15000);
 });
 
-// Plan 020: every text of the screen goes through useT(), unit labels too;
+// Every text of the screen goes through useT(), unit labels too;
 // the unit values sent to the backend do not change.
 describe('AddRecipeScreen in French', () => {
   it('translates the form and the unit labels', () => {

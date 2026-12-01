@@ -5,7 +5,7 @@ import { commentCounts } from '../modules/commentVotes';
 // RecipeScreen, the comments and Favorites), plus the order of the two lists
 // that show them: the Dashboard catalog (GET /recipes/all) and the last
 // ResultScreen search (POST /recipes/result). Each list writes its own ids, so
-// a search never empties or replaces the Dashboard (plan 017, point 1) and a
+// a search never empties or replaces the Dashboard and a
 // recipe opened from the profile never joins the results (point 26).
 const initialState = {
   value: [],
@@ -84,7 +84,7 @@ export const recipeSlice = createSlice({
     setResultRecipes: (state, action) => {
       state.resultIds = upsertRecipes(state, action.payload);
     },
-    // Full recipe from GET /recipes/detail/:id (plan 017): merged over the
+    // Full recipe from GET /recipes/detail/:id: merged over the
     // copy already in the table, or stored when the screen that opened it
     // never did (profile tiles, CommentScreen). Listed nowhere.
     setRecipeDetail: (state, action) => {
@@ -129,7 +129,7 @@ export const recipeSlice = createSlice({
       });
     },
     // `comment` is the comment of a POST /comments/upvote|downvote response,
-    // in either shape (plan 021). The comment keeps its counts only: the
+    // in either shape. The comment keeps its counts only: the
     // user's own vote lives in state.user.value.commentVotes, so the voter
     // lists of the old shape are dropped.
     updateCommentVotes: (state, action) => {

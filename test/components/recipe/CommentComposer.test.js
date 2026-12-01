@@ -4,7 +4,7 @@ import CommentComposer from '../../../components/recipe/CommentComposer';
 import { renderWithProviders } from '../../helpers/renderWithProviders';
 import { makeUserState } from '../../factories/user';
 
-// Plan 016, PR 3: POST /comments/add used to carry the session token in its
+// POST /comments/add used to carry the session token in its
 // body. It now travels in the Authorization header only.
 describe('CommentComposer session token', () => {
   it('posts the comment with the token in the header, not in the body', async () => {

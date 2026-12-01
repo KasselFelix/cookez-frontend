@@ -125,7 +125,7 @@ export default function RecipeScreen({ route, navigation }) {
   // Servings local au RecipeScreen — découplé de Redux pour ne PAS
   // déclencher de re-fetch côté ResultScreen (qui a currentServings dans
   // ses deps et relancerait la recherche en arrière-plan, avec les champs
-  // Plan 003 recalculés pour d'autres portions). Cap à 999 (UX, pas de perf).
+  // des préférences recalculés pour d'autres portions). Cap à 999 (UX, pas de perf).
   //
   // Cascade de seed :
   //   1. fromRecipeSearch=true (entrée depuis ResultScreen) → `currentServings`
@@ -259,7 +259,7 @@ export default function RecipeScreen({ route, navigation }) {
   const handleVote = () => {
     if (!requireAuth('vote')) return;
     // Pre-fills the stars with the user's previous note: user.recipeVotes,
-    // or votes[].user while the backend still sends it (plan 021). The
+    // or votes[].user while the backend still sends it. The
     // `skipNextVoteFetch` guard keeps the seed from sending a POST through
     // the [starNote] effect.
     const previousNote = userRecipeVote(recipe, user) ?? 0;
@@ -389,7 +389,7 @@ export default function RecipeScreen({ route, navigation }) {
     );
   }
 
-  // Hero image source — U-A16: resilient to imported recipes. Funnels through
+  // Hero image source — resilient to imported recipes. Funnels through
   // the shared resolver (imageUrl http > picture local/Cloudinary > placeholder)
   // so a null/empty picture never yields a broken <Image>.
   const heroSource = resolveRecipeImageSource(recipe);

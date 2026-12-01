@@ -1,4 +1,4 @@
-// Plan 013 — the dashboard search asks the server, debounced, ranks by name
+// The dashboard search asks the server, debounced, ranks by name
 // relevance then votes, and never shows the answer to an older query.
 import React from 'react';
 import { act, fireEvent, screen } from '@testing-library/react-native';
@@ -67,7 +67,7 @@ const shownRecipes = () =>
     .queryAllByLabelText(/^View recipe: /)
     .map((node) => node.props.accessibilityLabel.replace('View recipe: ', ''));
 
-describe('UserDashboardScreen search (plan 013)', () => {
+describe('UserDashboardScreen search', () => {
   it('finds a recipe the dashboard did not load, exact name first', async () => {
     answers.japchae = [
       recipe('s2', 'Easy Japchae', { matchRank: 2, votes: [{ username: 'a', note: 5 }] }),
@@ -117,7 +117,7 @@ describe('UserDashboardScreen search (plan 013)', () => {
     expect(shownRecipes()).toContain('Japchae');
   });
 
-  it('loads the recently viewed recipes with the token in the header, not the URL (plan 010)', async () => {
+  it('loads the recently viewed recipes with the token in the header, not the URL', async () => {
     renderWithProviders(<UserDashboardScreen navigation={{ navigate: jest.fn() }} />, {
       preloadedState: {
         user: { value: { token: 'session-token' } },

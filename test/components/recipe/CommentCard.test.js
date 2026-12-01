@@ -1,7 +1,7 @@
-// Plan 019, step 3.1 (audit 2.15): a comment vote sends the comment id only.
+// A comment vote sends the comment id only.
 // The backend reads the voter from the token in the Authorization header.
 //
-// Plan 021: the counts and the user's own vote come from either backend
+// The counts and the user's own vote come from either backend
 // shape (counts and user.commentVotes, or the old voter lists), and a vote
 // updates both the comment counts and user.commentVotes.
 import React from 'react';

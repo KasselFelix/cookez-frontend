@@ -1,7 +1,7 @@
-// RecapScreen — Plan 003 Phase C.4.
+// RecapScreen
 //
 // Before this refactor the screen had a single "meal type" dropdown that
-// conflated origin and tags. Phase C splits that into three theme-aware
+// conflated origin and tags. This screen splits that into three theme-aware
 // filter blocks (servings stepper, origin picker, multi-select tags)
 // backed by the new `recipeFilters` slice. Tokens come from the active
 // theme via `useTheme()` so the screen now switches with light/dark/

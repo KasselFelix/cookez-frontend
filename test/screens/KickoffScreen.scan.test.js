@@ -1,4 +1,4 @@
-// Plan 015: SNAP needs an account; a photo is sent to POST /vision/analyze as soon
+// SNAP needs an account; a photo is sent to POST /vision/analyze as soon
 // as it is taken, at about 1024 px, and its slot says it is being analysed.
 import React from 'react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
@@ -69,7 +69,7 @@ describe('KickoffScreen scan', () => {
       fireEvent.press(screen.getByTestId('kickoff-snap'));
     });
 
-    // B15: no EXIF object asked from the camera; the backend strips the file itself.
+    // No EXIF object asked from the camera; the backend strips the file itself.
     expect(mockCamera.takePictureAsync).toHaveBeenCalledWith({ quality: 0.7, exif: false });
     const call = global.fetch.mock.calls.find(([url]) => String(url).endsWith('/vision/analyze'));
     expect(call).toBeDefined();

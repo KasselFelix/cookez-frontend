@@ -5,7 +5,7 @@
 //     signal to choose amazon.fr vs amazon.com keeps "language" and
 //     "marketplace" in lockstep (a French-speaking user lands on the
 //     French store, where they can actually buy).
-//   - `amazonConfig` is server-provided (Plan 003 Phase A returns it on
+//   - `amazonConfig` is server-provided (the backend returns it on
 //     every /recipes/result response and we stash it in the appConfig
 //     slice). Passing it in keeps this builder pure — the link still
 //     resolves to a valid Amazon URL even if the tag is missing,

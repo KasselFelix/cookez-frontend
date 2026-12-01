@@ -5,7 +5,7 @@
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-// Root import as in components/kickoff/UnmatchedChips (D17).
+// Root import as in components/kickoff/UnmatchedChips.
 import { ChefHat, Clock, Leaf, Star } from 'lucide-react-native';
 
 import { useTheme } from '../../contexts/ThemeProvider';

@@ -1,4 +1,4 @@
-// Plan 017, step 9: emptying the list must not bring back the legacy
+// Emptying the list must not bring back the legacy
 // single `settings.diet`, which readDietRestrictions falls back to.
 import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
@@ -40,7 +40,7 @@ describe('DietMultiSelect', () => {
   });
 });
 
-describe('DietMultiSelect errors (plan 020)', () => {
+describe('DietMultiSelect errors', () => {
   it('shows a failed save inside the modal, translated, and keeps it open', async () => {
     mockFetchJsonAlways({ result: false, error: 'Invalid token' });
     const onClose = jest.fn();

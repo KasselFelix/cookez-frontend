@@ -1,5 +1,5 @@
 // ConfirmPill — "to confirm" mark of a scanned ingredient the analysis was not
-// sure about (plan 015). Tapping it accepts the ingredient.
+// sure about. Tapping it accepts the ingredient.
 
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { useDispatch } from 'react-redux';

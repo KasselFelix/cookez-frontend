@@ -11,7 +11,7 @@ import { setPicture } from '../../reducers/picture';
  * Round button that gets the recipe photo from one source (camera or gallery)
  * and stores its uri in the picture slice. Needs the recipe name first: without
  * it, `onNameMissing` lets the screen show its message under the buttons,
- * where the user just touched (plan 020). Permission refused and unreadable
+ * where the user just touched. Permission refused and unreadable
  * photo show a toast.
  * @param {{
  *   name: string,

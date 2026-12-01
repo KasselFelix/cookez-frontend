@@ -1,4 +1,4 @@
-// Plan 019, step 3.5 (audit 2.9): no silent fallback to the production API.
+// No silent fallback to the production API.
 // Without EXPO_PUBLIC_API_URL, modules/addressIp.js throws, and metro.config.js
 // refuses to start, so `expo start`, `expo export`, `eas update` and release
 // builds stop before any bundle. Under Jest, babel-preset-expo does not inline
@@ -61,7 +61,7 @@ describe('metro.config.js', () => {
     expect(load('../../metro.config')).toEqual({ resolver: {} });
   });
 
-  // Plan 019, "Ensuite": the guard checks only that the variable is there, and
+  // The guard checks only that the variable is there, and
   // the front's local env file targets production. Metro now prints the URL it
   // bundles, and warns when that URL is the production API.
   describe('prints the API URL it bundles', () => {

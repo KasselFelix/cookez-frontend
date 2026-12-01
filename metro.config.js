@@ -1,4 +1,4 @@
-// Metro configuration: Expo's default, plus one guard (plan 019, audit 2.9).
+// Metro configuration: Expo's default, plus one guard.
 // EXPO_PUBLIC_API_URL is inlined into the bundle when Metro builds it. Without
 // it, the app would throw at launch on every device of a channel (eas update)
 // or of a build. Metro reads this file for `expo start`, `expo export`,
@@ -19,7 +19,7 @@ if (!process.env.EXPO_PUBLIC_API_URL?.trim()) {
 
 // The guard above checks only that the variable is there, and the front's
 // local env file targets production: print the URL this bundle will call, and
-// warn when it is the production API (plan 019). Nothing is blocked, since
+// warn when it is the production API. Nothing is blocked, since
 // eas update and a device on the production API use it on purpose.
 const PRODUCTION_API_HOST = 'cookez-backend.vercel.app';
 const apiUrl = process.env.EXPO_PUBLIC_API_URL.trim();

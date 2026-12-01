@@ -78,7 +78,7 @@ const DevGalleryScreen = __DEV__ ? require('./screens/DevGalleryScreen').default
 // Keep splash visible until fonts are ready
 SplashScreen.preventAutoHideAsync();
 
-// Maestro runs (EXPO_PUBLIC_E2E=1, set by /verify and the E2E CI): LogBox toasts cover the bottom
+// Maestro runs (EXPO_PUBLIC_E2E=1, set for local Maestro runs and by the E2E CI): LogBox toasts cover the bottom
 // of the screen, tab bar included. Fatal errors still show their full-screen overlay.
 if (__DEV__ && process.env.EXPO_PUBLIC_E2E === '1') {
   LogBox.ignoreAllLogs(true);

@@ -1,4 +1,4 @@
-// Plan 021: the user's own votes live on the user and are kept up to date
+// The user's own votes live on the user and are kept up to date
 // after each vote. A removed vote is written as null, never by deleting the
 // key, and logging out drops them.
 import reducer, {

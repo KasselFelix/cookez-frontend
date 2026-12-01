@@ -14,7 +14,7 @@ const imageRecipe = {
   // Neutral branded fallback used by `resolveRecipeImageSource` when an
   // imported recipe has no usable picture/imageUrl. A logo is intentionally
   // chosen over a real food photo so a missing image never misleads the user
-  // about the dish (Plan 005 U-A16).
+  // about the dish.
   'placeholder.png': require('../assets/logo/cookez_logo.png'),
 };
 

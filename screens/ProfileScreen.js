@@ -1,6 +1,6 @@
 // ProfileScreen — own-profile entry point.
 //
-// Vague 2 + 3 additions on top of the Vague 1 refactor:
+// Additions on top of the first refactor:
 //   - Bell button → Notifications stack screen, with an unread badge.
 //   - Share button → native Share API with the public profile URL.
 //   - Badges tab fetches /users/me/badges (6 entries, only
@@ -9,7 +9,7 @@
 //   - All copy goes through `useT`; tokens come from `useTheme()` so
 //     the screen reacts to theme switches.
 //
-// Plan 002 / T2.3:
+// Tabs:
 //   - 'activity' tab swapped for 'inventory' wired to the pantry slice.
 //   - Inventory tab uses a FlatList layout so the screen header collapses
 //     naturally as the user scrolls the item list. The other three tabs
@@ -271,8 +271,7 @@ function TopBarButton({ label, onPress, badge, children, css, testID }) {
 export default function ProfileScreen({ navigation, route }) {
   const css = useTheme();
   const t = useT();
-  // Errors after the avatar modal or the pantry sheet has closed: toasts
-  // (plan 020).
+  // Errors after the avatar modal or the pantry sheet has closed: toasts.
   const { show: showToast } = useToast();
   const showPantryError = (titleKey, error) =>
     showToast(

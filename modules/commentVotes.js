@@ -1,5 +1,4 @@
-// Comment and recipe votes, read from whichever shape the backend sends
-// (plan 021).
+// Comment and recipe votes, read from whichever shape the backend sends.
 //
 // New shape: a comment carries counts only (`upCount`, `downCount`), and the
 // user's own votes travel with the user (`user.commentVotes`:
@@ -10,7 +9,7 @@
 //
 // In the user's maps, `null` means "no vote" and a missing key means
 // "unknown": only a missing key falls back to the old fields. The fallbacks go
-// once the plan 021 backend is in production and the app update applied.
+// once the backend that sends counts only is in production and the app update applied.
 
 const hasKey = (map, key) =>
   typeof map === 'object' && map !== null && Object.prototype.hasOwnProperty.call(map, key);

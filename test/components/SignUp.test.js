@@ -1,4 +1,4 @@
-// SignUp (plan 020): a failed sign-up shows its error inside the modal; the
+// SignUp: a failed sign-up shows its error inside the modal; the
 // network error, swallowed before, is shown too.
 import React from 'react';
 import { fireEvent, screen } from '@testing-library/react-native';

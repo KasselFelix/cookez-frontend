@@ -39,7 +39,7 @@ export function responsiveFontSize(min, max, width) {
 /**
  * Default grid columns for a recipe-style grid.
  * 2 columns on phones, 3 columns on tablets.
- * Keep this in sync with Vague 1 spec.
+ * Keep this in sync with the layout breakpoints above.
  */
 export function gridColumnsFor(width) {
   if (typeof width !== 'number' || Number.isNaN(width)) return 2;

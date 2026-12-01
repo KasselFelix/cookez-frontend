@@ -1,4 +1,4 @@
-// Unit tests for the recipe video resolver (Plan 005 U-A16).
+// Unit tests for the recipe video resolver.
 //
 // Imported recipes may carry a `videoUrl` (YouTube, Tasty mp4…) or null.
 // `resolveVideoUrl` normalises the value to a trimmed non-empty string or null;
@@ -59,7 +59,7 @@ describe('isYouTubeUrl', () => {
     expect(isYouTubeUrl(undefined)).toBe(false);
   });
 
-  // Plan 019, step 3.4 (audit 2.4): the exact host decides, not a substring.
+  // The exact host decides, not a substring.
   it('detects every YouTube host, whatever the case', () => {
     expect(isYouTubeUrl('https://youtube.com/watch?v=abc')).toBe(true);
     expect(isYouTubeUrl('https://music.youtube.com/watch?v=abc')).toBe(true);

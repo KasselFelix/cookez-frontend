@@ -1,5 +1,5 @@
-// The analysis behind test/security/authHeader.test.js (plan 016, PR 3: token
-// in the Authorization header only; plan 019, step 3.1: no username in an
+// The analysis behind test/security/authHeader.test.js (token in the
+// Authorization header only, no username in an
 // authenticated body), kept apart from the tests so that a new test case can be
 // seen red on the previous analysis (test/README.md says how).
 //

@@ -1,4 +1,4 @@
-// Vision models shrink a photo to about 1 024 px on its long side (plan 015):
+// Vision models shrink a photo to about 1 024 px on its long side:
 // a full-resolution shot only costs upload time and risks the 4 MB limit.
 export const TARGET_LONG_SIDE = 1024;
 

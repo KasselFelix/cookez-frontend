@@ -1,5 +1,5 @@
-// UnmatchedChips — names a photo analysis saw but the catalog does not know
-// (plan 015). Tapping a name opens the ingredient search with it typed in;
+// UnmatchedChips — names a photo analysis saw but the catalog does not know.
+// Tapping a name opens the ingredient search with it typed in;
 // the × dismisses it. Shown on Kickoff and Recap.
 //
 // Same family as the "SELECTED · N" row of Kickoff: same overline, compact
@@ -7,7 +7,7 @@
 
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 // Root import as in components/inventory: lucide-react-native 1.14 exports no
-// per-icon path yet (D17).
+// per-icon path yet.
 import { Search, X } from 'lucide-react-native';
 
 import { useTheme } from '../../contexts/ThemeProvider';

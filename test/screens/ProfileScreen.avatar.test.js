@@ -1,4 +1,4 @@
-// Plan 019: the avatar choice saves through putUserProfile
+// The avatar choice saves through putUserProfile
 // (modules/recipesApi.js), like the other PUT /users/profile of the app.
 import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';

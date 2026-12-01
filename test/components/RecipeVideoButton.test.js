@@ -1,4 +1,4 @@
-// Render tests for the RecipeVideoButton affordance (Plan 005 U-A16).
+// Render tests for the RecipeVideoButton affordance.
 //
 // When a recipe carries a `videoUrl`, the detail screen renders a "Watch video"
 // button that opens the URL with the OS browser (Linking.openURL — the same

@@ -30,7 +30,7 @@ export default function UserDashboardScreen({ navigation }) {
   const tabBarHeight = useTabBarHeight();
 
   // The catalog has its own list in the slice: a ResultScreen search never
-  // empties or replaces it (plan 017, point 1).
+  // empties or replaces it.
   const { recipes, isLoading, loadError, reload } = useCatalogRecipes();
   const recentlyViewed = useRecentlyViewed(user?.token);
 

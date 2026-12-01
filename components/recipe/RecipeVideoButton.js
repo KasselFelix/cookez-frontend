@@ -1,4 +1,4 @@
-// RecipeVideoButton — Plan 005 U-A16.
+// RecipeVideoButton
 //
 // Imported recipes may carry a `videoUrl` (YouTube or a direct mp4 such as
 // Tasty's). Rather than bundle a heavyweight inline player (react-native-webview

@@ -21,7 +21,7 @@ export default function SignUp({ navigation }) {
   const [password, setPassword] = useState('');
   const [modalVisible, setModalVisible] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  // Error shown inside the modal: a toast would stay hidden under it (plan 020).
+  // Error shown inside the modal: a toast would stay hidden under it.
   const [error, setError] = useState('');
   const t = useT();
   // Typing again clears the last error.

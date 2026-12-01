@@ -1,4 +1,4 @@
-// InlineMessage (plan 020): the message shown inside a modal or under a
+// InlineMessage: the message shown inside a modal or under a
 // field, with its own background, read by the screen reader.
 
 import React from 'react';

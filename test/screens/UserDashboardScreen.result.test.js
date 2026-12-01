@@ -1,4 +1,4 @@
-// Plan 017, point 1 — back from ResultScreen (Android back gesture), the
+// Back from ResultScreen (Android back gesture), the
 // Dashboard showed "No recipe yet" and stayed there: ResultScreen had replaced
 // the shared recipe list with its search results. The Dashboard keeps its
 // catalog whatever the search returns, and shows the empty state only when
@@ -49,7 +49,7 @@ const shownRecipes = () =>
     .queryAllByLabelText(/^View recipe: /)
     .map((node) => node.props.accessibilityLabel.replace('View recipe: ', ''));
 
-describe('UserDashboardScreen and ResultScreen (plan 017, point 1)', () => {
+describe('UserDashboardScreen and ResultScreen', () => {
   it('keeps the catalog when a search returns no recipe', async () => {
     const { store } = renderScreen(makeRecipeState(CATALOG));
     expect(await screen.findByLabelText('View recipe: Golompke')).toBeTruthy();

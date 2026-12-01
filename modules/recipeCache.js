@@ -14,7 +14,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 //     want to bloat AsyncStorage. The index file lets us evict the
 //     oldest entry without listing every key in storage.
 //   - The 24h TTL flags entries as `stale` rather than deleting them —
-//     callers (ResultScreen, Phase C) can show stale data while a fresh
+//     callers (ResultScreen) can show stale data while a fresh
 //     request is in flight, then swap on resolve.
 
 const PREFIX = 'recipeCache:';

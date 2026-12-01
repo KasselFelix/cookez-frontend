@@ -34,14 +34,14 @@ const cookezRules = {
           {
             name: 'lucide-react-native',
             message:
-              "Importe chaque icône à part : import Check from 'lucide-react-native/icons/check' (D17).",
+              "Importe chaque icône à part : import Check from 'lucide-react-native/icons/check'.",
           },
           {
             name: 'lucide-react-native/icons',
             message:
-              "Importe chaque icône à part : import Check from 'lucide-react-native/icons/check' (D17).",
+              "Importe chaque icône à part : import Check from 'lucide-react-native/icons/check'.",
           },
-          { name: '@expo/vector-icons', message: 'Icônes : Lucide seul (D17).' },
+          { name: '@expo/vector-icons', message: 'Icônes : Lucide seul.' },
           { name: 'react-native-animatable', message: 'Animations : Reanimated 4.' },
         ],
         patterns: [
@@ -49,7 +49,7 @@ const cookezRules = {
             group: ['**/styles/Global', '**/styles/Global.js'],
             message: 'Tokens via useTheme() de contexts/ThemeProvider, jamais Global.js en direct.',
           },
-          { group: ['@fortawesome/*'], message: 'Icônes : Lucide seul (D17).' },
+          { group: ['@fortawesome/*'], message: 'Icônes : Lucide seul.' },
         ],
       },
     ],

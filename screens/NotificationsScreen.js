@@ -1,6 +1,6 @@
 // NotificationsScreen — chronological feed of in-app events.
 //
-// API contract (from plan 001 / Vague 2):
+// API contract:
 //   GET /notifications?limit=20&before=<isoDate>
 //        Authorization: Bearer <token>
 //        → { result, notifications: [...], unread }

@@ -39,8 +39,8 @@ export function toIngredientEntry(found, pantryItems = []) {
 }
 
 /**
- * Thunk: adds the photo to the scan slice and analyses it in the background
- * (plan 015). The answer of a photo removed meanwhile is ignored.
+ * Thunk: adds the photo to the scan slice and analyses it in the background.
+ * The answer of a photo removed meanwhile is ignored.
  *
  * @param {{ uri: string, token: string }} photo
  * @param {{ analyze?: typeof analyzePhotoWithRetry }} [options] `analyze` is replaced in tests.

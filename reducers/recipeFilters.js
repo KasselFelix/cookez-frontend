@@ -7,7 +7,7 @@ import { createSlice } from '@reduxjs/toolkit';
 //
 // This slice replaces the old `origin` slice. Origin used to be a single
 // scalar; it now lives alongside two new fields:
-//   - `selectedTags`     → multi-select diet/cuisine filters (Phase B+)
+//   - `selectedTags`     → multi-select diet/cuisine filters
 //   - `currentServings`  → user-overridden serving count for the next
 //                          /recipes/result call. `null` means "use the
 //                          backend default" so we never have to special-case

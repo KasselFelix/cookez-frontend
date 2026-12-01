@@ -21,7 +21,7 @@ export default function SignIn({ navigation }) {
   const [modalVisible, setModalVisible] = useState(false);
   // hook state to launch the animation
   const [submitted, setSubmitted] = useState(false);
-  // Error shown inside the modal: a toast would stay hidden under it (plan 020).
+  // Error shown inside the modal: a toast would stay hidden under it.
   const [error, setError] = useState('');
   const t = useT();
   // Typing again clears the last error.

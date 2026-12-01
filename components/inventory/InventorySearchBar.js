@@ -3,7 +3,7 @@
 // populated) so adding a second/third item never requires scrolling back to
 // the empty-state CTA.
 //
-// Debouncing intentionally lives in the parent screen (T2.3), not here.
+// Debouncing intentionally lives in the parent screen, not here.
 // This component just emits raw onChange so the parent can decide whether
 // to debounce, throttle, or fire immediately. Keeping the component
 // stateless makes it trivial to control from the screen and easier to test.
