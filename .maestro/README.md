@@ -9,12 +9,13 @@ Tous les flows pilotent **Cookez Dev** (`appId: com.v2.cookez.dev`), le build de
   - `search` : « egg » avec une quantité, jusqu'aux résultats.
   - `theme` : lien profond de dev `cookez-dev://dev/theme?name=<thème>`.
   - `capture` et `shoot` : une capture par thème.
-- `ui-check/<écran>.yaml` : va jusqu'à un écran, le capture dans les cinq thèmes ou seulement dans `THEME` (`-e THEME=dark`), puis remet le thème clair. Écrans : `login`, `kickoff`, `result`, `recipe`, `profile`, `dashboard`, `gallery`, `addRecipe` (le formulaire, puis la liste des unités ouverte : `addRecipe-unitSheet`).
+- `ui-check/<écran>.yaml` : va jusqu'à un écran, le capture dans les cinq thèmes ou seulement dans `THEME` (`-e THEME=dark`), puis remet le thème clair. Écrans : `login`, `kickoff`, `result`, `recipe`, `profile`, `dashboard`, `gallery`, `addRecipe` (le formulaire, puis la liste des unités ouverte : `addRecipe-unitSheet`), `settingsEmailTaken` (la modale « Informations personnelles » refusée par un 409 ; elle suppose que `test@mail.fr` appartient à un autre compte de la base de dev, et ne tourne pas en CI).
 - `e2e/` : un flow par parcours utilisateur (`launch`, `login`, `search`, `profile`), rejoués par la CI E2E. Ils restent en lecture seule : pas de publication, de vote ni de suppression.
 - `reference/` : captures de référence validées, comparées par l'agent `ui-verifier`.
 
 Les sélecteurs sont des `testID` nommés `<écran>-<élément>` (`home-connect`, `kickoff-next`, `recipe-card`, `tabbar-Profile`…). Ce ne sont jamais des textes visibles, qui suivent la langue de l'appareil.
 
+Pour remplacer le contenu d'un champ déjà rempli, tape sa fin, puis efface : `tapOn: { id: <champ>, point: 98%,50% }`, puis `eraseText: 100`. `eraseText` n'efface que ce qui précède le curseur, et un tap au centre le pose au milieu du texte. Le 2026-11-30, la fin de l'ancien email est restée collée au nouveau, qui était valide, et l'enregistrement a réussi sur la base de dev.
 En local, depuis la racine de `cookez-workspace`, avec la stack lancée par `/verify` :
 
 ```bash

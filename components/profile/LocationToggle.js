@@ -11,10 +11,15 @@ import { ActivityIndicator, StyleSheet, Switch, View } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { putUserProfile } from '../../modules/recipesApi';
+import { profileErrorKey } from '../../modules/profileErrors';
 import { updateUserInStore } from '../../reducers/user';
 import { useTheme } from '../../contexts/ThemeProvider';
 import useT from '../../i18n/useT';
 import { useToast } from '../../contexts/ToastProvider';
+
+// The toggle sends coords and consent, never a region: the shared text of
+// "Invalid location" (city or region too long) would not apply.
+const LOCATION_ERROR_KEYS = { 'Invalid location': 'settings.location.errorMessage' };
 
 // We import lazily inside the handler so the component still mounts
 // even if expo-location isn't installed yet (the dependency is part
@@ -49,7 +54,13 @@ export default function LocationToggle() {
         if (data.updated) dispatch(updateUserInStore(data.updated));
         return true;
       }
-      show({ type: 'error', message: data.error || t('common.networkError') });
+      const key = profileErrorKey(data.error, LOCATION_ERROR_KEYS);
+      // A location refusal reads like the other location errors, with their title.
+      const title =
+        key === LOCATION_ERROR_KEYS['Invalid location']
+          ? t('settings.location.errorTitle')
+          : undefined;
+      show({ type: 'error', title, message: t(key) });
       return false;
     } catch {
       show({ type: 'error', message: t('common.networkError') });

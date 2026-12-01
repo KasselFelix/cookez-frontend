@@ -15,12 +15,13 @@ import { useTheme } from '../../contexts/ThemeProvider';
  *  - onPress (func)   — required interaction
  *  - danger  (bool)   — switches color tokens to error red, hides chevron
  */
-export default function SettingsRow({ icon, label, value, onPress, danger = false }) {
+export default function SettingsRow({ icon, label, value, onPress, danger = false, testID }) {
   const css = useTheme();
   const labelColor = danger ? css.palette.error : css.palette.neutral900;
 
   return (
     <Pressable
+      testID={testID}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}

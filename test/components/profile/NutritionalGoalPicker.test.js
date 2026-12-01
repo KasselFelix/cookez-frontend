@@ -48,4 +48,25 @@ describe('NutritionalGoalPicker', () => {
     expect(screen.getByTestId('goal-error')).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['Unauthorized', 'Your session has expired. Sign in again to save your changes.'],
+    ['Invalid nutritionalGoal', 'Your changes could not be saved. Please try again.'],
+  ])('translates the refusal "%s" inside the modal', async (error, text) => {
+    mockFetchJsonAlways({ result: false, error });
+    const onClose = jest.fn();
+    renderWithProviders(<NutritionalGoalPicker visible onClose={onClose} />, {
+      withNavigation: false,
+      preloadedState: {
+        locale: { value: { lang: 'en' } },
+        user: { value: { username: 'chef', token: 'tok', nutritionalGoal: null } },
+      },
+    });
+
+    fireEvent.press(screen.getByLabelText('Balanced'));
+
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(screen.queryByText(error)).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

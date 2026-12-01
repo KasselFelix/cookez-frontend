@@ -57,6 +57,24 @@ describe('LocationToggle', () => {
 
     expect(await screen.findByText('Network error. Please try again.')).toBeTruthy();
   });
+
+  it.each([
+    // The shared text names a city or region, which the toggle never sends:
+    // it reads like the other location errors, title included.
+    ['Invalid location', 400, 'Could not retrieve your location.', 'Location error'],
+    ['Invalid token', 401, 'Your session has expired. Sign in again to save your changes.', null],
+    ['Internal server error', 500, 'Your changes could not be saved. Please try again.', null],
+  ])('translates the refusal "%s" in its error toast', async (error, status, text, title) => {
+    mockFetchJsonAlways({ result: false, error }, { status, ok: false });
+    render(true);
+
+    fireEvent(screen.getByRole('switch'), 'valueChange', false);
+
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(screen.queryByText(error)).toBeNull();
+    if (title) expect(screen.getByText(title)).toBeTruthy();
+    else expect(screen.queryByText('Location error')).toBeNull();
+  });
 });
 
 // Plan 019: the save goes through putUserProfile (modules/recipesApi.js).

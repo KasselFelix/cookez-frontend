@@ -54,6 +54,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { joinAllergies, splitAllergies } from '../modules/allergenOptions';
 import { patchUserSettings, putUserProfile } from '../modules/recipesApi';
+import { profileErrorKey } from '../modules/profileErrors';
 import { clearCache as clearRecipeCache } from '../modules/recipeCache';
 import { exitToHome } from '../modules/sessionNavigation';
 import { setComments } from '../reducers/comment';
@@ -83,19 +84,6 @@ import { useToast } from '../contexts/ToastProvider';
 import InlineMessage from '../components/feedback/InlineMessage';
 
 const ICON_SIZE = 18;
-
-// Refusals of PUT /users/profile the modals can meet, by the API's English
-// `error` (cookez-backend docs/api-contracts.md). Any other one gets saveFailed.
-const PROFILE_ERROR_KEYS = {
-  'Email is not valid': 'settings.modals.errors.emailInvalid',
-  'Email already exists': 'settings.modals.errors.emailTaken',
-  'Age out of range': 'settings.modals.errors.ageOutOfRange',
-  'Invalid location': 'settings.modals.errors.locationInvalid',
-  'Invalid allergy list': 'settings.modals.errors.allergyListInvalid',
-  // 401 of requireAuth: a sign-in on another device replaced the token.
-  'Invalid token': 'settings.modals.errors.sessionExpired',
-  Unauthorized: 'settings.modals.errors.sessionExpired',
-};
 
 export default function SettingsScreen({ navigation }) {
   const css = useTheme();
@@ -200,7 +188,7 @@ export default function SettingsScreen({ navigation }) {
       } else {
         setModalMessage({
           type: 'error',
-          text: t(PROFILE_ERROR_KEYS[data.error] || 'settings.modals.errors.saveFailed'),
+          text: t(profileErrorKey(data.error)),
         });
       }
     } catch {
@@ -276,7 +264,9 @@ export default function SettingsScreen({ navigation }) {
           // Sent only when changed: an account without an email would see the
           // whole save refused as "not valid".
           ...(draft.email !== (user.email || '') ? { email: draft.email } : {}),
-          age: Number(draft.age) || 0,
+          // Same for the age: an account without one sent 0, which the back
+          // refuses as "Age out of range", so nothing could be saved.
+          ...(draft.age !== String(user.age ?? '') ? { age: Number(draft.age) || 0 } : {}),
           bio: draft.bio,
           // Region is the only field we update inside the location object.
           // Coords + consent are owned by LocationToggle.
@@ -386,6 +376,7 @@ export default function SettingsScreen({ navigation }) {
         icon={<UserIcon size={ICON_SIZE} color={iconColor} />}
         label={t('settings.account.personal')}
         onPress={() => openModal('personal')}
+        testID="settings-personal"
       />
       <SettingsRow
         icon={<Lock size={ICON_SIZE} color={iconColor} />}
@@ -681,6 +672,7 @@ function EditModal({ schemaKind, draft, setDraft, message, isSaving, onSave, onC
                   placeholderTextColor={css.input.placeholderColor}
                   multiline={multiline}
                   accessibilityLabel={label}
+                  testID={`settings-field-${key}`}
                   value={draft[key]}
                   onChangeText={(v) => setDraft((d) => ({ ...d, [key]: v }))}
                   {...rest}
@@ -693,7 +685,9 @@ function EditModal({ schemaKind, draft, setDraft, message, isSaving, onSave, onC
             type={message?.type}
             title={message?.title}
             message={message?.text}
-            style={{ marginTop: css.spacing.sm }}
+            // The bottom margin exists only with a message: it keeps the
+            // buttons off it, as the fields above keep their own gap.
+            style={{ marginTop: css.spacing.sm, marginBottom: css.spacing.sm }}
           />
           <View style={[styles.modalActions, { marginTop: css.spacing.sm }]}>
             {savedWithWarning ? (
@@ -704,6 +698,7 @@ function EditModal({ schemaKind, draft, setDraft, message, isSaving, onSave, onC
                 <ModalButton
                   primary
                   label={t('common.save')}
+                  testID="settings-modal-save"
                   text={isSaving ? t('common.saving') : t('common.save')}
                   onPress={onSave}
                   disabled={isSaving}
@@ -719,9 +714,18 @@ function EditModal({ schemaKind, draft, setDraft, message, isSaving, onSave, onC
 }
 
 // Button of the edit modal: primary (filled) or secondary (outlined).
-function ModalButton({ label, text = label, onPress, primary = false, disabled = false, css }) {
+function ModalButton({
+  label,
+  text = label,
+  onPress,
+  primary = false,
+  disabled = false,
+  css,
+  testID,
+}) {
   return (
     <TouchableOpacity
+      testID={testID}
       onPress={onPress}
       disabled={disabled}
       style={[

@@ -51,6 +51,7 @@ import { resolveRecipeImageSource } from '../modules/recipeImage';
 import RecipeImage from '../components/recipe/RecipeImage';
 import { addPantryItem, getPantry, removePantryItem, updatePantryItem } from '../modules/pantryApi';
 import { putUserProfile } from '../modules/recipesApi';
+import { profileErrorKey } from '../modules/profileErrors';
 import {
   addItem,
   removeItem,
@@ -224,9 +225,10 @@ function RecipeGrid({ data, prefix, emptyLabel, columns, css, navigation }) {
   );
 }
 
-function TopBarButton({ label, onPress, badge, children, css }) {
+function TopBarButton({ label, onPress, badge, children, css, testID }) {
   return (
     <TouchableOpacity
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={8}
@@ -439,7 +441,7 @@ export default function ProfileScreen({ navigation, route }) {
         // fields (post-normalisation), so we can dispatch it as-is.
         if (data.updated) dispatch(updateUserInStore(data.updated));
       } else {
-        showToast({ type: 'error', message: data.error || t('common.networkError') });
+        showToast({ type: 'error', message: t(profileErrorKey(data.error)) });
       }
     } catch {
       showToast({ type: 'error', message: t('common.networkError') });
@@ -661,6 +663,7 @@ export default function ProfileScreen({ navigation, route }) {
         <TopBarButton
           label={t('profile.topBarSettings')}
           onPress={() => navigation.navigate('Settings')}
+          testID="profile-settings"
           css={css}
         >
           <SettingsIcon size={25} color={css.palette.neutral900} />
