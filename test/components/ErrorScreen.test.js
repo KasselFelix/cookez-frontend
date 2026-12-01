@@ -3,7 +3,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { renderWithProviders } from '../helpers/renderWithProviders';
 import ErrorScreen from '../../components/result/ErrorScreen';
 
-describe('ErrorScreen (Plan 006 B3)', () => {
+describe('ErrorScreen', () => {
   it('renders and calls onRetry when the retry button is pressed', () => {
     const onRetry = jest.fn();
     renderWithProviders(<ErrorScreen onRetry={onRetry} />, { withNavigation: false });

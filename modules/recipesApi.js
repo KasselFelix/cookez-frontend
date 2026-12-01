@@ -13,11 +13,11 @@ export class ApiError extends Error {
   }
 }
 
-// Centralized client for Plan 003's recipe-related endpoints.
+// Centralized client for the recipe-related endpoints.
 //
 // Why a dedicated module instead of inlining fetch in screens?
 //   ResultScreen used to assemble the payload, hit /recipes/result, and
-//   parse the response inline — Phase B adds two more endpoints
+//   parse the response inline — later work added two more endpoints
 //   (origins, settings) plus a new `manualServings` field on the result
 //   call. Without a centralized client we'd duplicate the payload-shaping
 //   logic in every screen that needs filters.
@@ -40,8 +40,8 @@ export async function fetchRecipeResult({ token, ingredients, filters, allergy, 
       // inconnue, on suppose 0 plutôt que de faker 100g — sinon le
       // backend croit que l'utilisateur possède 100g de tout ingrédient
       // sans quantité explicite, gonfle artificiellement matchRatio et
-      // filtre l'item de missingIngredients à tort. Voir Plan 003
-      // Phase F pour le refactor de fond (séparer ref BDD vs override).
+      // filtre l'item de missingIngredients à tort. Le refactor de fond reste à
+      // faire (séparer ref BDD vs override).
       quantity: i.data?.g_per_serving ?? i.quantity ?? 0,
       // Send the user's chosen unit; falls back to the ingredient's
       // defaultUnit, then to "g". Backend convertToBaseUnit normalizes.

@@ -1,4 +1,4 @@
-// NutritionalGoalPicker (plan 020): a failed save shows inside the modal,
+// NutritionalGoalPicker: a failed save shows inside the modal,
 // where a toast would stay hidden, and the modal stays open.
 import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
@@ -8,7 +8,7 @@ import { mockFetchError, mockFetchJsonAlways } from '../../mocks/api';
 import NutritionalGoalPicker from '../../../components/profile/NutritionalGoalPicker';
 
 describe('NutritionalGoalPicker', () => {
-  // Plan 019: the save goes through putUserProfile (modules/recipesApi.js).
+  // The save goes through putUserProfile (modules/recipesApi.js).
   it('saves the goal by PUT /users/profile, stores the diff and closes', async () => {
     mockFetchJsonAlways({ result: true, updated: { nutritionalGoal: 'balanced' } });
     const onClose = jest.fn();

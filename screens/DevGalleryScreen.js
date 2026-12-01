@@ -1,6 +1,6 @@
 // Development gallery (registered under __DEV__ in App.js, opened by the TEST button of the home
 // screen). It shows the design tokens and the shared components of Cookez in the active theme,
-// with a bar to switch between the five themes. Maestro captures it (`/ui-check gallery`), and
+// with a bar to switch between the five themes. Maestro captures it (`.maestro/ui-check/gallery.yaml`), and
 // a Jest test renders it in every theme.
 //
 // Data shown here is invented: the gallery never calls the API.
@@ -10,7 +10,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Root import like the other Lucide files: lucide-react-native 1.14 exports no
-// per-icon path (plan 018, step 3).
+// per-icon path.
 import { ChefHat } from 'lucide-react-native';
 
 import { useTheme, useThemeControls } from '../contexts/ThemeProvider';
@@ -245,7 +245,7 @@ export default function DevGalleryScreen() {
         </Section>
 
         <Section id="states" title={t('devGallery.sections.states')}>
-          {/* Messages of plan 020: three static toasts, an inline message, and a
+          {/* Messages: three static toasts, an inline message, and a
               real toast, animated at the top of the screen. */}
           <View testID="gallery-feedback" style={{ gap: css.spacing.sm }}>
             <Toast

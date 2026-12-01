@@ -1,4 +1,4 @@
-// SignIn (plan 020): a failed sign-in shows its error inside the modal,
+// SignIn: a failed sign-in shows its error inside the modal,
 // where a toast would stay hidden, and typing again clears it.
 import React from 'react';
 import { fireEvent, screen } from '@testing-library/react-native';

@@ -1,8 +1,8 @@
-// Plan 006 B4: the server-error fallback needs result.error.* in BOTH locales.
+// The server-error fallback needs result.error.* in BOTH locales.
 import en from '../../i18n/translations/en.json';
 import fr from '../../i18n/translations/fr.json';
 
-describe('i18n result.error keys (Plan 006)', () => {
+describe('i18n result.error keys', () => {
   for (const [lang, dict] of [
     ['en', en],
     ['fr', fr],

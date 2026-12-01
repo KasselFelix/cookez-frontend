@@ -18,7 +18,7 @@ export const userSlice = createSlice({
     removeUserToStore: (state, action) => {
       state.value = { username: null, token: null };
     },
-    // The user's own votes (plan 021), kept up to date after each vote. A
+    // The user's own votes, kept up to date after each vote. A
     // removed vote is written as null, never by deleting the key: a missing
     // key means "unknown" and falls back to the old comment and recipe fields.
     setCommentVote: (state, action) => {

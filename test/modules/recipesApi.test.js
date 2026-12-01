@@ -4,7 +4,7 @@ const ok = (body) => ({ ok: true, status: 200, json: async () => body });
 const err = (status, body) => ({ ok: false, status, json: async () => body });
 const args = { ingredients: [], filters: {}, allergy: [] };
 
-describe('fetchRecipeResult error handling (Plan 006 B1)', () => {
+describe('fetchRecipeResult error handling', () => {
   // No afterEach reset needed: test/setup.js reinstalls a default global.fetch
   // before each test, and each test below assigns its own fetch mock.
 
@@ -25,7 +25,7 @@ describe('fetchRecipeResult error handling (Plan 006 B1)', () => {
   });
 });
 
-describe('fetchRecipeResult session token (plan 016, PR 3)', () => {
+describe('fetchRecipeResult session token', () => {
   it('sends the token in the Authorization header, never in the body', async () => {
     global.fetch = jest.fn().mockResolvedValue(ok({ result: true, recipes: [] }));
     await fetchRecipeResult({ ...args, token: 'session-token' });
@@ -45,7 +45,7 @@ describe('fetchRecipeResult session token (plan 016, PR 3)', () => {
   });
 });
 
-describe('putUserProfile (plan 019)', () => {
+describe('putUserProfile', () => {
   it('PUTs the updates to /users/profile with the token in the header only', async () => {
     const body = { result: true, updated: { firstname: 'Ana' } };
     global.fetch = jest.fn().mockResolvedValue(ok(body));

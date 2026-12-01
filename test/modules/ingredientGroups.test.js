@@ -1,4 +1,4 @@
-// Unit tests for groupIngredients() — Plan 007 altGroup rendering.
+// Unit tests for groupIngredients(): "X or Y" alternatives (altGroup) rendering.
 //
 // The function is a pure JS utility (no React, no Redux), so no provider
 // wrapper is needed. Tests cover:

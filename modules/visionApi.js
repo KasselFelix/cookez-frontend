@@ -17,7 +17,7 @@ const NETWORK_RETRY_MS = 1000;
  */
 
 /**
- * Sends one photo to POST /vision/analyze (plan 015): the backend holds the
+ * Sends one photo to POST /vision/analyze: the backend holds the
  * vision key, the app only sends its session token, in the header.
  *
  * @param {string} uri Local file of the photo.

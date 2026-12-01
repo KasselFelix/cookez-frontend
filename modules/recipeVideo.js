@@ -1,4 +1,4 @@
-// Recipe video resolver — Plan 005 U-A16 (frontend resilience).
+// Recipe video resolver (frontend resilience).
 //
 // Imported recipes may carry a `videoUrl` (YouTube embed, Tasty mp4…) or null
 // (backend contract: string-when-present, else null). These pure helpers

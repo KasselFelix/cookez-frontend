@@ -38,7 +38,7 @@ export default function AddRecipeScreen({ navigation }) {
   const t = useT();
   const { show: showToast } = useToast();
   // Message under the photo buttons, where the user just touched: the name
-  // field is at the top of the form, often scrolled out of sight (plan 020).
+  // field is at the top of the form, often scrolled out of sight.
   const [photoMessage, setPhotoMessage] = useState('');
 
   // ETATS POUR LES PICKERS \\
@@ -121,7 +121,7 @@ export default function AddRecipeScreen({ navigation }) {
         }
 
         if (!uploadResponse.ok || !uploadData?.result) {
-          // Silent before plan 020 when the status was 200: nothing happened.
+          // Silent before when the status was 200: nothing happened.
           showToast({
             type: 'error',
             title: t('addRecipe.publishFailed'),
@@ -278,7 +278,7 @@ export default function AddRecipeScreen({ navigation }) {
       {/* The space for the floating tab bar sits on the card, not on the
           KeyboardAvoidingView: in iOS "padding" mode, that view replaces its
           paddingBottom with the keyboard height (0 when closed), and the card
-          then ran under the tab bar, hiding "Add Recipe" (plan 017, step 29). */}
+          then ran under the tab bar, hiding "Add Recipe". */}
       <View
         testID="addRecipe-card"
         style={[styles.formBloc, { marginBottom: tabBarHeight + css.spacing.md }]}

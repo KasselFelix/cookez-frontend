@@ -1,4 +1,4 @@
-// Render-resilience tests for the Recipe card (Plan 005 U-A16).
+// Render-resilience tests for the Recipe card.
 //
 // The card is shared by ResultScreen + FavoriteScreen and now receives
 // imported catalog recipes with null-heavy shapes. It must render without

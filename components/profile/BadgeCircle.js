@@ -6,7 +6,7 @@ import { useTheme } from '../../contexts/ThemeProvider';
 /**
  * BadgeCircle
  * Bordered circular icon with caption label below (used in profile badges row
- * and the empty pantry state). Colors follow the active theme (plan 017).
+ * and the empty pantry state). Colors follow the active theme.
  *
  * Props:
  *  - icon  (node)   — lucide icon element

@@ -38,7 +38,7 @@ describe('DevGalleryScreen', () => {
     expect(screen.getByText('Shakshuka')).toBeTruthy();
     expect(screen.getByText('Tomato')).toBeTruthy();
     expect(screen.getByTestId('test-screen')).toBeTruthy();
-    // Messages of plan 020: three toasts and an inline message.
+    // Messages: three toasts and an inline message.
     expect(screen.getByText('Your recipe is published.')).toBeTruthy();
     expect(screen.getByText('Upload failed')).toBeTruthy();
     expect(screen.getByText('Wrong username or password.')).toBeTruthy();

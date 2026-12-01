@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-// Root import as in components/kickoff/UnmatchedChips (D17).
+// Root import as in components/kickoff/UnmatchedChips.
 import { ChevronLeft } from 'lucide-react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { ResultHero, ResultRow } from '../components/result/ResultCard';
@@ -17,7 +17,7 @@ import { openRecipe } from '../modules/recipeNavigation';
 import { useTheme } from '../contexts/ThemeProvider';
 import useT from '../i18n/useT';
 
-// Phase C.9 — ResultScreen rebuilt around three pillars:
+// ResultScreen rebuilt around three pillars:
 //   1. Centralized fetch via `recipesApi.fetchRecipeResult` (was inline)
 //   2. AsyncStorage-backed cache (`recipeCache`) so the screen survives
 //      offline reopens and stale-data scenarios

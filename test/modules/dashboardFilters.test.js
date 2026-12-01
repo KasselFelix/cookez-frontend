@@ -1,5 +1,4 @@
-// The Dashboard's Community Favorites filters, moved out of the screen
-// (plan 017, point 1).
+// The Dashboard's Community Favorites filters, moved out of the screen.
 import {
   applyCategoryFilter,
   COMMUNITY_LIMIT,

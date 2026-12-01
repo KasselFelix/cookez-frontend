@@ -54,7 +54,7 @@ export default function KickoffScreen({ navigation }) {
   const [hasPermission, setHasPermission] = useState(false);
   const [type, setType] = useState('back'); // 'back' ou 'front'
   const [flashMode, setFlashMode] = useState('off'); // 'off', 'on', 'auto', ou 'torch'
-  // About 1024 px on the long side (plan 015): the vision model shrinks a
+  // About 1024 px on the long side: the vision model shrinks a
   // larger photo anyway. Undefined keeps the camera's default size.
   const [pictureSize, setPictureSize] = useState(undefined);
 
@@ -71,9 +71,9 @@ export default function KickoffScreen({ navigation }) {
 
   const ingredients = useSelector((state) => state.ingredient.value);
   useIngredientPhotos();
-  // Plan 003 D.2 — gate the inventory grid behind (logged-in) && (pantry non-empty).
+  // Gate the inventory grid behind (logged-in) && (pantry non-empty).
   // `state.pantry.value.items` is the canonical array; `.value` itself is the
-  // envelope `{ items, loading, error }` from Plan 002's slice.
+  // envelope `{ items, loading, error }` of the pantry slice.
   const user = useSelector((state) => state.user.value);
   const pantryItems = useSelector((state) => state.pantry?.value?.items || []);
   const showGrid = !!user?.token && pantryItems.length > 0;
@@ -187,7 +187,7 @@ export default function KickoffScreen({ navigation }) {
     openSearch(name);
   }
 
-  // The server ranks the list (exact name first, plan 013): keep its order.
+  // The server ranks the list (exact name first): keep its order.
   // Only the latest query may fill the list, so a slow answer to "ga" never
   // replaces the answer to "garlic".
   const handleFetchIngredients = async (query, signal) => {
@@ -256,12 +256,12 @@ export default function KickoffScreen({ navigation }) {
     }
   };
 
-  // Each photo is analysed as soon as it is taken, in the background (plan 015).
+  // Each photo is analysed as soon as it is taken, in the background.
   const takePicture = async () => {
     if (!requireAuth('scan')) return;
     let photo = null;
     try {
-      // exif: false, the app never reads it; the backend strips the file metadata (B15).
+      // exif: false, the app never reads it; the backend strips the file metadata.
       photo = await cameraRef.current?.takePictureAsync({ quality: 0.7, exif: false });
     } catch {
       // Camera busy, unmounted or permission revoked: same message as a failed shot.
@@ -1000,7 +1000,7 @@ const makeStyles = (css) =>
       // double the gap on devices with a home indicator.
     },
 
-    // Plan 003 D.2 — inventory grid for logged-in users with pantry data.
+    // Inventory grid for logged-in users with pantry data.
     // The maxHeight cap is critical: this screen has no master scroll, so
     // without a height ceiling a large pantry would push the bottom action
     // row (Search / Next / shutter) off-screen on smaller devices.

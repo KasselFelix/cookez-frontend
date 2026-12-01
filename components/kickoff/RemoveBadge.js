@@ -3,7 +3,7 @@
 // on any photo; primary900 stays dark in every theme (6.8:1 or more on accent500).
 
 import { Pressable, StyleSheet } from 'react-native';
-// Root import as in components/kickoff/UnmatchedChips (D17).
+// Root import as in components/kickoff/UnmatchedChips.
 import { X } from 'lucide-react-native';
 
 import { useTheme } from '../../contexts/ThemeProvider';

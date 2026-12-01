@@ -1,4 +1,4 @@
-// ToastProvider and Toast (plan 020): one non-blocking message at a time,
+// ToastProvider and Toast: one non-blocking message at a time,
 // replaced by the next one, closed on touch or after its delay, announced to
 // the screen reader.
 

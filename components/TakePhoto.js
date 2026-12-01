@@ -1,7 +1,7 @@
 import React from 'react';
 import * as ImagePicker from 'expo-image-picker';
 // Root import like the other Lucide files: lucide-react-native 1.14 exports no
-// per-icon path (plan 018, step 3).
+// per-icon path.
 import { Camera } from 'lucide-react-native';
 
 import PhotoSourceButton from './addRecipe/PhotoSourceButton';

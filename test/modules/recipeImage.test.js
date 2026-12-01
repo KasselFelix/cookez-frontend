@@ -1,4 +1,4 @@
-// Unit tests for the recipe image-source resolver (Plan 005 U-A16).
+// Unit tests for the recipe image-source resolver.
 //
 // The backend now serves imported catalog recipes whose picture field varies:
 //   - `imageUrl`: a full http(s) URL (Pexels, Spoonacular, Tasty…) or null

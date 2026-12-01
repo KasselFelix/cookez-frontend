@@ -1,11 +1,11 @@
-// useRecipeSearch — the Dashboard's server search by name (plan 013),
+// useRecipeSearch — the Dashboard's server search by name,
 // debounced; an answer to an older query never shows.
 import { useEffect, useState } from 'react';
 
 import addressIp from '../modules/addressIp';
 
 // The search runs on the server from this many characters: the dashboard only
-// holds the 200 most recent recipes, the catalog has thousands (plan 013).
+// holds the 200 most recent recipes, the catalog has thousands.
 export const SEARCH_MIN_LENGTH = 2;
 const SEARCH_DEBOUNCE_MS = 250;
 

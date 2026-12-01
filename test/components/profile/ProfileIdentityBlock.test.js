@@ -1,4 +1,4 @@
-// Plan 017, step 9: the diet pill of the profile reads `dietRestrictions[]`
+// The diet pill of the profile reads `dietRestrictions[]`
 // (written by DietMultiSelect), falls back to the legacy `settings.diet`
 // string, and goes through i18n.
 import React from 'react';

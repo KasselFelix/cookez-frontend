@@ -1,5 +1,4 @@
-// recipeDetail — makes RecipeScreen complete whatever screen opened it
-// (plan 017, step 2).
+// recipeDetail — makes RecipeScreen complete whatever screen opened it.
 //
 // /recipes/result ships recipes with populated ingredient rows, per-serving
 // nutrition and populated comments. /recipes/all, /recipes/search, the

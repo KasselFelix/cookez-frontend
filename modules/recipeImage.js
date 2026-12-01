@@ -1,4 +1,4 @@
-// Recipe image-source resolver — Plan 005 U-A16 (frontend resilience).
+// Recipe image-source resolver (frontend resilience).
 //
 // Imported catalog recipes come from many providers, so a recipe's picture
 // can be any of:

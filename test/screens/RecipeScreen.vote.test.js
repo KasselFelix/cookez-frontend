@@ -1,4 +1,4 @@
-// Plan 019, step 3.1 (audit 2.15): a recipe vote sends the note only. The
+// A recipe vote sends the note only. The
 // backend reads the voter from the token in the Authorization header.
 import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
@@ -62,7 +62,7 @@ describe('RecipeScreen vote', () => {
   });
 });
 
-// Plan 021: the modal opens on the user's previous note, read from
+// The modal opens on the user's previous note, read from
 // user.recipeVotes, or from votes[].user while the backend still sends it.
 describe('RecipeScreen vote pre-fill, both backend shapes', () => {
   // How many stars of the modal are filled.

@@ -1,4 +1,4 @@
-// Plan 015: a scanned ingredient the analysis was unsure of carries a "To confirm"
+// A scanned ingredient the analysis was unsure of carries a "To confirm"
 // pill; tapping it accepts the ingredient.
 import React from 'react';
 import { fireEvent, screen } from '@testing-library/react-native';

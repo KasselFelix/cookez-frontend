@@ -1,6 +1,6 @@
-// Plan 016, PR 3: the session token travels in the Authorization header only.
+// The session token travels in the Authorization header only.
 // Every call to an authenticated route builds its headers with
-// modules/authHeaders.js, and no body carries a token. Plan 019, step 3.1: no
+// modules/authHeaders.js, and no body carries a token. No
 // authenticated body carries a `username` either (the backend reads the author
 // from the token).
 //

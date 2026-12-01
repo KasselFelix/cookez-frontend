@@ -1,6 +1,6 @@
 // OptionPicker — a field that opens a list of options in a bottom sheet and
 // closes on the chosen one. Replaces react-native-picker-select on
-// AddRecipeScreen, whose iOS wheel could not be used (plan 017, step 28):
+// AddRecipeScreen, whose iOS wheel could not be used:
 // one implementation for Android and iOS, testable in Jest.
 //
 // Modal structure of components/recipeFilters/TagsMultiSelect.js

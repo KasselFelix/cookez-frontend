@@ -42,7 +42,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('ResultScreen error states (Plan 006 B2)', () => {
+describe('ResultScreen error states', () => {
   it('shows ErrorScreen (not OfflineScreen) on a server 500 while online', async () => {
     useConnectivity.mockReturnValue({ isConnected: true, isInternetReachable: true });
     fetchRecipeResult.mockRejectedValue(new ApiError('boom', { status: 500 }));

@@ -1,6 +1,6 @@
 // PublicProfileScreen — read-only view of another user's profile.
 //
-// Vague 2 contracts wired in:
+// Contracts wired in:
 //   - POST /users/follow/:username    (optimistic via redux follow slice)
 //   - POST /users/unfollow/:username
 //   - GET  /users/recipes/:username   (paginated, scroll-infinite)

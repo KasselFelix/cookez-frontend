@@ -1,4 +1,4 @@
-// Plan 020: a simple message never opens a system dialog. `alert(text)` shows
+// A simple message never opens a system dialog. `alert(text)` shows
 // a dialog titled "Alert" (react-native/Libraries/Core/setUpAlert.js), which
 // worries users. Messages go through useToast() or InlineMessage; Alert.alert
 // is kept for real choices only, listed below by name.

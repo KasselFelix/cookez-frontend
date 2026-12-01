@@ -74,7 +74,7 @@ export default function CommentScreen({ navigation }) {
   const [editing, setEditing] = useState(null); // the comment being edited
   const [editDraft, setEditDraft] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
-  // Shown inside the edit modal: a toast would stay hidden under it (plan 020).
+  // Shown inside the edit modal: a toast would stay hidden under it.
   const [editError, setEditError] = useState('');
 
   // Deduplicated cache of recipe lookups for the JSX render path.
@@ -255,7 +255,7 @@ export default function CommentScreen({ navigation }) {
 
   const handleRequestDelete = useCallback(
     (comment) => {
-      // A real choice: the one dialog kept on this screen (plan 020).
+      // A real choice: the one dialog kept on this screen.
       Alert.alert(t('commentScreen.deleteTitle'), t('commentScreen.deleteMessage'), [
         { text: t('common.cancel'), style: 'cancel' },
         {

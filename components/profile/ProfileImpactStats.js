@@ -1,6 +1,6 @@
 // ProfileImpactStats — placeholder card for the "Impact" panel.
 //
-// Why a stub? See plan 001: real metrics need a `cookedLog` collection
+// Why a stub? Real metrics need a `cookedLog` collection
 // + seasonal tags on ingredients. This component documents the shape
 // the future data will take and gives the Profile screen a reserved
 // vertical slot, so the eventual wiring is a content swap, not a

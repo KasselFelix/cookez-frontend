@@ -59,7 +59,7 @@ export default function DietMultiSelect({ visible, onClose }) {
   const initial = useMemo(() => readDietRestrictions(user), [user]);
   const [selected, setSelected] = useState(initial);
   const [isSaving, setIsSaving] = useState(false);
-  // Shown inside the modal: a toast would stay hidden under it (plan 020).
+  // Shown inside the modal: a toast would stay hidden under it.
   const [error, setError] = useState('');
 
   useEffect(() => {

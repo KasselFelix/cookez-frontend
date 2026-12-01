@@ -13,7 +13,7 @@ appId: com.v2.cookez.dev
     file: ../common/capture.yaml
     env:
       SCREEN: gallery
-# Toasts and inline message of plan 020, further down in the "states" section.
+# Toasts and inline message, further down in the "states" section.
 - scrollUntilVisible:
     element:
       id: gallery-feedback

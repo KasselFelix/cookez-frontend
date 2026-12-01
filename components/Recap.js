@@ -181,7 +181,7 @@ export default function Recap(props) {
           style={styles.deleteIcon}
         />
         <View>
-          {/* Same image as Kickoff: `photo` of the ingredient slice (plan 015) */}
+          {/* Same image as Kickoff: `photo` of the ingredient slice */}
           {props.photo ? (
             <Image
               source={{ uri: props.photo }}
@@ -352,7 +352,7 @@ const makeStyles = (css) =>
       alignItems: 'flex-start',
     },
 
-    // "To confirm" of a scanned ingredient (plan 015), over the photo's foot
+    // "To confirm" of a scanned ingredient, over the photo's foot
     // so the narrow name column keeps one line.
     confirmOnPhoto: {
       position: 'absolute',

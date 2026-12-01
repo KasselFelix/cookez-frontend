@@ -36,8 +36,8 @@ export const pantrySlice = createSlice({
         state.value.items[i] = item;
         return;
       }
-      // Same order as GET /inventory: ingredient name, accents ignored
-      // (plan 013). The new item goes to its place, not to the top.
+      // Same order as GET /inventory: ingredient name, accents ignored.
+      // The new item goes to its place, not to the top.
       const name = item.ingredient?.name ?? '';
       const at = state.value.items.findIndex(
         (x) =>
