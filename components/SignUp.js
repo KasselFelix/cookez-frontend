@@ -12,6 +12,10 @@ import MyButton from './MyButton';
 import InlineMessage from './feedback/InlineMessage';
 import useT from '../i18n/useT';
 
+// The API's minimum, in code points: `.length` counts UTF-16 units, where an
+// emoji counts for two.
+const MIN_PASSWORD_LENGTH = 8;
+
 export default function SignUp({ navigation }) {
   const [email, setEmail] = useState('');
   const [firstname, setFirstname] = useState('');
@@ -33,6 +37,12 @@ export default function SignUp({ navigation }) {
   const dispatch = useDispatch();
 
   const signUpUser = () => {
+    // Refused here, without a request. An empty password still goes to the
+    // API, which answers that a field is missing.
+    if (password && [...password].length < MIN_PASSWORD_LENGTH) {
+      setError(t('auth.passwordTooShort'));
+      return;
+    }
     // setLoading(true);
     setError('');
 
@@ -64,6 +74,9 @@ export default function SignUp({ navigation }) {
         if (data.result) {
           setSubmitted(true);
           dispatch(addUserToStore(data.newUser));
+        } else if (data.error === 'Password too short') {
+          // The API's own check, should a password get past the one above.
+          setError(t('auth.passwordTooShort'));
         } else {
           setError(data.error || t('common.error'));
         }
