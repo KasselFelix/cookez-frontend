@@ -3,13 +3,13 @@
 Tous les flows pilotent **Cookez Dev** (`appId: com.v2.cookez.dev`), le build de debug local branché sur le backend local et la base de dev. Jamais `com.v2.cookez` : c'est l'APK preview, qui vise la prod.
 
 - `common/` : sous-flows.
-  - `launch` : état propre, permissions accordées, accueil. Utilisé par les flows `e2e/` et par `ui-check/login`.
+  - `launch` : état propre, permissions accordées, accueil. Utilisé par les flows `e2e/`, `ui-check/login` et `ui-check/signup`, qui déconnectent donc la session locale. Il efface aussi la langue posée par `--lang` : l'app reste en anglais.
   - `relaunch` : redémarre l'app sans effacer ses données (la session reste ouverte), remet le thème clair. Utilisé par les autres flows `ui-check/`, pour ne pas se reconnecter à chaque écran.
   - `login` : compte de test lu dans `MAESTRO_USERNAME` et `MAESTRO_PASSWORD`. Ne saisit rien si l'app est déjà connectée.
   - `search` : « egg » avec une quantité, jusqu'aux résultats.
   - `theme` : lien profond de dev `cookez-dev://dev/theme?name=<thème>`.
   - `capture` et `shoot` : une capture par thème.
-- `ui-check/<écran>.yaml` : va jusqu'à un écran, le capture dans les cinq thèmes ou seulement dans `THEME` (`-e THEME=dark`), puis remet le thème clair. Écrans : `login`, `kickoff`, `result`, `recipe`, `profile`, `dashboard`, `gallery`, `addRecipe` (le formulaire, puis la liste des unités ouverte : `addRecipe-unitSheet`), `settingsEmailTaken` (la modale « Informations personnelles » refusée par un 409 ; elle suppose que `test@mail.fr` appartient à un autre compte de la base de dev, et ne tourne pas en CI).
+- `ui-check/<écran>.yaml` : va jusqu'à un écran, le capture dans les cinq thèmes ou seulement dans `THEME` (`-e THEME=dark`), puis remet le thème clair. Écrans : `login`, `signup` (la modale d'inscription avec le refus d'un mot de passe trop court, sans requête), `kickoff`, `result`, `recipe`, `profile`, `dashboard`, `gallery`, `addRecipe` (le formulaire, puis la liste des unités ouverte : `addRecipe-unitSheet`), `settingsEmailTaken` (la modale « Informations personnelles » refusée par un 409 ; elle suppose que `test@mail.fr` appartient à un autre compte de la base de dev, et ne tourne pas en CI).
 - `e2e/` : un flow par parcours utilisateur (`launch`, `login`, `search`, `profile`), rejoués par la CI E2E. Ils restent en lecture seule : pas de publication, de vote ni de suppression.
 - `reference/` : captures de référence validées, comparées aux nouvelles captures.
 

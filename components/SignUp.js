@@ -55,7 +55,7 @@ export default function SignUp({ navigation }) {
     // Refused here, without a request. An empty password still goes to the
     // API, which answers that a field is missing.
     if (password && [...password].length < MIN_PASSWORD_LENGTH) {
-      setError(t('auth.passwordTooShort'));
+      setError(t('auth.passwordTooShort', { min: MIN_PASSWORD_LENGTH }));
       return;
     }
     // setLoading(true);
@@ -91,7 +91,7 @@ export default function SignUp({ navigation }) {
           dispatch(addUserToStore(data.newUser));
         } else if (data.error === 'Password too short') {
           // The API's own check, should a password get past the one above.
-          setError(t('auth.passwordTooShort'));
+          setError(t('auth.passwordTooShort', { min: MIN_PASSWORD_LENGTH }));
         } else {
           setError(data.error || t('common.error'));
         }
@@ -116,10 +116,17 @@ export default function SignUp({ navigation }) {
           setModalVisible(true);
         }}
         testID="signup-open"
-        text={'SIGN UP'}
+        text={t('auth.signUp.open')}
         buttonType={buttonStyles.buttonOne}
       />
-      <Modal visible={modalVisible} animationtType="fade" transparent>
+      <Modal
+        visible={modalVisible}
+        animationType="none"
+        transparent
+        statusBarTranslucent
+        navigationBarTranslucent
+        onRequestClose={() => setModalVisible(false)}
+      >
         <View style={[styles.modal, { backgroundColor: css.palette.overlayDark }]}>
           {submitted ? (
             <LottieView
@@ -156,6 +163,7 @@ export default function SignUp({ navigation }) {
 
                 <TextInput
                   placeholder={t('auth.signUp.firstname')}
+                  accessibilityLabel={t('auth.signUp.firstname')}
                   placeholderTextColor={css.input.placeholderColor}
                   style={inputStyle}
                   value={firstname}
@@ -163,6 +171,7 @@ export default function SignUp({ navigation }) {
                 />
                 <TextInput
                   placeholder={t('auth.signUp.lastname')}
+                  accessibilityLabel={t('auth.signUp.lastname')}
                   placeholderTextColor={css.input.placeholderColor}
                   style={inputStyle}
                   value={lastname}
@@ -170,6 +179,7 @@ export default function SignUp({ navigation }) {
                 />
                 <TextInput
                   placeholder={t('auth.signUp.username')}
+                  accessibilityLabel={t('auth.signUp.username')}
                   placeholderTextColor={css.input.placeholderColor}
                   autoCapitalize="none"
                   style={inputStyle}
@@ -178,6 +188,7 @@ export default function SignUp({ navigation }) {
                 />
                 <TextInput
                   placeholder={t('auth.signUp.age')}
+                  accessibilityLabel={t('auth.signUp.age')}
                   placeholderTextColor={css.input.placeholderColor}
                   keyboardType="number-pad"
                   style={inputStyle}
@@ -186,6 +197,7 @@ export default function SignUp({ navigation }) {
                 />
                 <TextInput
                   placeholder={t('auth.signUp.email')}
+                  accessibilityLabel={t('auth.signUp.email')}
                   placeholderTextColor={css.input.placeholderColor}
                   keyboardType="email-address"
                   textContentType="emailAddress"
@@ -198,6 +210,7 @@ export default function SignUp({ navigation }) {
                 <TextInput
                   testID="signup-password"
                   placeholder={t('auth.signUp.password')}
+                  accessibilityLabel={t('auth.signUp.password')}
                   placeholderTextColor={css.input.placeholderColor}
                   textContentType="password"
                   autoComplete="new-password"
