@@ -141,6 +141,7 @@
         "quantity_required": "Enter a quantity."
       }
     },
+    "avatarChange": "Change avatar",
     "avatarModalTitle": "Select your avatar",
     "avatarModalDismiss": "Dismiss avatar picker",
     "avatarChoose": "Choose {{name}}",
@@ -174,7 +175,19 @@
     },
     "identity": {
       "noDiet": "No diet",
-      "dietSummary": "{{first}}{{more}}"
+      "dietSummary": "{{first}}{{more}}",
+      "homeCook": "Home cook",
+      "cookezChef": "Cookez chef",
+      "household": {
+        "zero": "{{count}} people",
+        "one": "{{count}} person",
+        "other": "{{count}} people"
+      },
+      "allergies": {
+        "zero": "No allergies",
+        "one": "{{count}} allergy",
+        "other": "{{count}} allergies"
+      }
     }
   },
   "settings": {
@@ -343,7 +356,8 @@
     "filters": "Open filters",
     "empty": "No recipes yet.",
     "emptyMatch": "No matches.",
-    "loadMore": "Load more"
+    "loadMore": "Load more",
+    "notFound": "This profile does not exist."
   },
   "notifications": {
     "title": "Notifications",
