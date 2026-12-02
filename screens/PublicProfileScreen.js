@@ -332,8 +332,8 @@ export default function PublicProfileScreen({ navigation, route }) {
     profile.location?.region || (typeof profile.location === 'string' ? profile.location : '');
   const subtitle =
     profile.cuisineSpecialty || region
-      ? `${profile.cuisineSpecialty || 'Home cook'}${region ? ` · ${region}` : ''}`
-      : 'Cookez chef';
+      ? `${profile.cuisineSpecialty || t('profile.identity.homeCook')}${region ? ` · ${region}` : ''}`
+      : t('profile.identity.cookezChef');
 
   // Stats: server may already expose enriched counters; fallback to
   // array lengths when they're missing.

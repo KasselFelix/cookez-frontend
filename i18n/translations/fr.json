@@ -174,7 +174,19 @@
     },
     "identity": {
       "noDiet": "Aucun régime",
-      "dietSummary": "{{first}}{{more}}"
+      "dietSummary": "{{first}}{{more}}",
+      "homeCook": "Cuisine maison",
+      "cookezChef": "Chef Cookez",
+      "household": {
+        "zero": "{{count}} personne",
+        "one": "{{count}} personne",
+        "other": "{{count}} personnes"
+      },
+      "allergies": {
+        "zero": "Aucune allergie",
+        "one": "{{count}} allergie",
+        "other": "{{count}} allergies"
+      }
     }
   },
   "settings": {

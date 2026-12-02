@@ -63,13 +63,12 @@ export default function ProfileIdentityBlock({
   const allergyCount = user?.settings?.allergy?.length || 0;
   const cuisineSpecialty = user?.cuisineSpecialty;
 
-  const householdLabel = `${householdValue} ${householdValue === 1 ? 'person' : 'people'}`;
-  const allergyLabel =
-    allergyCount === 0
-      ? 'No allergies'
-      : `${allergyCount} ${allergyCount === 1 ? 'allergy' : 'allergies'}`;
+  // i18n-js picks `zero`, `one` or `other` from `count`.
+  const householdLabel = t('profile.identity.household', { count: householdValue });
+  const allergyLabel = t('profile.identity.allergies', { count: allergyCount });
 
-  const subtitle = subtitleOverride ?? `${cuisineSpecialty || 'Home cook'} · ${householdLabel}`;
+  const subtitle =
+    subtitleOverride ?? `${cuisineSpecialty || t('profile.identity.homeCook')} · ${householdLabel}`;
 
   const avatarStyle = {
     width: avatarSize,
