@@ -141,6 +141,7 @@
         "quantity_required": "Enter a quantity."
       }
     },
+    "avatarChange": "Change avatar",
     "avatarModalTitle": "Select your avatar",
     "avatarModalDismiss": "Dismiss avatar picker",
     "avatarChoose": "Choose {{name}}",
@@ -354,7 +355,8 @@
     "filters": "Open filters",
     "empty": "No recipes yet.",
     "emptyMatch": "No matches.",
-    "loadMore": "Load more"
+    "loadMore": "Load more",
+    "notFound": "This profile does not exist."
   },
   "notifications": {
     "title": "Notifications",

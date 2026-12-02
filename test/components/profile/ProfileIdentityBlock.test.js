@@ -43,6 +43,14 @@ describe('ProfileIdentityBlock subtitle and allergy pill', () => {
     expect(screen.getByText(pill)).toBeTruthy();
   });
 
+  it('labels the avatar button in the app language', async () => {
+    renderWithProviders(
+      <ProfileIdentityBlock user={withCounts(1, [])} editable onAvatarPress={jest.fn()} />,
+      { withNavigation: false, preloadedState: fr },
+    );
+    expect(await screen.findByLabelText("Changer d'avatar")).toBeTruthy();
+  });
+
   it('keeps the cuisine specialty before the household', async () => {
     renderBlock({ ...withCounts(2, []), cuisineSpecialty: 'Italienne' });
     expect(await screen.findByText('Italienne · 2 personnes')).toBeTruthy();

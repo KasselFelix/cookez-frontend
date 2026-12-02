@@ -162,7 +162,7 @@ export default function PublicProfileScreen({ navigation, route }) {
 
   const fetchProfile = useCallback(async () => {
     if (!username) {
-      setError('No username provided.');
+      setError(t('publicProfile.notFound'));
       setLoading(false);
       return;
     }
@@ -174,7 +174,9 @@ export default function PublicProfileScreen({ navigation, route }) {
       if (data.result && data.user) {
         setProfile(data.user);
       } else {
-        setError(data.error || 'Profile not found.');
+        // The back's `error` is English for developers ("User not found"):
+        // only a 404 means the profile does not exist.
+        setError(t(res.status === 404 ? 'publicProfile.notFound' : 'common.error'));
       }
     } catch {
       setError(t('common.networkError'));

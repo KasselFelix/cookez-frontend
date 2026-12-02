@@ -104,7 +104,7 @@ export default function ProfileIdentityBlock({
       <Pressable
         onPress={onAvatarPress}
         accessibilityRole="button"
-        accessibilityLabel="Change avatar"
+        accessibilityLabel={t('profile.avatarChange')}
         hitSlop={8}
       >
         {Avatar}
