@@ -1,7 +1,9 @@
 // SignUp: a failed sign-up shows its error inside the modal; the
-// network error, swallowed before, is shown too.
+// network error, swallowed before, is shown too. A password under 8
+// characters, counted in code points as the API counts them, is refused
+// before any request, and the API's own refusal is translated.
 import React from 'react';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { renderWithProviders } from '../helpers/renderWithProviders';
 import { mockFetchError, mockFetchJson } from '../mocks/api';
@@ -10,12 +12,22 @@ import SignUp from '../../components/SignUp';
 // MyButton runs its action at the end of its press-out animation.
 const pressButton = (label) => fireEvent(screen.getByRole('button', { name: label }), 'pressOut');
 
-async function openAndSubmit() {
+// Without a password, the form goes to the API, which refuses it.
+async function openAndSubmit(password) {
   renderWithProviders(<SignUp navigation={{ reset: jest.fn(), navigate: jest.fn() }} />);
   pressButton('SIGN UP');
-  fireEvent.changeText(await screen.findByPlaceholderText('username'), 'chef');
-  pressButton('Signup');
+  fireEvent.changeText(await screen.findByPlaceholderText('Username'), 'chef');
+  if (password) fireEvent.changeText(screen.getByPlaceholderText('Password'), password);
+  pressButton('Sign up');
 }
+
+// The sign-up requests, whatever else the app fetches.
+const signUpCalls = () =>
+  global.fetch.mock.calls.filter(([url]) => String(url).includes('/users/signup'));
+
+const TOO_SHORT = 'Password must be at least 8 characters.';
+// One code point, two UTF-16 units: `.length` would count 7 of them as 14.
+const TOMATO = '\u{1F345}';
 
 describe('SignUp', () => {
   it('shows the server error in the modal, then clears it on typing', async () => {
@@ -24,7 +36,7 @@ describe('SignUp', () => {
 
     expect(await screen.findByText('User already exists')).toBeTruthy();
 
-    fireEvent.changeText(screen.getByPlaceholderText('email'), 'chef@example.com');
+    fireEvent.changeText(screen.getByPlaceholderText('Email'), 'chef@example.com');
     expect(screen.queryByTestId('signup-error')).toBeNull();
   });
 
@@ -51,5 +63,43 @@ describe('SignUp', () => {
     await openAndSubmit();
 
     expect(await screen.findByText('Network error. Please try again.')).toBeTruthy();
+  });
+
+  describe('password length', () => {
+    it.each([
+      ['7 characters', 'abcdefg'],
+      ['7 emoji (14 UTF-16 units)', TOMATO.repeat(7)],
+    ])('refuses %s without calling the API', async (_label, password) => {
+      await openAndSubmit(password);
+
+      expect(await screen.findByText(TOO_SHORT)).toBeTruthy();
+      expect(signUpCalls()).toHaveLength(0);
+    });
+
+    it('sends 8 characters as typed, spaces included', async () => {
+      mockFetchJson({ result: true, newUser: { username: 'chef' } });
+      await openAndSubmit(' a b c d');
+
+      // Accepted: the modal leaves the form for the success animation.
+      await waitFor(() => expect(screen.queryByText('Register')).toBeNull());
+      expect(signUpCalls()).toHaveLength(1);
+      expect(JSON.parse(signUpCalls()[0][1].body).password).toBe(' a b c d');
+    });
+
+    it("translates the API's refusal instead of showing its English text", async () => {
+      mockFetchJson({ result: false, error: 'Password too short' }, { status: 400, ok: false });
+      await openAndSubmit('abcdefgh');
+
+      expect(await screen.findByText(TOO_SHORT)).toBeTruthy();
+      expect(screen.queryByText('Password too short')).toBeNull();
+    });
+
+    it('clears the message when typing again', async () => {
+      await openAndSubmit('abcdefg');
+      expect(await screen.findByText(TOO_SHORT)).toBeTruthy();
+
+      fireEvent.changeText(screen.getByPlaceholderText('Password'), 'abcdefgh');
+      expect(screen.queryByTestId('signup-error')).toBeNull();
+    });
   });
 });
