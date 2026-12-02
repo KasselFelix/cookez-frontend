@@ -138,7 +138,6 @@ export default function ProfileIdentityBlock({
   const Chips = showChips ? (
     <View style={[styles.chipsRow, centered && styles.chipsRowCentered]} accessibilityRole="list">
       <PillChip icon={<Leaf size={12} color={css.palette.neutral900} />}>{dietLabel}</PillChip>
-      <View style={styles.chipSpacer} />
       <PillChip>{allergyLabel}</PillChip>
     </View>
   ) : null;
@@ -223,12 +222,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: css.spacing.sm,
     flexWrap: 'wrap',
+    // `gap` also spaces the pills when the longer French labels wrap them
+    // onto two lines; a spacer view only spaced them horizontally.
+    gap: css.spacing.sm,
   },
   chipsRowCentered: {
     justifyContent: 'center',
-  },
-  chipSpacer: {
-    width: css.spacing.sm,
-    height: css.spacing.sm,
   },
 });
