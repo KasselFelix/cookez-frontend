@@ -2,29 +2,20 @@
 //
 // Cookez rules start as warnings (phase 3 of the workflow plan) and move to errors once the
 // phase 6 codemods have cleaned the existing code. The react-native and i18next plugins are
-// optional: their rules switch on as soon as the packages are installed
-// (yarn add -D eslint-plugin-react-native eslint-plugin-i18next).
+// required, not optional: while they were loaded only when installed, they were missing and
+// their two rules never ran, without any sign.
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 const globals = require('globals');
-
-function optional(name) {
-  try {
-    return require(name);
-  } catch {
-    return null;
-  }
-}
-
-const reactNative = optional('eslint-plugin-react-native');
-const i18next = optional('eslint-plugin-i18next');
+const reactNative = require('eslint-plugin-react-native');
+const i18next = require('eslint-plugin-i18next');
 
 const cookezRules = {
   files: ['**/*.{js,jsx}'],
   ignores: ['test/**', '**/*.test.js', 'scripts/**', 'styles/**'],
   plugins: {
-    ...(reactNative ? { 'react-native': reactNative } : {}),
-    ...(i18next ? { i18next } : {}),
+    'react-native': reactNative,
+    i18next,
   },
   rules: {
     'no-restricted-imports': [
@@ -60,8 +51,8 @@ const cookezRules = {
         message: 'fontSize en dur : utilise css.typography.*Size.',
       },
     ],
-    ...(reactNative ? { 'react-native/no-color-literals': 'warn' } : {}),
-    ...(i18next ? { 'i18next/no-literal-string': ['warn', { mode: 'jsx-text-only' }] } : {}),
+    'react-native/no-color-literals': 'warn',
+    'i18next/no-literal-string': ['warn', { mode: 'jsx-text-only' }],
   },
 };
 
