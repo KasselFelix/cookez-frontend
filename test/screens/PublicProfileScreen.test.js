@@ -9,14 +9,14 @@ import PublicProfileScreen from '../../screens/PublicProfileScreen';
 import { makeResponse } from '../mocks/api';
 import { renderWithProviders } from '../helpers/renderWithProviders';
 
-function renderProfile(user, lang) {
+// `profile` is the answer of GET /users/public/:username; by default a 200
+// with `user`.
+function renderProfile(user, lang, profile = makeResponse({ result: true, user })) {
   global.fetch.mockImplementation((url) =>
     Promise.resolve(
-      makeResponse(
-        String(url).includes('/users/public/')
-          ? { result: true, user }
-          : { result: true, recipes: [], hasMore: false },
-      ),
+      String(url).includes('/users/public/')
+        ? profile
+        : makeResponse({ result: true, recipes: [], hasMore: false }),
     ),
   );
   const navigation = { navigate: jest.fn(), goBack: jest.fn(), setParams: jest.fn() };
@@ -47,18 +47,7 @@ describe('PublicProfileScreen, translated texts', () => {
     [404, { result: false, error: 'User not found' }, "Ce profil n'existe pas."],
     [500, { result: false, error: 'Internal server error' }, 'Une erreur est survenue'],
   ])('translates a %i instead of showing the raw error', async (status, body, message) => {
-    global.fetch.mockImplementation((url) =>
-      Promise.resolve(
-        String(url).includes('/users/public/')
-          ? makeResponse(body, { status, ok: false })
-          : makeResponse({ result: true, recipes: [], hasMore: false }),
-      ),
-    );
-    const navigation = { navigate: jest.fn(), goBack: jest.fn(), setParams: jest.fn() };
-    renderWithProviders(
-      <PublicProfileScreen navigation={navigation} route={{ params: { username: 'ghost' } }} />,
-      { preloadedState: { locale: { value: { lang: 'fr' } } } },
-    );
+    renderProfile({ username: 'ghost' }, 'fr', makeResponse(body, { status, ok: false }));
     expect(await screen.findByText(message)).toBeTruthy();
     expect(screen.queryByText(body.error)).toBeNull();
   });

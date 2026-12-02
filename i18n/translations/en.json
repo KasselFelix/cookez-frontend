@@ -179,6 +179,7 @@
       "homeCook": "Home cook",
       "cookezChef": "Cookez chef",
       "household": {
+        "zero": "{{count}} people",
         "one": "{{count}} person",
         "other": "{{count}} people"
       },
