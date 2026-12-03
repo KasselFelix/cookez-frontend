@@ -155,6 +155,28 @@ describe('useFilteredCatalog', () => {
     expect(result.current.recipes.map((r) => r._id)).toEqual(['crepe']);
   });
 
+  it('ignores a body that arrives after the filters changed', async () => {
+    const { rerender, result } = renderFiltered({ filters: JAPAN });
+    // The headers are in, the body is still on its way.
+    let sendBody;
+    await act(async () => {
+      requests[0].answer({
+        ok: true,
+        status: 200,
+        json: () =>
+          new Promise((resolve) => {
+            sendBody = resolve;
+          }),
+      });
+    });
+    rerender({ filters: { ...NO_FILTER, requiredOrigins: ['France'] }, paused: false });
+    await answer(requests[1], { result: true, recipes: [recipe('crepe')] });
+    await act(async () => {
+      sendBody({ result: true, recipes: [recipe('ramen')] });
+    });
+    expect(result.current.recipes.map((r) => r._id)).toEqual(['crepe']);
+  });
+
   it('cancels the request on unmount', () => {
     const { unmount } = renderFiltered({ filters: JAPAN });
     unmount();
