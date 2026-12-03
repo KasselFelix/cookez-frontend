@@ -1,0 +1,28 @@
+# Dashboard filters panel: the Tags section (open by default), then the Origins section, in the
+# five themes (or THEME).
+appId: com.v2.cookez.dev
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/login.yaml
+- extendedWaitUntil:
+    visible:
+      id: dashboard-screen
+    timeout: 20000
+- tapOn:
+    id: dashboard-filters-button
+- extendedWaitUntil:
+    visible:
+      id: filters-section-tags
+    timeout: 10000
+- waitForAnimationToEnd
+- runFlow:
+    file: ../common/capture.yaml
+    env:
+      SCREEN: dashboardFilters-tags
+- tapOn:
+    id: filters-section-origins
+- waitForAnimationToEnd
+- runFlow:
+    file: ../common/capture.yaml
+    env:
+      SCREEN: dashboardFilters-origins

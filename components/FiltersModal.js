@@ -11,14 +11,19 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Check, SlidersHorizontal, X } from 'lucide-react-native';
+import { Check, ChevronDown, SlidersHorizontal, X } from 'lucide-react-native';
+import { useSelector } from 'react-redux';
+
+import { resolveLocale } from '../i18n';
+import useT from '../i18n/useT';
+import { flagForOriginName, localizedCountryName } from '../modules/countries';
+import { TAG_VOCABULARY, getTagLabel } from '../modules/tagVocabulary';
+import { useTheme } from '../contexts/ThemeProvider';
 
 const DRAG_DISMISS_THRESHOLD = 100;
 const DRAG_VELOCITY_THRESHOLD = 0.5;
-
-import useT from '../i18n/useT';
-import { TAG_VOCABULARY, getTagLabel } from '../modules/tagVocabulary';
-import { useTheme } from '../contexts/ThemeProvider';
+// A release that moved less than this is a tap on the handle: it closes the panel.
+const DRAG_TAP_SLOP = 4;
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
@@ -110,6 +115,38 @@ const chipStyles = (css) =>
     },
   });
 
+// A folding section of the panel: title, number of its active filters and a
+// chevron. Only one is open at a time (the parent decides).
+function FilterSection({ styles, css, t, title, count, expanded, onToggle, testID, children }) {
+  return (
+    <View style={styles.section}>
+      <TouchableOpacity
+        testID={testID}
+        style={styles.sectionHeader}
+        onPress={onToggle}
+        activeOpacity={0.75}
+        accessibilityRole="button"
+        accessibilityLabel={`${title}, ${t('userDashboard.filtersModal.activeCount', { count })}`}
+        accessibilityState={{ expanded }}
+      >
+        <Text style={styles.sectionTitle}>{title}</Text>
+        {count > 0 && (
+          <View style={styles.countBadge}>
+            <Text style={styles.countText}>{count}</Text>
+          </View>
+        )}
+        <View style={styles.sectionHeaderSpacer} />
+        <ChevronDown
+          size={20}
+          color={css.palette.neutral700}
+          style={expanded ? styles.chevronOpen : undefined}
+        />
+      </TouchableOpacity>
+      {expanded && children}
+    </View>
+  );
+}
+
 export default function FiltersModal({
   visible,
   onClose,
@@ -126,6 +163,27 @@ export default function FiltersModal({
   const css = useTheme();
   const t = useT();
   const styles = makeStyles(css);
+  // The effective language, not the stored mode: 'system' on a French phone
+  // must give French country names.
+  const lang = resolveLocale(useSelector((state) => state?.locale?.value?.lang ?? 'system'));
+
+  // One folding section open at a time; Tags first.
+  const [openSection, setOpenSection] = useState('tags');
+  const toggleSection = (section) =>
+    setOpenSection((current) => (current === section ? null : section));
+
+  // Flag and translated name, sorted in the reader's language.
+  const originItems = useMemo(
+    () =>
+      availableOrigins
+        .map((origin) => ({
+          origin,
+          name: localizedCountryName(origin, lang),
+          flag: flagForOriginName(origin),
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name, lang)),
+    [availableOrigins, lang],
+  );
 
   // `visible` is the parent's intent. `rendered` keeps the Modal mounted
   // while the closing animation plays — without it the Modal would unmount
@@ -195,6 +253,10 @@ export default function FiltersModal({
           sheetTranslateY.setValue(next);
         },
         onPanResponderRelease: (_, g) => {
+          if (Math.abs(g.dx) < DRAG_TAP_SLOP && Math.abs(g.dy) < DRAG_TAP_SLOP) {
+            onClose();
+            return;
+          }
           const total = dragStartY.current + g.dy;
           if (total > DRAG_DISMISS_THRESHOLD || g.vy > DRAG_VELOCITY_THRESHOLD) {
             onClose();
@@ -274,10 +336,16 @@ export default function FiltersModal({
         >
           <View
             {...panResponder.panHandlers}
+            testID="filters-drag-handle"
             style={styles.dragHandleArea}
-            accessibilityRole="adjustable"
+            // A button that closes: tapped, dragged down, or activated by a screen reader.
+            accessibilityRole="button"
             accessibilityLabel={t('userDashboard.filtersModal.closeA11y')}
-            accessibilityHint="Drag down to close"
+            accessibilityHint={t('userDashboard.filtersModal.dragHintA11y')}
+            accessibilityActions={[{ name: 'activate' }]}
+            onAccessibilityAction={(event) => {
+              if (event.nativeEvent.actionName === 'activate') onClose();
+            }}
           >
             <View style={styles.dragHandle} />
           </View>
@@ -294,66 +362,88 @@ export default function FiltersModal({
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
-            {/* ─── Tags ─── */}
-            <Text style={styles.sectionTitle}>{t('userDashboard.filtersModal.sectionTags')}</Text>
-            <View style={styles.chipGrid}>
-              {TAG_VOCABULARY.map((tag) => {
-                const state = tagState(tag);
-                const label = getTagLabel(t, tag);
-                return (
-                  <TriStateChip
-                    key={tag}
-                    css={css}
-                    label={label}
-                    state={state}
-                    onPress={() =>
-                      cycleFilter(tag, requiredTags, excludedTags, setRequiredTags, setExcludedTags)
-                    }
-                    accessibilityLabel={t('userDashboard.filtersModal.tagA11y', {
-                      name: label,
-                      state: stateLabel(state),
-                    })}
-                  />
-                );
-              })}
-            </View>
-
-            {/* ─── Origins ─── */}
-            <Text style={[styles.sectionTitle, styles.sectionTitleSpaced]}>
-              {t('userDashboard.filtersModal.sectionOrigins')}
-            </Text>
-            {availableOrigins.length === 0 ? (
-              <Text style={styles.emptyOrigins}>
-                {t('userDashboard.filtersModal.emptyOrigins')}
-              </Text>
-            ) : (
+            <FilterSection
+              styles={styles}
+              css={css}
+              t={t}
+              title={t('userDashboard.filtersModal.sectionTags')}
+              count={requiredTags.length + excludedTags.length}
+              expanded={openSection === 'tags'}
+              onToggle={() => toggleSection('tags')}
+              testID="filters-section-tags"
+            >
               <View style={styles.chipGrid}>
-                {availableOrigins.map((origin) => {
-                  const state = originState(origin);
+                {TAG_VOCABULARY.map((tag) => {
+                  const state = tagState(tag);
+                  const label = getTagLabel(t, tag);
                   return (
                     <TriStateChip
-                      key={origin}
+                      key={tag}
                       css={css}
-                      label={origin}
+                      label={label}
                       state={state}
                       onPress={() =>
                         cycleFilter(
-                          origin,
-                          requiredOrigins,
-                          excludedOrigins,
-                          setRequiredOrigins,
-                          setExcludedOrigins,
+                          tag,
+                          requiredTags,
+                          excludedTags,
+                          setRequiredTags,
+                          setExcludedTags,
                         )
                       }
-                      accessibilityLabel={t('userDashboard.filtersModal.originA11y', {
-                        name: origin,
+                      accessibilityLabel={t('userDashboard.filtersModal.tagA11y', {
+                        name: label,
                         state: stateLabel(state),
                       })}
                     />
                   );
                 })}
               </View>
-            )}
+            </FilterSection>
+
+            <FilterSection
+              styles={styles}
+              css={css}
+              t={t}
+              title={t('userDashboard.filtersModal.sectionOrigins')}
+              count={requiredOrigins.length + excludedOrigins.length}
+              expanded={openSection === 'origins'}
+              onToggle={() => toggleSection('origins')}
+              testID="filters-section-origins"
+            >
+              {originItems.length === 0 ? (
+                <Text style={styles.emptyOrigins}>
+                  {t('userDashboard.filtersModal.emptyOrigins')}
+                </Text>
+              ) : (
+                <View style={styles.chipGrid}>
+                  {originItems.map(({ origin, name, flag }) => {
+                    const state = originState(origin);
+                    return (
+                      <TriStateChip
+                        key={origin}
+                        css={css}
+                        label={`${flag} ${name}`}
+                        state={state}
+                        onPress={() =>
+                          cycleFilter(
+                            origin,
+                            requiredOrigins,
+                            excludedOrigins,
+                            setRequiredOrigins,
+                            setExcludedOrigins,
+                          )
+                        }
+                        accessibilityLabel={t('userDashboard.filtersModal.originA11y', {
+                          name,
+                          state: stateLabel(state),
+                        })}
+                      />
+                    );
+                  })}
+                </View>
+              )}
+            </FilterSection>
 
             {/* ─── Clear all ─── */}
             <TouchableOpacity
@@ -392,8 +482,9 @@ const makeStyles = (css) =>
     dragHandleArea: {
       alignSelf: 'stretch',
       alignItems: 'center',
-      paddingVertical: css.spacing.sm,
-      marginBottom: css.spacing.sm,
+      justifyContent: 'center',
+      // 44 pt tall to be tapped; the margin it replaces kept the header at the same spacing.
+      minHeight: 44,
     },
     dragHandle: {
       width: 44,
@@ -422,16 +513,43 @@ const makeStyles = (css) =>
     scrollContent: {
       paddingBottom: css.spacing.md,
     },
+    section: {
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: css.palette.neutral300,
+      paddingBottom: css.spacing.sm,
+      marginBottom: css.spacing.sm,
+    },
+    sectionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: css.spacing.sm,
+      minHeight: 44,
+      marginBottom: css.spacing.xs,
+    },
+    sectionHeaderSpacer: {
+      flex: 1,
+    },
     sectionTitle: {
       fontFamily: css.typography.fontHeading,
       fontSize: css.typography.h5Size,
       color: css.palette.neutral700,
       textTransform: 'uppercase',
       letterSpacing: css.typography.overlineSpacing,
-      marginBottom: css.spacing.sm,
     },
-    sectionTitleSpaced: {
-      marginTop: css.spacing.md,
+    countBadge: {
+      minWidth: 22,
+      paddingHorizontal: css.spacing.xs,
+      borderRadius: css.radius.pill,
+      backgroundColor: css.palette.primary800,
+      alignItems: 'center',
+    },
+    countText: {
+      fontFamily: css.typography.fontUI,
+      fontSize: css.typography.captionSize,
+      color: css.palette.white,
+    },
+    chevronOpen: {
+      transform: [{ rotate: '180deg' }],
     },
     chipGrid: {
       flexDirection: 'row',

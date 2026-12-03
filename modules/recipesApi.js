@@ -77,6 +77,34 @@ export async function fetchRecipeResult({ token, ingredients, filters, allergy, 
   return data;
 }
 
+// The query string of the Dashboard filters for GET /recipes/all. Each list is a
+// repeated key (`origins=Japan&origins=France`), never comma-separated: an
+// origin may hold a comma ("Korea, South"). Empty without any filter.
+export function catalogQuery(filters) {
+  const params = [
+    ['origins', filters?.requiredOrigins],
+    ['excludedOrigins', filters?.excludedOrigins],
+    ['tags', filters?.requiredTags],
+    ['excludedTags', filters?.excludedTags],
+  ].flatMap(([key, values]) =>
+    (values ?? []).map((value) => `${key}=${encodeURIComponent(value)}`),
+  );
+  return params.length ? `?${params.join('&')}` : '';
+}
+
+// GET /recipes/all, filtered on the server before its 200-recipe cap, so a
+// filter reaches the whole catalog. Public endpoint. Returns the parsed body
+// (`result: false` when no recipe matches). A non-2xx status or a body that
+// is not JSON (the WAF answers 429 in plain text) throws an ApiError.
+export async function fetchCatalog({ filters, signal } = {}) {
+  const res = await fetch(`${addressIp}/recipes/all${catalogQuery(filters)}`, { signal });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) {
+    throw new ApiError(data?.error || `HTTP ${res.status}`, { status: res.status, body: data });
+  }
+  return data;
+}
+
 // GET /recipes/origins — returns the list of cuisines for the filter
 // picker. Public endpoint (no token). `signal` lets the caller cancel
 // when the screen unmounts before the response lands.

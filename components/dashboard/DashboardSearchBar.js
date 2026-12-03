@@ -74,6 +74,7 @@ export default function DashboardSearchBar({
           { backgroundColor: hasFilters ? css.palette.primary800 : css.palette.surfaceCard },
           css.shadow.sm,
         ]}
+        testID="dashboard-filters-button"
         onPress={onOpenFilters}
         accessibilityRole="button"
         accessibilityLabel={t('userDashboard.filtersButton.a11y')}
