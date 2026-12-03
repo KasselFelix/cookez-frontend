@@ -1,0 +1,106 @@
+// useFilteredCatalog — the Dashboard catalog filtered on the server.
+//
+// The catalog the app boots with holds only the 200 most recent recipes: a
+// filter applied to it in the app misses every older recipe of an origin or a
+// tag. With a filter, GET /recipes/all is asked again with that filter.
+//
+// One request per closing of the filters panel, not one per chip tapped: the
+// WAF answers 429 beyond 120 requests per IP in 10 minutes. The recipes go
+// into the slice's table (votes and comments have one source); this hook keeps
+// its own ids, since two mounted Dashboards each have their own filters.
+import { useCallback, useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+
+import { fetchCatalog } from '../modules/recipesApi';
+import { selectRecipesByIds, storeRecipes } from '../reducers/recipe';
+
+const NONE = [];
+
+const idsOf = (recipes) => [
+  ...new Set(recipes.filter((recipe) => recipe?._id).map((recipe) => String(recipe._id))),
+];
+
+/**
+ * @param {{
+ *   requiredTags: string[],
+ *   excludedTags: string[],
+ *   requiredOrigins: string[],
+ *   excludedOrigins: string[],
+ * }} filters
+ * @param {{ paused?: boolean }} options - `paused` while the filters panel is open
+ * @returns {{
+ *   isFiltered: boolean,
+ *   recipes: object[],
+ *   isLoading: boolean,
+ *   loadError: boolean,
+ *   retry: () => void,
+ * }}
+ */
+export default function useFilteredCatalog(filters, { paused = false } = {}) {
+  const dispatch = useDispatch();
+  const { requiredTags, excludedTags, requiredOrigins, excludedOrigins } = filters;
+  const isFiltered =
+    requiredTags.length + excludedTags.length + requiredOrigins.length + excludedOrigins.length >
+    0;
+  // The filters as one value: new arrays with the same entries ask nothing.
+  const key = isFiltered
+    ? JSON.stringify([requiredOrigins, excludedOrigins, requiredTags, excludedTags])
+    : null;
+
+  // The last answer, with the filters it answers.
+  const [loaded, setLoaded] = useState({ key: null, ids: NONE });
+  const [failedKey, setFailedKey] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (key === null || paused || loaded.key === key) return undefined;
+    const [origins, notOrigins, tags, notTags] = JSON.parse(key);
+    const controller = new AbortController();
+    const load = async () => {
+      try {
+        const data = await fetchCatalog({
+          filters: {
+            requiredOrigins: origins,
+            excludedOrigins: notOrigins,
+            requiredTags: tags,
+            excludedTags: notTags,
+          },
+          signal: controller.signal,
+        });
+        // An answer to filters changed since, or to an unmounted screen.
+        if (controller.signal.aborted) return;
+        if (data.result === false) {
+          // 200 with result false: no recipe matches these filters.
+          setLoaded({ key, ids: NONE });
+        } else if (Array.isArray(data.recipes)) {
+          dispatch(storeRecipes(data.recipes));
+          setLoaded({ key, ids: idsOf(data.recipes) });
+        } else {
+          setFailedKey(key);
+        }
+      } catch (error) {
+        if (controller.signal.aborted || error?.name === 'AbortError') return;
+        console.error('useFilteredCatalog:', error?.message);
+        setFailedKey(key);
+      }
+    };
+    load();
+    return () => controller.abort();
+  }, [dispatch, key, paused, loaded.key, attempt]);
+
+  const recipes = useSelector((state) => selectRecipesByIds(state, loaded.ids));
+  const isCurrent = isFiltered && loaded.key === key;
+
+  const retry = useCallback(() => {
+    setFailedKey(null);
+    setAttempt((n) => n + 1);
+  }, []);
+
+  return {
+    isFiltered,
+    recipes: isCurrent ? recipes : NONE,
+    isLoading: isFiltered && !isCurrent && failedKey !== key,
+    loadError: isFiltered && !isCurrent && failedKey === key,
+    retry,
+  };
+}

@@ -90,6 +90,12 @@ export const recipeSlice = createSlice({
     setRecipeDetail: (state, action) => {
       upsertRecipes(state, [action.payload]);
     },
+    // Recipes a screen lists by its own ids (the filtered Dashboard catalog):
+    // merged into the table, so votes and comments stay in one place, and
+    // listed nowhere in the slice. Two mounted Dashboards each keep their ids.
+    storeRecipes: (state, action) => {
+      upsertRecipes(state, action.payload);
+    },
     removeRecipe: (state, action) => {
       const id = String(action.payload?._id);
       state.value = state.value.filter((e) => String(e._id) !== id);
@@ -186,6 +192,7 @@ export const {
   setCatalogRecipes,
   setResultRecipes,
   setRecipeDetail,
+  storeRecipes,
   removeRecipe,
   clearRecipes,
   updateRecipeVote,
@@ -210,6 +217,13 @@ export const selectCatalogRecipes = createSelector(
 
 export const selectResultRecipes = createSelector(
   [selectTable, (state) => state.recipe.resultIds],
+  pickByIds,
+);
+
+// A list a screen keeps itself (`ids`), resolved against the table. Pass the
+// same array while it does not change, or the memo is lost.
+export const selectRecipesByIds = createSelector(
+  [selectTable, (state, ids) => ids],
   pickByIds,
 );
 
