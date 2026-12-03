@@ -197,6 +197,19 @@ describe('useFilteredCatalog', () => {
     expect(result.current).toMatchObject({ recipes: [], isLoading: false, loadError: false });
   });
 
+  it('shows the spinner, not an old error, when coming back to filters that failed', async () => {
+    const FRANCE = { ...NO_FILTER, requiredOrigins: ['France'] };
+    const { rerender, result } = renderFiltered({ filters: JAPAN });
+    await answer(requests[0], { result: true }, { status: 500 });
+    expect(result.current.loadError).toBe(true);
+
+    rerender({ filters: FRANCE, paused: false });
+    await answer(requests[1], { result: true, recipes: [recipe('crepe')] });
+    rerender({ filters: JAPAN, paused: false });
+    expect(requests).toHaveLength(3);
+    expect(result.current).toMatchObject({ isLoading: true, loadError: false });
+  });
+
   it('reads a plain-text 429 as a load error, then retries', async () => {
     const { result } = renderFiltered({ filters: JAPAN });
     await act(async () => {

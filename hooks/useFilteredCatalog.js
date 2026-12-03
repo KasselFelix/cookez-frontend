@@ -84,7 +84,13 @@ export default function useFilteredCatalog(filters, { paused = false } = {}) {
       }
     };
     load();
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      // A failure belongs to the request that failed: the next request for
+      // the same filters (after other filters, or a reopened panel) shows the
+      // spinner, not the old error.
+      setFailedKey(null);
+    };
   }, [dispatch, key, paused, loaded.key, attempt]);
 
   const recipes = useSelector((state) => selectRecipesByIds(state, loaded.ids));
