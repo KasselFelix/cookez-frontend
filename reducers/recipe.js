@@ -222,9 +222,6 @@ export const selectResultRecipes = createSelector(
 
 // A list a screen keeps itself (`ids`), resolved against the table. Pass the
 // same array while it does not change, or the memo is lost.
-export const selectRecipesByIds = createSelector(
-  [selectTable, (state, ids) => ids],
-  pickByIds,
-);
+export const selectRecipesByIds = createSelector([selectTable, (state, ids) => ids], pickByIds);
 
 export default recipeSlice.reducer;

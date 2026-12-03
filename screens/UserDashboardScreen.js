@@ -24,6 +24,7 @@ import { useTheme } from '../contexts/ThemeProvider';
 import useCatalogRecipes from '../hooks/useCatalogRecipes';
 import useFilteredCatalog from '../hooks/useFilteredCatalog';
 import useRecentlyViewed from '../hooks/useRecentlyViewed';
+import useRecipeOrigins from '../hooks/useRecipeOrigins';
 import useRecipeSearch from '../hooks/useRecipeSearch';
 import useTabBarHeight from '../hooks/useTabBarHeight';
 import useT from '../i18n/useT';
@@ -60,10 +61,21 @@ export default function UserDashboardScreen({ navigation }) {
   // The search keeps its own server results, filtered in the app.
   const showFiltered = filtered.isFiltered && !isSearching;
 
-  const availableOrigins = useMemo(
-    () => Array.from(new Set(recipes.flatMap((r) => r.origin ?? []))).sort(),
+  // Every origin of the database, asked when the panel first opens; the
+  // catalog's own origins stand in meanwhile.
+  const catalogOrigins = useMemo(
+    () => Array.from(new Set(recipes.flatMap((r) => r.origin ?? []))),
     [recipes],
   );
+  const selectedOrigins = useMemo(
+    () => [...requiredOrigins, ...excludedOrigins],
+    [requiredOrigins, excludedOrigins],
+  );
+  const availableOrigins = useRecipeOrigins({
+    active: filtersModalVisible,
+    fallback: catalogOrigins,
+    selected: selectedOrigins,
+  });
 
   const activeFiltersCount =
     requiredTags.length + excludedTags.length + requiredOrigins.length + excludedOrigins.length;
@@ -73,12 +85,12 @@ export default function UserDashboardScreen({ navigation }) {
       selectCommunityRecipes(
         isSearching ? searchResults : showFiltered ? filtered.recipes : recipes,
         {
-        activeFilter,
-        isSearching,
-        requiredTags,
-        excludedTags,
-        requiredOrigins,
-        excludedOrigins,
+          activeFilter,
+          isSearching,
+          requiredTags,
+          excludedTags,
+          requiredOrigins,
+          excludedOrigins,
         },
       ),
     [

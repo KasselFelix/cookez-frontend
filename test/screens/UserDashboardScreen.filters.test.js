@@ -28,7 +28,10 @@ const RAMEN = recipe('r1', 'Ramen', { origin: ['Japan'] });
 const CREPE = recipe('r2', 'Crepe', { origin: ['France'] });
 // Older than the 200 recipes of the catalog: only the server knows it.
 const OLD_CURRY = recipe('old', 'Old Japanese Curry', { origin: ['Japan'] });
+const TACO = recipe('taco', 'Taco', { origin: ['Mexico'] });
 const CATALOG = [RAMEN, CREPE];
+// GET /recipes/origins: every origin of the database, Mexico included.
+const ALL_ORIGINS = ['France', 'Japan', 'Mexico'];
 
 const json = (body) => ({ ok: true, status: 200, json: () => Promise.resolve(body) });
 
@@ -41,7 +44,11 @@ beforeEach(() => {
     if (url.includes('/recipes/all?')) {
       return new Promise((resolve) => filtered.push({ url, answer: (b) => resolve(json(b)) }));
     }
-    if (url.includes('/recipes/all')) return Promise.resolve(json({ result: true, recipes: CATALOG }));
+    if (url.includes('/recipes/all'))
+      return Promise.resolve(json({ result: true, recipes: CATALOG }));
+    if (url.includes('/recipes/origins')) {
+      return Promise.resolve(json({ result: true, origins: ALL_ORIGINS }));
+    }
     return Promise.resolve(json({ result: false }));
   });
 });
@@ -60,9 +67,10 @@ const shownRecipes = () =>
     .queryAllByLabelText(/^View recipe: /)
     .map((node) => node.props.accessibilityLabel.replace('View recipe: ', ''));
 
-// Opens the panel, requires the origin, closes the panel.
+// Opens the panel and its Origins section, requires the origin, closes the panel.
 const filterOnOrigin = async (origin) => {
-  fireEvent.press(screen.getByLabelText('Open filters'));
+  fireEvent.press(screen.getByTestId('dashboard-filters-button'));
+  fireEvent.press(await screen.findByTestId('filters-section-origins'));
   fireEvent.press(await screen.findByLabelText(`Origin ${origin} neutral`));
   fireEvent.press(screen.getAllByLabelText('Close filters')[0]);
 };
@@ -86,6 +94,15 @@ describe('UserDashboardScreen filters', () => {
 
     await answerFiltered({ result: true, recipes: [OLD_CURRY, RAMEN] });
     expect(shownRecipes().sort()).toEqual(['Old Japanese Curry', 'Ramen']);
+  });
+
+  it('offers an origin the loaded catalog lacks, and lists its recipes', async () => {
+    renderScreen();
+    await filterOnOrigin('Mexico');
+
+    expect(new URL(filtered[0].url).searchParams.getAll('origins')).toEqual(['Mexico']);
+    await answerFiltered({ result: true, recipes: [TACO] });
+    expect(shownRecipes()).toEqual(['Taco']);
   });
 
   it('shows the empty-filter message when no recipe matches', async () => {

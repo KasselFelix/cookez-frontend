@@ -40,8 +40,7 @@ export default function useFilteredCatalog(filters, { paused = false } = {}) {
   const dispatch = useDispatch();
   const { requiredTags, excludedTags, requiredOrigins, excludedOrigins } = filters;
   const isFiltered =
-    requiredTags.length + excludedTags.length + requiredOrigins.length + excludedOrigins.length >
-    0;
+    requiredTags.length + excludedTags.length + requiredOrigins.length + excludedOrigins.length > 0;
   // The filters as one value: new arrays with the same entries ask nothing.
   const key = isFiltered
     ? JSON.stringify([requiredOrigins, excludedOrigins, requiredTags, excludedTags])

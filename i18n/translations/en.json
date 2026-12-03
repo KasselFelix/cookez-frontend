@@ -558,7 +558,12 @@
       "originA11y": "Origin {{name}} {{state}}",
       "stateNeutral": "neutral",
       "stateRequired": "required",
-      "stateExcluded": "excluded"
+      "stateExcluded": "excluded",
+      "activeCount": {
+        "zero": "no active filter",
+        "one": "{{count}} active filter",
+        "other": "{{count}} active filters"
+      }
     },
     "viewRecipeA11y": "View recipe: {{name}}",
     "filterA11y": "Filter: {{filter}}",
