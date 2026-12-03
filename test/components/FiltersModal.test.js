@@ -8,7 +8,7 @@ import FiltersModal from '../../components/FiltersModal';
 import { renderWithProviders } from '../helpers/renderWithProviders';
 
 // The panel with its four filter lists held in state, as the Dashboard does.
-function Panel({ origins, initial = {} }) {
+function Panel({ origins, initial = {}, onClose = jest.fn() }) {
   const [requiredTags, setRequiredTags] = useState(initial.requiredTags ?? []);
   const [excludedTags, setExcludedTags] = useState(initial.excludedTags ?? []);
   const [requiredOrigins, setRequiredOrigins] = useState(initial.requiredOrigins ?? []);
@@ -16,7 +16,7 @@ function Panel({ origins, initial = {} }) {
   return (
     <FiltersModal
       visible
-      onClose={jest.fn()}
+      onClose={onClose}
       requiredTags={requiredTags}
       excludedTags={excludedTags}
       setRequiredTags={setRequiredTags}
@@ -30,8 +30,8 @@ function Panel({ origins, initial = {} }) {
   );
 }
 
-const renderPanel = ({ origins = ['Japan', 'France'], lang = 'en', initial } = {}) =>
-  renderWithProviders(<Panel origins={origins} initial={initial} />, {
+const renderPanel = ({ origins = ['Japan', 'France'], lang = 'en', initial, onClose } = {}) =>
+  renderWithProviders(<Panel origins={origins} initial={initial} onClose={onClose} />, {
     preloadedState: { locale: { value: { lang } } },
     withNavigation: false,
   });
@@ -93,6 +93,35 @@ describe('FiltersModal sections', () => {
     expect(screen.getByTestId('filters-section-origins').props.accessibilityLabel).toBe(
       'Origins, no active filter',
     );
+  });
+});
+
+describe('FiltersModal drag handle', () => {
+  it('is a close button with a translated hint', () => {
+    renderPanel({ lang: 'fr' });
+    const handle = screen.getByTestId('filters-drag-handle');
+    expect(handle.props.accessibilityRole).toBe('button');
+    expect(handle.props.accessibilityLabel).toBe('Fermer les filtres');
+    expect(handle.props.accessibilityHint).toBe('Touchez ou glissez vers le bas pour fermer');
+  });
+
+  it('closes the panel when a screen reader activates it', () => {
+    const onClose = jest.fn();
+    renderPanel({ onClose });
+    fireEvent(screen.getByTestId('filters-drag-handle'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'activate' },
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the panel when tapped without dragging', () => {
+    const onClose = jest.fn();
+    renderPanel({ onClose });
+    // Released where it was grabbed: no movement, so a tap.
+    fireEvent(screen.getByTestId('filters-drag-handle'), 'responderRelease', {
+      touchHistory: { touchBank: [], numberActiveTouches: 0, mostRecentTimeStamp: 0 },
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
 

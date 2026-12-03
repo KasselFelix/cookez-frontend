@@ -22,6 +22,8 @@ import { useTheme } from '../contexts/ThemeProvider';
 
 const DRAG_DISMISS_THRESHOLD = 100;
 const DRAG_VELOCITY_THRESHOLD = 0.5;
+// A release that moved less than this is a tap on the handle: it closes the panel.
+const DRAG_TAP_SLOP = 4;
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
@@ -251,6 +253,10 @@ export default function FiltersModal({
           sheetTranslateY.setValue(next);
         },
         onPanResponderRelease: (_, g) => {
+          if (Math.abs(g.dx) < DRAG_TAP_SLOP && Math.abs(g.dy) < DRAG_TAP_SLOP) {
+            onClose();
+            return;
+          }
           const total = dragStartY.current + g.dy;
           if (total > DRAG_DISMISS_THRESHOLD || g.vy > DRAG_VELOCITY_THRESHOLD) {
             onClose();
@@ -330,10 +336,16 @@ export default function FiltersModal({
         >
           <View
             {...panResponder.panHandlers}
+            testID="filters-drag-handle"
             style={styles.dragHandleArea}
-            accessibilityRole="adjustable"
+            // A button that closes: tapped, dragged down, or activated by a screen reader.
+            accessibilityRole="button"
             accessibilityLabel={t('userDashboard.filtersModal.closeA11y')}
-            accessibilityHint="Drag down to close"
+            accessibilityHint={t('userDashboard.filtersModal.dragHintA11y')}
+            accessibilityActions={[{ name: 'activate' }]}
+            onAccessibilityAction={(event) => {
+              if (event.nativeEvent.actionName === 'activate') onClose();
+            }}
           >
             <View style={styles.dragHandle} />
           </View>
@@ -470,8 +482,9 @@ const makeStyles = (css) =>
     dragHandleArea: {
       alignSelf: 'stretch',
       alignItems: 'center',
-      paddingVertical: css.spacing.sm,
-      marginBottom: css.spacing.sm,
+      justifyContent: 'center',
+      // 44 pt tall to be tapped; the margin it replaces kept the header at the same spacing.
+      minHeight: 44,
     },
     dragHandle: {
       width: 44,
