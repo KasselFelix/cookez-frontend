@@ -48,7 +48,7 @@ module.exports = {
         'react-native',
         '@react-native',
         '@react-native-community',
-        'react-native-.*', // reanimated, gesture-handler, screens, svg, safe-area, worklets, popover, picker-select, animatable, web
+        'react-native-.*', // reanimated, gesture-handler, screens, svg, safe-area, worklets, popover, animatable, web
         'react-redux',
         '@reduxjs/toolkit',
         'immer', // RTK transitive dep, ships ESM (immer.legacy-esm.js)
