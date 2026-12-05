@@ -33,8 +33,10 @@ export default function SearchIngredients({
         />
         {/* Clear-text button — x-circle is the universally-recognized affordance
             for "wipe this input"; primary800 (teal brand) is visible without
-            shouting like red would. */}
-        {clicked && (
+            shouting like red would. Shown only when there is text to clear:
+            on an empty field it narrowed the input and wrapped the placeholder,
+            since `clicked` stays true after the modal is closed and reopened. */}
+        {searchInput !== '' && (
           <TouchableOpacity
             onPress={() => {
               setSearchInput('');
