@@ -4,19 +4,13 @@ import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../contexts/ThemeProvider';
 import useT from '../i18n/useT';
 
-export default function SearchIngredients({
-  clicked,
-  searchInput,
-  setSearchInput,
-  setClicked,
-  setDataListIngredient,
-}) {
+export default function SearchIngredients({ searchInput, setSearchInput, setDataListIngredient }) {
   const t = useT();
   const css = useTheme();
   const styles = makeStyles(css);
   return (
     <View style={styles.container}>
-      <View style={clicked ? styles.searchBar__clicked : styles.searchBar__unclicked}>
+      <View style={styles.searchBar}>
         {/* search Icon */}
         <Feather name="search" size={20} color={css.flow.modalInk} style={{ marginLeft: 1 }} />
         {/* Input field */}
@@ -27,15 +21,11 @@ export default function SearchIngredients({
           placeholderTextColor={css.flow.modalMuted}
           value={searchInput}
           onChangeText={setSearchInput}
-          onFocus={() => {
-            setClicked(true);
-          }}
         />
         {/* Clear-text button — x-circle is the universally-recognized affordance
             for "wipe this input"; primary800 (teal brand) is visible without
             shouting like red would. Shown only when there is text to clear:
-            on an empty field it narrowed the input and wrapped the placeholder,
-            since `clicked` stays true after the modal is closed and reopened. */}
+            on an empty field it narrowed the input and wrapped the placeholder. */}
         {searchInput !== '' && (
           <TouchableOpacity
             onPress={() => {
@@ -65,19 +55,9 @@ const makeStyles = (css) =>
       width: '90%',
     },
 
-    // Unified width regardless of focus state — the previous "clicked" style
-    // shrunk the bar from 95% to 80% which caused a visible jump on focus.
-    // Now the bar stays put; only the clear (x-circle) icon appears/disappears.
-    searchBar__unclicked: {
-      padding: 10,
-      flexDirection: 'row',
-      width: '95%',
-      backgroundColor: css.flow.modalField,
-      borderRadius: 15,
-      alignItems: 'center',
-    },
-
-    searchBar__clicked: {
+    // Same width whatever the focus, so the bar never jumps; only the clear
+    // (x-circle) icon appears and disappears.
+    searchBar: {
       padding: 10,
       flexDirection: 'row',
       width: '95%',

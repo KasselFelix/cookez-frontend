@@ -6,7 +6,6 @@ import useT from '../i18n/useT';
 
 // the filter
 export default function ListIngredients({
-  setClicked,
   data,
   onItemPress,
   onItemRemove,
@@ -72,11 +71,7 @@ export default function ListIngredients({
 
   return (
     <SafeAreaView style={styles.listContainer}>
-      <View
-        onStartShouldSetResponder={() => {
-          setClicked(false);
-        }}
-      >
+      <View>
         {data.length === 0 && <Text style={styles.text}>{t('kickoff.modal.waiting')}</Text>}
         {data === 'No ingredients found' && (
           <Text style={styles.text}>{t('kickoff.modal.notFound')}</Text>

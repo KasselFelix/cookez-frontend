@@ -65,7 +65,6 @@ export default function KickoffScreen({ navigation }) {
   const { requireAuth } = useAuthGate();
   const [modalVisible, setModalVisible] = useState(false);
   const [searchInput, setSearchInput] = useState('');
-  const [clicked, setClicked] = useState(false);
   const [dataListIngredient, setDataListIngredient] = useState([]);
   const [validatedIngredient, setValidatedIngredient] = useState([]);
 
@@ -510,14 +509,11 @@ export default function KickoffScreen({ navigation }) {
                   searchInput={searchInput}
                   setSearchInput={setSearchInput}
                   setDataListIngredient={setDataListIngredient}
-                  clicked={clicked}
-                  setClicked={setClicked}
                 />
 
                 <ListIngredients
                   searchInput={searchInput}
                   data={dataListIngredient}
-                  setClicked={setClicked}
                   validatedIngredient={validatedIngredient}
                   setValidatedIngredient={setValidatedIngredient}
                   onItemPress={onItemPress}
