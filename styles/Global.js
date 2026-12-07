@@ -296,6 +296,13 @@ const card = {
   imageRadius: radius.lg,
   imageHeight: 200,
 
+  // Missing photo: a frame that reads as an image slot, set apart from the
+  // card and the screen in every theme (a near-surface tone vanished on
+  // iOS, where cards have no visible shadow).
+  placeholderGradient: [palette.secondary400, palette.secondary500],
+  placeholderMedallion: rgba(palette.white, 0.75),
+  placeholderIcon: palette.primary800,
+
   // Tag pill on card
   tagBg: palette.secondary200,
   tagText: palette.primary800,
