@@ -464,6 +464,12 @@ const gradient = {
     colors: [palette.transparent, rgba(palette.black, 0.72)],
     locations: [0.4, 1],
   },
+  // Light veil under the status bar on a hero image: keeps its dark icons
+  // legible on a dark photo or on the dark-theme placeholder. Fades to
+  // transparent white, not `transparent` (black), to avoid a grey band.
+  statusBarScrim: {
+    colors: [rgba(palette.white, 0.75), rgba(palette.white, 0)],
+  },
   // Brand hero gradient — primary800 to primary500
   hero: {
     colors: [palette.primary800, palette.primary500],
