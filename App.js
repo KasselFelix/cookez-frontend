@@ -42,7 +42,6 @@ import ToastProvider from './contexts/ToastProvider';
 // SCREENS
 import AddRecipeScreen from './screens/AddRecipeScreen';
 import CommentScreen from './screens/CommentScreen';
-import FavoriteScreen from './screens/FavoriteScreen';
 import HomeScreen from './screens/HomeScreen';
 import KickoffScreen from './screens/KickoffScreen';
 import LoadingScreen from './screens/LoadingScreen';
@@ -180,7 +179,6 @@ const AppContent = ({ onLayout }) => {
               <Stack.Navigator screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="Home" component={HomeScreen} />
                 <Stack.Screen name="TabNavigator" component={TabNavigator} />
-                <Stack.Screen name="Favorite" component={FavoriteScreen} />
                 <Stack.Screen name="Login" component={LoginScreen} />
                 <Stack.Screen name="Kickoff" component={KickoffScreen} />
                 <Stack.Screen name="Recap" component={RecapScreen} />

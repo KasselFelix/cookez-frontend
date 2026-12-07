@@ -87,11 +87,6 @@
       "a11y": "Sort by {{label}}"
     }
   },
-  "favorites": {
-    "titleOne": "My favorite",
-    "titleMany": "My favorites",
-    "empty": "No favorites in your list\nat the moment."
-  },
   "profile": {
     "topBarShare": "Share profile",
     "topBarNotifications": "Notifications",

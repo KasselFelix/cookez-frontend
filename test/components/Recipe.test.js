@@ -1,6 +1,6 @@
 // Render-resilience tests for the Recipe card.
 //
-// The card is shared by ResultScreen + FavoriteScreen and now receives
+// The card (shown in DevGalleryScreen only) receives
 // imported catalog recipes with null-heavy shapes. It must render without
 // crashing and never surface literal "null"/"undefined" text.
 

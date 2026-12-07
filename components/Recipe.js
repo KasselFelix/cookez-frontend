@@ -16,7 +16,9 @@ const formatOrigin = (origin) => {
 };
 
 /**
- * Recipe card — partagé entre ResultScreen (search flow) et FavoriteScreen.
+ * Recipe card. No app screen renders it since ResultScreen moved to
+ * components/result/ResultCard and FavoriteScreen was removed: only
+ * DevGalleryScreen shows it.
  * Par défaut, le card ne propage AUCUN servings override à RecipeScreen.
  * `fromRecipeSearch={true}` doit être passé UNIQUEMENT depuis ResultScreen
  * (qui présuppose un passage par RecapScreen). Sinon RecipeScreen tombera

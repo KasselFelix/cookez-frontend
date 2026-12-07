@@ -87,11 +87,6 @@
       "a11y": "Trier par : {{label}}"
     }
   },
-  "favorites": {
-    "titleOne": "Mon favori",
-    "titleMany": "Mes favoris",
-    "empty": "Aucun favori dans votre liste\npour l'instant."
-  },
   "profile": {
     "topBarShare": "Partager le profil",
     "topBarNotifications": "Notifications",
