@@ -80,7 +80,12 @@
     "editTitle": "Modifier votre avis",
     "emptyTitle": "Aucun avis pour l'instant",
     "emptyBody": "Cuisinez, puis donnez votre avis : vos avis s'affichent ici.",
-    "explore": "Explorer les recettes"
+    "explore": "Explorer les recettes",
+    "sort": {
+      "recent": "Plus récents",
+      "liked": "Plus aimés",
+      "a11y": "Trier par : {{label}}"
+    }
   },
   "favorites": {
     "titleOne": "Mon favori",

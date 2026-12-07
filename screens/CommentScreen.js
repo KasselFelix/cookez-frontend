@@ -326,12 +326,12 @@ export default function CommentScreen({ navigation }) {
       {/* SORT PILLS ------------------------------------------------ */}
       <View style={styles.sortRow}>
         <SortPill
-          label="Most Recent"
+          label={t('commentHub.sort.recent')}
           active={sort === SORT_RECENT}
           onPress={() => setSort(SORT_RECENT)}
         />
         <SortPill
-          label="Most Liked"
+          label={t('commentHub.sort.liked')}
           active={sort === SORT_LIKED}
           onPress={() => setSort(SORT_LIKED)}
         />
@@ -456,13 +456,14 @@ export default function CommentScreen({ navigation }) {
 // SortPill
 // ────────────────────────────────────────────────────────────────────
 function SortPill({ label, active, onPress }) {
+  const t = useT();
   return (
     <TouchableOpacity
       onPress={onPress}
       style={[styles.sortPill, active && styles.sortPillActive]}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      accessibilityLabel={`Sort by ${label}`}
+      accessibilityLabel={t('commentHub.sort.a11y', { label })}
       hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
     >
       <Text style={[styles.sortPillText, active && styles.sortPillTextActive]}>{label}</Text>

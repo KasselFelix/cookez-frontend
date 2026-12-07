@@ -80,7 +80,12 @@
     "editTitle": "Edit your review",
     "emptyTitle": "No reviews yet",
     "emptyBody": "Cook something, share what you thought — your reviews live here.",
-    "explore": "Explore recipes"
+    "explore": "Explore recipes",
+    "sort": {
+      "recent": "Most Recent",
+      "liked": "Most Liked",
+      "a11y": "Sort by {{label}}"
+    }
   },
   "favorites": {
     "titleOne": "My favorite",
