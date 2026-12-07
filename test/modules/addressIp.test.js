@@ -94,6 +94,31 @@ describe('metro.config.js', () => {
       },
     );
 
+    // Written with a scheme, the shorthand becomes a host named "metro" that
+    // no device reaches: every request failed on an iPhone (2026-12-08).
+    it.each([
+      ['http://metro:3000', 'metro:3000'],
+      ['HTTP://Metro:4000/', 'metro:4000'],
+    ])('warns that %p is not the shorthand', (value, shorthand) => {
+      jest.spyOn(console, 'log').mockImplementation(() => {});
+      const warned = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      process.argv = ['node', 'expo', 'start'];
+      setApiUrl(value);
+      load('../../metro.config');
+      expect(warned).toHaveBeenCalledWith(
+        expect.stringContaining(`EXPO_PUBLIC_API_URL=${shorthand}`),
+      );
+    });
+
+    it('does not warn for the shorthand itself', () => {
+      jest.spyOn(console, 'log').mockImplementation(() => {});
+      const warned = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      process.argv = ['node', 'expo', 'start'];
+      setApiUrl('metro:3000');
+      load('../../metro.config');
+      expect(warned).not.toHaveBeenCalled();
+    });
+
     it('lets an export with a full URL through', () => {
       jest.spyOn(console, 'log').mockImplementation(() => {});
       process.argv = ['node', 'expo', 'export'];

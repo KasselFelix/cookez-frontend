@@ -61,5 +61,15 @@ console.log(
 if (apiHost === PRODUCTION_API_HOST) {
   console.warn('!! PRODUCTION API: every action writes to the production database');
 }
+// `http://metro:3000` is a full URL to a host named "metro", which no device
+// can reach: every request fails with "Network request failed" (2026-12-08).
+// The shorthand is written without a scheme.
+if (apiHost === 'metro') {
+  const port = new URL(apiUrl).port || '3000';
+  console.warn(
+    `!! ${printedUrl} calls a host named "metro", which does not exist: ` +
+      `write EXPO_PUBLIC_API_URL=metro:${port} (no http://), then restart with --clear`,
+  );
+}
 
 module.exports = getDefaultConfig(__dirname);
