@@ -6,7 +6,6 @@
 // Data shown here is invented: the gallery never calls the API.
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Root import like the other Lucide files: lucide-react-native 1.14 exports no
@@ -23,7 +22,6 @@ import PillChip from '../components/profile/PillChip';
 import BadgeCircle from '../components/profile/BadgeCircle';
 import MatchBadge from '../components/result/MatchBadge';
 import SeasonalBadge from '../components/result/SeasonalBadge';
-import Recipe from '../components/Recipe';
 import InventoryItemCard from '../components/inventory/InventoryItemCard';
 import InventorySearchBar from '../components/inventory/InventorySearchBar';
 import InventoryEmptyState from '../components/inventory/InventoryEmptyState';
@@ -37,20 +35,6 @@ import Toast from '../components/feedback/Toast';
 import InlineMessage from '../components/feedback/InlineMessage';
 import { useToast } from '../contexts/ToastProvider';
 import TestScreen from './TestScreen';
-
-const SAMPLE_RECIPE = {
-  _id: 'gallery-recipe',
-  name: 'Shakshuka',
-  description: 'Eggs poached in a spiced tomato sauce.',
-  origin: ['Tunisia'],
-  difficulty: 2,
-  preparationTime: 25,
-  votes: [{ note: 4 }, { note: 5 }],
-  ingredients: [],
-  steps: [],
-  matchRatio: 85,
-  isSeasonal: true,
-};
 
 const SAMPLE_PANTRY_ITEM = {
   _id: 'gallery-pantry-item',
@@ -112,7 +96,6 @@ function Swatch({ name, color }) {
 export default function DevGalleryScreen() {
   const css = useTheme();
   const t = useT();
-  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const { themeKey, setTheme } = useThemeControls();
   const nutritionSheetRef = useRef(null);
@@ -236,7 +219,6 @@ export default function DevGalleryScreen() {
         </Section>
 
         <Section id="cards" title={t('devGallery.sections.cards')}>
-          <Recipe {...SAMPLE_RECIPE} navigation={navigation} />
           <InventoryItemCard item={SAMPLE_PANTRY_ITEM} onEdit={() => {}} onDelete={() => {}} />
         </Section>
 

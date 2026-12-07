@@ -36,7 +36,7 @@ jobs:
       # and eslint-plugin-i18next were installed: their rules were configured but
       # never ran, and they surfaced 49 colour literals and 49 untranslated JSX
       # texts that already existed.
-      - run: yarn lint --max-warnings 267
+      - run: yarn lint --max-warnings 263
       - run: yarn test --ci
       # Non bloquant tant que app.json, les icônes et les versions SDK 54 ne sont pas corrigés
       # (plan, phase 6). Repasse-le bloquant ensuite en retirant continue-on-error.

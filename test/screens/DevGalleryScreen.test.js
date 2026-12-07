@@ -35,7 +35,6 @@ describe('DevGalleryScreen', () => {
     for (const id of SECTIONS) {
       expect(screen.getByTestId(`gallery-section-${id}`)).toBeTruthy();
     }
-    expect(screen.getByText('Shakshuka')).toBeTruthy();
     expect(screen.getByText('Tomato')).toBeTruthy();
     expect(screen.getByTestId('test-screen')).toBeTruthy();
     // Messages: three toasts and an inline message.
