@@ -59,14 +59,20 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
   }));
 
   // Re-target the puck whenever the active index changes OR when we first
-  // learn the row width (onLayout). Spring damping/stiffness chosen to feel
-  // snappy without overshoot at this size (~iOS standard).
+  // learn the row width (onLayout). A critically damped, duration-based spring
+  // glides to the tab without passing it; the clamp also holds when a second
+  // tap retargets the puck mid-flight with some velocity left.
+  const transitionDuration = css.animation.normal;
   useEffect(() => {
     if (innerWidth <= 0) return;
     const slot = innerWidth / state.routes.length;
     const target = state.index * slot + (slot - PUCK_SIZE) / 2;
-    puckX.value = withSpring(target, { damping: 18, stiffness: 220 });
-  }, [state.index, innerWidth, state.routes.length, puckX]);
+    puckX.value = withSpring(target, {
+      duration: transitionDuration,
+      dampingRatio: 1,
+      overshootClamping: true,
+    });
+  }, [state.index, innerWidth, state.routes.length, puckX, transitionDuration]);
 
   const handleLayout = (event) => {
     const width = event.nativeEvent.layout.width;
@@ -117,7 +123,7 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
           tint={blurTint}
           style={StyleSheet.absoluteFill}
         />
-        <View style={styles.row} onLayout={handleLayout}>
+        <View style={styles.row} onLayout={handleLayout} testID="tabbar-row">
           {innerWidth > 0 ? (
             <Animated.View
               pointerEvents="none"

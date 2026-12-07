@@ -1,0 +1,65 @@
+// The puck behind the active tab used a loose physics spring (damping 18,
+// stiffness 220): it ran past the tab and bounced back. It must glide there
+// without passing it.
+import React from 'react';
+import { fireEvent, screen } from '@testing-library/react-native';
+import * as Reanimated from 'react-native-reanimated';
+import { renderWithProviders } from '../../helpers/renderWithProviders';
+import FloatingTabBar from '../../../components/navigation/FloatingTabBar';
+
+const ROUTES = ['UserDashboard', 'Kickoff', 'AddRecipe', 'Comment', 'Profile'].map((name) => ({
+  key: `${name}-key`,
+  name,
+}));
+
+const makeProps = (index, navigation) => ({
+  state: { index, routes: ROUTES },
+  descriptors: Object.fromEntries(ROUTES.map((r) => [r.key, { options: {} }])),
+  navigation,
+});
+
+const makeNavigation = () => ({
+  emit: jest.fn(() => ({ defaultPrevented: false })),
+  navigate: jest.fn(),
+});
+
+describe('FloatingTabBar', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('moves the puck to a new tab with a spring that never passes it', () => {
+    const withSpring = jest.spyOn(Reanimated, 'withSpring');
+    const navigation = makeNavigation();
+    const { rerender } = renderWithProviders(<FloatingTabBar {...makeProps(0, navigation)} />);
+    fireEvent(screen.getByTestId('tabbar-row'), 'layout', {
+      nativeEvent: { layout: { width: 380, height: 60 } },
+    });
+
+    rerender(<FloatingTabBar {...makeProps(4, navigation)} />);
+
+    const calls = withSpring.mock.calls;
+    expect(calls.length).toBeGreaterThan(0);
+    const [, config] = calls[calls.length - 1];
+    expect(config.overshootClamping).toBe(true);
+    expect(config.dampingRatio).toBeGreaterThanOrEqual(1);
+    expect(config.stiffness).toBeUndefined();
+  });
+
+  it('navigates to another tab, and stays put on the active one', () => {
+    const navigation = makeNavigation();
+    renderWithProviders(<FloatingTabBar {...makeProps(0, navigation)} />);
+
+    fireEvent.press(screen.getByTestId('tabbar-Profile'));
+    expect(navigation.navigate).toHaveBeenCalledWith('Profile');
+
+    navigation.navigate.mockClear();
+    fireEvent.press(screen.getByTestId('tabbar-UserDashboard'));
+    expect(navigation.navigate).not.toHaveBeenCalled();
+  });
+
+  it('hides itself when the focused screen asks for no tab bar', () => {
+    const props = makeProps(1, makeNavigation());
+    props.descriptors['Kickoff-key'].options = { tabBarStyle: { display: 'none' } };
+    renderWithProviders(<FloatingTabBar {...props} />);
+    expect(screen.queryByTestId('tabbar-row')).toBeNull();
+  });
+});
