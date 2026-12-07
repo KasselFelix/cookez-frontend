@@ -57,7 +57,35 @@
         "signup": "Create account",
         "cancel": "Not now"
       }
+    },
+    "moreFeatures": {
+      "title": "To fully enjoy all features, create your account now",
+      "features": {
+        "like": "Like",
+        "comment": "Comment",
+        "vote": "Vote",
+        "createRecipes": "Create Recipes",
+        "savePreferences": "Save Preferences"
+      },
+      "signUp": "SIGN-UP",
+      "skip": "SKIP"
     }
+  },
+  "commentHub": {
+    "eyebrow": "Contribution Hub",
+    "sharedOne": "You shared {{count}} review",
+    "sharedMany": "You shared {{count}} reviews",
+    "likesOne": "and earned {{count}} like from the community",
+    "likesMany": "and earned {{count}} likes from the community",
+    "editTitle": "Edit your review",
+    "emptyTitle": "No reviews yet",
+    "emptyBody": "Cook something, share what you thought — your reviews live here.",
+    "explore": "Explore recipes"
+  },
+  "favorites": {
+    "titleOne": "My favorite",
+    "titleMany": "My favorites",
+    "empty": "No favorites in your list\nat the moment."
   },
   "profile": {
     "topBarShare": "Share profile",
@@ -519,7 +547,11 @@
       "title": "Description"
     },
     "ingredients": {
+      "title": "Ingredients",
       "or": "or"
+    },
+    "vote": {
+      "title": "Rate this recipe"
     },
     "comments": {
       "title": "Comments",

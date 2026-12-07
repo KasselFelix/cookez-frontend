@@ -47,7 +47,6 @@ import HomeScreen from './screens/HomeScreen';
 import KickoffScreen from './screens/KickoffScreen';
 import LoadingScreen from './screens/LoadingScreen';
 import LoginScreen from './screens/LoginScreen';
-import MessageScreen from './screens/MessageScreen';
 import MoreFeaturesScreen from './screens/MoreFeaturesScreen';
 import NotificationsScreen from './screens/NotificationsScreen';
 import ProfileScreen from './screens/ProfileScreen';
@@ -193,7 +192,6 @@ const AppContent = ({ onLayout }) => {
                 <Stack.Screen name="Settings" component={SettingsScreen} />
                 <Stack.Screen name="PublicProfile" component={PublicProfileScreen} />
                 <Stack.Screen name="Notifications" component={NotificationsScreen} />
-                <Stack.Screen name="Message" component={MessageScreen} />
                 {__DEV__ && <Stack.Screen name="DevGallery" component={DevGalleryScreen} />}
               </Stack.Navigator>
             </AuthGateProvider>

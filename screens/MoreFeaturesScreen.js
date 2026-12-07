@@ -7,10 +7,12 @@ import buttonStyles from '../styles/Button';
 import MyButton from '../components/MyButton';
 import MySmallButton from '../components/MySmallButton';
 import LottieView from 'lottie-react-native';
+import useT from '../i18n/useT';
 
 import { FontAwesome } from '@expo/vector-icons';
 
 export default function MoreFeaturesScreen({ navigation }) {
+  const t = useT();
   return (
     <SafeAreaView style={styles.container}>
       <StaticScreenStatusBar />
@@ -29,25 +31,25 @@ export default function MoreFeaturesScreen({ navigation }) {
         loop
       />
       <View style={styles.featuresContainer}>
-        <Text style={styles.title}>To fully enjoy all features, create your account now</Text>
-        <Text style={styles.feature}>Like</Text>
-        <Text style={styles.feature}>Comment</Text>
-        <Text style={styles.feature}>Vote</Text>
-        <Text style={styles.feature}>Create Recipes</Text>
-        <Text style={styles.feature}>Save Preferences</Text>
+        <Text style={styles.title}>{t('auth.moreFeatures.title')}</Text>
+        <Text style={styles.feature}>{t('auth.moreFeatures.features.like')}</Text>
+        <Text style={styles.feature}>{t('auth.moreFeatures.features.comment')}</Text>
+        <Text style={styles.feature}>{t('auth.moreFeatures.features.vote')}</Text>
+        <Text style={styles.feature}>{t('auth.moreFeatures.features.createRecipes')}</Text>
+        <Text style={styles.feature}>{t('auth.moreFeatures.features.savePreferences')}</Text>
       </View>
       <View style={styles.buttonsContainer}>
         <View style={styles.buttons}>
           <MyButton
             dataFlow={() => navigation.navigate('Login')}
-            text={'SIGN-UP'}
+            text={t('auth.moreFeatures.signUp')}
             buttonType={buttonStyles.buttonTwo}
           />
         </View>
         <View style={styles.buttons}>
           <MyButton
             dataFlow={() => navigation.navigate('Home')}
-            text={'SKIP'}
+            text={t('auth.moreFeatures.skip')}
             buttonType={buttonStyles.buttonTwo}
           />
         </View>
@@ -65,7 +67,7 @@ const styles = StyleSheet.create({
     backgroundColor: css.palette.neutral100,
     borderRadius: 10,
     alignItems: 'center',
-    shadowColor: '#000',
+    shadowColor: css.palette.black,
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.3,
     shadowRadius: 10,
@@ -97,8 +99,8 @@ const styles = StyleSheet.create({
   },
 
   feature: {
-    fontSize: 18,
-    color: '#333',
+    fontSize: css.typography.h4Size,
+    color: css.palette.neutral700,
     marginVertical: 5,
   },
 

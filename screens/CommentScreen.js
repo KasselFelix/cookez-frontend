@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -308,15 +308,18 @@ export default function CommentScreen({ navigation }) {
           >
             <FontAwesome name="angle-left" size={28} color={css.palette.white} />
           </TouchableOpacity>
-          <Text style={styles.heroEyebrow}>Contribution Hub</Text>
+          <Text style={styles.heroEyebrow}>{t('commentHub.eyebrow')}</Text>
           <View style={styles.backButton} />
         </View>
         <Text style={styles.heroTitle}>
-          You shared {stats.totalComments ?? 0} {stats.totalComments === 1 ? 'review' : 'reviews'}
+          {t(stats.totalComments === 1 ? 'commentHub.sharedOne' : 'commentHub.sharedMany', {
+            count: stats.totalComments ?? 0,
+          })}
         </Text>
         <Text style={styles.heroSubtitle}>
-          and earned {stats.totalLikesReceived ?? 0}{' '}
-          {stats.totalLikesReceived === 1 ? 'like' : 'likes'} from the community
+          {t(stats.totalLikesReceived === 1 ? 'commentHub.likesOne' : 'commentHub.likesMany', {
+            count: stats.totalLikesReceived ?? 0,
+          })}
         </Text>
       </LinearGradient>
 
@@ -350,7 +353,7 @@ export default function CommentScreen({ navigation }) {
             accessibilityRole="button"
             accessibilityLabel="Retry loading comments"
           >
-            <Text style={styles.retryText}>Retry</Text>
+            <Text style={styles.retryText}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
       ) : sortedComments.length === 0 ? (
@@ -388,7 +391,7 @@ export default function CommentScreen({ navigation }) {
                 style={styles.modalCenter}
               >
                 <View style={styles.modalCard}>
-                  <Text style={styles.modalTitle}>Edit your review</Text>
+                  <Text style={styles.modalTitle}>{t('commentHub.editTitle')}</Text>
                   <Text style={styles.modalSubtitle} numberOfLines={1}>
                     {editing?.recipe?.name}
                   </Text>
@@ -419,7 +422,7 @@ export default function CommentScreen({ navigation }) {
                       accessibilityRole="button"
                       accessibilityLabel="Cancel edit"
                     >
-                      <Text style={styles.modalCancelText}>Cancel</Text>
+                      <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={[
@@ -435,7 +438,7 @@ export default function CommentScreen({ navigation }) {
                       {savingEdit ? (
                         <ActivityIndicator size="small" color={css.palette.white} />
                       ) : (
-                        <Text style={styles.modalSaveText}>Save</Text>
+                        <Text style={styles.modalSaveText}>{t('common.save')}</Text>
                       )}
                     </TouchableOpacity>
                   </View>
@@ -499,20 +502,19 @@ function SkeletonList() {
 // EmptyState
 // ────────────────────────────────────────────────────────────────────
 function EmptyState({ onCta }) {
+  const t = useT();
   return (
     <View style={styles.centeredState}>
       <FontAwesome name="comment-o" size={56} color={css.palette.neutral300} />
-      <Text style={styles.emptyTitle}>No reviews yet</Text>
-      <Text style={styles.emptyBody}>
-        Cook something, share what you thought — your reviews live here.
-      </Text>
+      <Text style={styles.emptyTitle}>{t('commentHub.emptyTitle')}</Text>
+      <Text style={styles.emptyBody}>{t('commentHub.emptyBody')}</Text>
       <TouchableOpacity
         onPress={onCta}
         style={styles.ctaButton}
         accessibilityRole="button"
         accessibilityLabel="Explore recipes"
       >
-        <Text style={styles.ctaText}>Explore recipes</Text>
+        <Text style={styles.ctaText}>{t('commentHub.explore')}</Text>
       </TouchableOpacity>
     </View>
   );

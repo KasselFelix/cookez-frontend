@@ -186,7 +186,14 @@ export default function NutritionPill({ caloriesPerServing, onPress }) {
       <View style={styles.contentWrap} pointerEvents="none">
         <FontAwesome name="bolt" size={14} color={css.pill.nutritionInk} />
         <Text
-          style={[styles.text, { color: css.pill.nutritionInk, fontFamily: css.typography.fontUI }]}
+          style={[
+            styles.text,
+            {
+              color: css.pill.nutritionInk,
+              fontFamily: css.typography.fontUI,
+              fontSize: css.typography.captionSize,
+            },
+          ]}
         >
           {t('recipe.nutrition.kcal', { count: kcal })}
         </Text>
@@ -230,7 +237,6 @@ const styles = StyleSheet.create({
   },
   // Dark ink on the light gradient: no text shadow, which only blurred it.
   text: {
-    fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.3,
   },

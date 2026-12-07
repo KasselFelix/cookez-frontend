@@ -1,10 +1,10 @@
 import { FontAwesome } from '@expo/vector-icons';
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 import MySmallButton from '../components/MySmallButton';
-import addressIp from '../modules/addressIp';
+import useT from '../i18n/useT';
 import buttonStyles from '../styles/Button';
 import css from '../styles/Global';
 import StaticScreenStatusBar from '../components/StaticScreenStatusBar';
@@ -12,6 +12,7 @@ import StaticScreenStatusBar from '../components/StaticScreenStatusBar';
 import Recipe from '../components/Recipe';
 
 export default function FavoriteScreen({ navigation, route }) {
+  const t = useT();
   const [refreshing, setRefreshing] = React.useState(false);
 
   const user = useSelector((state) => state.user.value);
@@ -23,7 +24,7 @@ export default function FavoriteScreen({ navigation, route }) {
     setTimeout(() => {
       setRefreshing(false);
     }, 1000);
-  }, [navigation]);
+  }, []);
 
   const handleReturn = () => {
     navigation.goBack();
@@ -50,17 +51,14 @@ export default function FavoriteScreen({ navigation, route }) {
           text={<FontAwesome name="angle-double-left" size={30} color={'white'} />}
           buttonType={buttonStyles.buttonSmall}
         />
-        {favorites.length === 1 ? (
-          <Text style={styles.titlePage}> My favorite</Text>
-        ) : (
-          <Text style={styles.titlePage}>My favorites</Text>
-        )}
+        <Text style={styles.titlePage}>
+          {t(favorites.length === 1 ? 'favorites.titleOne' : 'favorites.titleMany')}
+        </Text>
       </View>
       {favorites.length === 0 && (
         <View style={styles.noFavoriteContainer}>
           <View style={styles.noFavorite}>
-            <Text>No favorites in your list </Text>
-            <Text>at the moment.</Text>
+            <Text style={styles.noFavoriteText}>{t('favorites.empty')}</Text>
           </View>
         </View>
       )}
@@ -106,6 +104,10 @@ const styles = StyleSheet.create({
     flex: 0,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+
+  noFavoriteText: {
+    textAlign: 'center',
   },
 
   galleryContainer: {
