@@ -2,7 +2,7 @@ import React from 'react';
 import { act, render } from '@testing-library/react-native';
 import { NavigationContext } from '@react-navigation/native';
 
-import LightScreenStatusBar from '../../components/LightScreenStatusBar';
+import StaticScreenStatusBar from '../../components/StaticScreenStatusBar';
 
 const mockStatusBar = jest.fn(() => null);
 jest.mock('expo-status-bar', () => ({
@@ -28,12 +28,12 @@ function makeNavigation(focused) {
 function renderInScreen(navigation) {
   return render(
     <NavigationContext.Provider value={navigation}>
-      <LightScreenStatusBar />
+      <StaticScreenStatusBar />
     </NavigationContext.Provider>,
   );
 }
 
-describe('LightScreenStatusBar', () => {
+describe('StaticScreenStatusBar', () => {
   beforeEach(() => {
     mockStatusBar.mockClear();
   });
@@ -42,6 +42,16 @@ describe('LightScreenStatusBar', () => {
     renderInScreen(makeNavigation(true));
 
     expect(mockStatusBar).toHaveBeenLastCalledWith({ style: 'dark' });
+  });
+
+  it('draws light icons for a screen with a dark header', () => {
+    render(
+      <NavigationContext.Provider value={makeNavigation(true)}>
+        <StaticScreenStatusBar style="light" />
+      </NavigationContext.Provider>,
+    );
+
+    expect(mockStatusBar).toHaveBeenLastCalledWith({ style: 'light' });
   });
 
   it('leaves the status bar to the theme while its screen is blurred, and takes it back on focus', () => {
@@ -63,7 +73,7 @@ describe('LightScreenStatusBar', () => {
   });
 
   it('keeps the dark icons outside a navigator', () => {
-    render(<LightScreenStatusBar />);
+    render(<StaticScreenStatusBar />);
 
     expect(mockStatusBar).toHaveBeenLastCalledWith({ style: 'dark' });
   });

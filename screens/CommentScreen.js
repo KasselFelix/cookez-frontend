@@ -29,7 +29,7 @@ import addressIp from '../modules/addressIp';
 import { authHeaders, jsonAuthHeaders } from '../modules/authHeaders';
 import { commentCounts } from '../modules/commentVotes';
 import css from '../styles/Global';
-import LightScreenStatusBar from '../components/LightScreenStatusBar';
+import StaticScreenStatusBar from '../components/StaticScreenStatusBar';
 import useTabBarHeight from '../hooks/useTabBarHeight';
 import UserCommentCard from '../components/recipe/UserCommentCard';
 import InlineMessage from '../components/feedback/InlineMessage';
@@ -288,7 +288,8 @@ export default function CommentScreen({ navigation }) {
 
   return (
     <View style={styles.root}>
-      <LightScreenStatusBar />
+      {/* Light icons on the dark teal hero, in every theme. */}
+      <StaticScreenStatusBar style="light" />
       {/* HERO BANNER ----------------------------------------------- */}
       <LinearGradient
         colors={css.gradient.hero.colors}

@@ -3,7 +3,7 @@ import { Image, StyleSheet, View } from 'react-native';
 import MyButton from '../components/MyButton';
 import buttonStyles from '../styles/Button';
 import css from '../styles/Global';
-import LightScreenStatusBar from '../components/LightScreenStatusBar';
+import StaticScreenStatusBar from '../components/StaticScreenStatusBar';
 import { useSelector } from 'react-redux';
 import { enterApp } from '../modules/sessionNavigation';
 
@@ -11,7 +11,7 @@ export default function HomeScreen({ navigation }) {
   const user = useSelector((state) => state.user.value);
   return (
     <View style={styles.container}>
-      <LightScreenStatusBar />
+      <StaticScreenStatusBar />
       <View style={styles.backgroundLeft}></View>
 
       <View style={styles.logoContainer}>

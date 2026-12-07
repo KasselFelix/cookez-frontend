@@ -27,7 +27,7 @@ import { jsonAuthHeaders } from '../modules/authHeaders';
 import { recordRecipeView } from '../modules/session';
 import { fetchRecipeDetail, isRecipeComplete } from '../modules/recipeDetail';
 import css from '../styles/Global';
-import LightScreenStatusBar from '../components/LightScreenStatusBar';
+import StaticScreenStatusBar from '../components/StaticScreenStatusBar';
 import useT from '../i18n/useT';
 import { flagForOriginName } from '../modules/countries';
 import { formatQuantity } from '../modules/units';
@@ -453,7 +453,7 @@ export default function RecipeScreen({ route, navigation }) {
 
   return (
     <GestureHandlerRootView testID="recipe-screen" style={styles.root}>
-      <LightScreenStatusBar />
+      <StaticScreenStatusBar />
       <View style={styles.container}>
         <Animated.ScrollView
           onScroll={scrollHandler}
