@@ -64,6 +64,25 @@ describe('FloatingTabBar', () => {
     expect(springsAtNavigate).toBe(1);
   });
 
+  // A slow screen (AddRecipe) can commit its index several renders after the
+  // press: a re-render in between sent the puck back, then forward again.
+  it('keeps the puck on the pressed tab through a re-render before the index changes', () => {
+    const withSpring = jest.spyOn(Reanimated, 'withSpring');
+    const navigation = makeNavigation();
+    const { rerender } = renderWithProviders(<FloatingTabBar {...makeProps(0, navigation)} />);
+    fireEvent(screen.getByTestId('tabbar-row'), 'layout', {
+      nativeEvent: { layout: { width: 380, height: 60 } },
+    });
+    fireEvent.press(screen.getByTestId('tabbar-AddRecipe'));
+    const afterPress = withSpring.mock.calls.length;
+
+    rerender(<FloatingTabBar {...makeProps(0, navigation)} />);
+    expect(withSpring.mock.calls.length).toBe(afterPress);
+
+    rerender(<FloatingTabBar {...makeProps(2, navigation)} />);
+    expect(withSpring.mock.calls.length).toBe(afterPress);
+  });
+
   it('navigates to another tab, and stays put on the active one', () => {
     const navigation = makeNavigation();
     renderWithProviders(<FloatingTabBar {...makeProps(0, navigation)} />);

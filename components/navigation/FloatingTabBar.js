@@ -9,7 +9,8 @@
 // on older iOS; Android gets a denser fill, its blur being experimental in
 // SDK 54 and drawn wrongly during react-native-screens transitions), a
 // reflection on the upper half and a bright edge. The lens is a capsule of
-// clear glass with a lit rim and an iridescent fringe along its lower edge. Colours come from `css.tabBar.glass`.
+// clear glass with a lit rim and an iridescent fringe along its lower edge.
+// Colours come from `css.tabBar.glass`.
 //
 // Hide behavior — if the focused route declares
 // `options.tabBarStyle = { display: 'none' }`, we return null. This preserves
@@ -159,8 +160,15 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
   };
 
   // Follows a change of tab made elsewhere (a button that navigates, the back
-  // gesture). A tab press has already started the move.
+  // gesture), and the first layout. A tab press has already started the move.
+  // Only on an index or width change: run on every render, a re-render that
+  // came before a slow screen (AddRecipe) committed its index sent the puck
+  // back to the old tab, then forward again.
+  const lastSync = useRef({ index: -1, width: 0 });
   useEffect(() => {
+    const { index, width } = lastSync.current;
+    if (index === state.index && width === innerWidth) return;
+    lastSync.current = { index: state.index, width: innerWidth };
     movePuck(state.index);
   });
 
