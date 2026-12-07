@@ -87,6 +87,9 @@ const pill = {
   bgSelected: palette.primary800, // #33b5af (already overridden above)
   textNeutral: palette.primary500, // #009e97 accent teal
   textSelected: '#ffffff',
+  // The kcal pill keeps the light amber ramp: dark ink, not the inverted
+  // neutral900 (off-white) of this theme.
+  nutritionInk: css.palette.neutral900,
 };
 
 // Shadows on dark: pure black, high opacity for visible depth
@@ -225,6 +228,9 @@ const dark = {
   border,
   surface,
   elevation,
+
+  // Light icons and clock on the charcoal surfaces.
+  statusBarStyle: 'light',
 };
 
 export default dark;

@@ -27,13 +27,14 @@ import { jsonAuthHeaders } from '../modules/authHeaders';
 import { recordRecipeView } from '../modules/session';
 import { fetchRecipeDetail, isRecipeComplete } from '../modules/recipeDetail';
 import css from '../styles/Global';
+import StaticScreenStatusBar from '../components/StaticScreenStatusBar';
 import useT from '../i18n/useT';
 import { flagForOriginName } from '../modules/countries';
 import { formatQuantity } from '../modules/units';
 import { convertToBaseUnit } from '../modules/unitConversion';
 // COMPONENTS
 import { useAuthGate } from '../contexts/AuthGateProvider';
-import HeroImageParallax, { HERO_HEIGHT } from '../components/recipe/HeroImageParallax';
+import HeroImageParallax from '../components/recipe/HeroImageParallax';
 import StickyHeader from '../components/recipe/StickyHeader';
 import ActionRow from '../components/recipe/ActionRow';
 import CommentsSection from '../components/recipe/CommentsSection';
@@ -452,6 +453,7 @@ export default function RecipeScreen({ route, navigation }) {
 
   return (
     <GestureHandlerRootView testID="recipe-screen" style={styles.root}>
+      <StaticScreenStatusBar />
       <View style={styles.container}>
         <Animated.ScrollView
           onScroll={scrollHandler}
@@ -528,7 +530,7 @@ export default function RecipeScreen({ route, navigation }) {
                 dans la même card (feedback visuel immédiat). */}
             <Animatable.View animation="fadeInUp" duration={550} style={styles.section}>
               <View style={styles.sectionHeaderRow}>
-                <Text style={styles.sectionTitleInline}>Ingredients</Text>
+                <Text style={styles.sectionTitleInline}>{t('recipe.ingredients.title')}</Text>
                 <ServingsStepper
                   value={servings}
                   max={999}
@@ -610,7 +612,7 @@ export default function RecipeScreen({ route, navigation }) {
                 duration={500}
                 style={styles.voteModalContainer}
               >
-                <Text style={styles.voteModalTitle}>Rate this recipe</Text>
+                <Text style={styles.voteModalTitle}>{t('recipe.vote.title')}</Text>
                 <View style={styles.starsRow}>{starsVotes}</View>
               </Animatable.View>
             </Pressable>
@@ -708,7 +710,7 @@ const styles = StyleSheet.create({
   },
   householdBadge: {
     fontFamily: css.typography.fontUI,
-    fontSize: 12,
+    fontSize: css.typography.captionSize,
     fontStyle: 'italic',
     color: css.palette.primary700,
     marginBottom: css.spacing.sm,

@@ -62,8 +62,8 @@ describe('CommentScreen writes', () => {
     await renderScreen();
 
     fireEvent.press(screen.getByRole('button', { name: 'Edit comment' }));
-    fireEvent.changeText(screen.getByLabelText('Edit comment message'), 'Even better');
-    fireEvent.press(screen.getByRole('button', { name: 'Save edited comment' }));
+    fireEvent.changeText(screen.getByLabelText('Text of your review'), 'Even better');
+    fireEvent.press(screen.getByRole('button', { name: 'Save the edited review' }));
 
     await waitFor(() => expect(writeCalls()).toHaveLength(1));
     const [url, init] = writeCalls()[0];
@@ -101,11 +101,11 @@ describe('CommentScreen writes', () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
 
     fireEvent.press(screen.getByRole('button', { name: 'Edit comment' }));
-    fireEvent.changeText(screen.getByLabelText('Edit comment message'), 'Even better');
-    fireEvent.press(screen.getByRole('button', { name: 'Save edited comment' }));
+    fireEvent.changeText(screen.getByLabelText('Text of your review'), 'Even better');
+    fireEvent.press(screen.getByRole('button', { name: 'Save the edited review' }));
 
     expect(await screen.findByText('Network error: your changes were not saved.')).toBeTruthy();
-    fireEvent.changeText(screen.getByLabelText('Edit comment message'), 'Even better!');
+    fireEvent.changeText(screen.getByLabelText('Text of your review'), 'Even better!');
     expect(screen.queryByTestId('comment-edit-error')).toBeNull();
   });
 

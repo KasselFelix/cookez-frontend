@@ -315,6 +315,9 @@ const pill = {
   bgSelected: palette.primary800, // #004643 deep teal
   textNeutral: palette.primary800, // teal text on mint
   textSelected: palette.white, // white text on selected teal
+  // Kcal pill of RecipeScreen: text and icon on its accent200→500 gradient,
+  // which is light in every theme (10:1 or more on accent500 here).
+  nutritionInk: palette.neutral900,
 };
 
 // --- RESULT SCREEN ---
@@ -461,6 +464,12 @@ const gradient = {
     colors: [palette.transparent, rgba(palette.black, 0.72)],
     locations: [0.4, 1],
   },
+  // Light veil under the status bar on a hero image: keeps its dark icons
+  // legible on a dark photo or on the dark-theme placeholder. Fades to
+  // transparent white, not `transparent` (black), to avoid a grey band.
+  statusBarScrim: {
+    colors: [rgba(palette.white, 0.75), rgba(palette.white, 0)],
+  },
   // Brand hero gradient — primary800 to primary500
   hero: {
     colors: [palette.primary800, palette.primary500],
@@ -569,6 +578,10 @@ const css = {
   surface,
   elevation,
   motion,
+
+  // Status bar icons and clock (expo-status-bar style): dark ink on the
+  // light surfaces of this theme and the pastel ones.
+  statusBarStyle: 'dark',
 };
 
 export default css;

@@ -88,6 +88,7 @@ const pill = {
   ...css.pill,
   bgSelected: palette.primary800,
   textNeutral: palette.primary800,
+  nutritionInk: palette.neutral900,
 };
 
 // Shadows tinted with deep teal — integrate with mint surfaces

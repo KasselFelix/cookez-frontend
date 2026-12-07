@@ -96,6 +96,7 @@ const pill = {
   bgNeutral: palette.neutral100, // #ebe5f0 — pale aubergine-tinted, on-mood
   bgSelected: palette.primary800,
   textNeutral: palette.primary800,
+  nutritionInk: palette.neutral900,
 };
 
 // Shadows tinted with deep aubergine — watercolor depth

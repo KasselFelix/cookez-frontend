@@ -5,10 +5,12 @@ import SignIn from '../components/SignIn';
 import SignUp from '../components/SignUp';
 import buttonStyles from '../styles/Button';
 import css from '../styles/Global';
+import StaticScreenStatusBar from '../components/StaticScreenStatusBar';
 
 export default function LoginScreen({ navigation }) {
   return (
     <View testID="login-screen" style={styles.container}>
+      <StaticScreenStatusBar />
       <View style={styles.header}>
         <MySmallButton
           dataFlow={() => navigation.goBack()}

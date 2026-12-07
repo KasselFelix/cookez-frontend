@@ -3,6 +3,7 @@ import { StyleSheet, View, Dimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import css from '../../styles/Global';
 import { isPlaceholderSource } from '../../modules/recipeImage';
 import RecipeImagePlaceholder from './RecipeImagePlaceholder';
@@ -22,6 +23,7 @@ export const HERO_HEIGHT = 360;
  * @param {ImageSourcePropType} [localSource] — legacy: require()'d local fallback.
  */
 export default function HeroImageParallax({ scrollY, source, uri, localSource }) {
+  const insets = useSafeAreaInsets();
   const animatedImageStyle = useAnimatedStyle(() => {
     const translateY = interpolate(
       scrollY.value,
@@ -66,6 +68,14 @@ export default function HeroImageParallax({ scrollY, source, uri, localSource })
           pointerEvents="none"
         />
       )}
+      {/* The status bar draws dark icons over the hero (RecipeScreen stays light):
+          a veil under it keeps them legible on any photo or placeholder. */}
+      <LinearGradient
+        testID="hero-status-bar-scrim"
+        colors={css.gradient.statusBarScrim.colors}
+        style={[styles.statusBarScrim, { height: insets.top + css.spacing.lg }]}
+        pointerEvents="none"
+      />
     </View>
   );
 }
@@ -91,5 +101,11 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     height: '60%',
+  },
+  statusBarScrim: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
   },
 });

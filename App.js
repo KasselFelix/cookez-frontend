@@ -1,6 +1,5 @@
 import { useCallback, useEffect } from 'react';
 import { LogBox, View } from 'react-native';
-import 'react-native-gesture-handler';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 // FONTS
@@ -30,23 +29,19 @@ import { Provider, useDispatch } from 'react-redux';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import addressIp from './modules/addressIp';
 import { fetchSessionUser } from './modules/session';
-import { addUserToStore } from './reducers/user';
-import { setCatalogRecipes } from './reducers/recipe';
-import { setLocale } from './reducers/locale';
 import { setupI18n } from './i18n';
 import { ThemeProvider } from './contexts/ThemeProvider';
+import ThemedStatusBar from './components/ThemedStatusBar';
 import AuthGateProvider from './contexts/AuthGateProvider';
 import ToastProvider from './contexts/ToastProvider';
 
 // SCREENS
 import AddRecipeScreen from './screens/AddRecipeScreen';
 import CommentScreen from './screens/CommentScreen';
-import FavoriteScreen from './screens/FavoriteScreen';
 import HomeScreen from './screens/HomeScreen';
 import KickoffScreen from './screens/KickoffScreen';
 import LoadingScreen from './screens/LoadingScreen';
 import LoginScreen from './screens/LoginScreen';
-import MessageScreen from './screens/MessageScreen';
 import MoreFeaturesScreen from './screens/MoreFeaturesScreen';
 import NotificationsScreen from './screens/NotificationsScreen';
 import ProfileScreen from './screens/ProfileScreen';
@@ -62,14 +57,14 @@ import appConfig from './reducers/appConfig';
 import comment from './reducers/comment';
 import follow from './reducers/follow';
 import ingredient from './reducers/ingredient';
-import locale from './reducers/locale';
+import locale, { setLocale } from './reducers/locale';
 import notifications from './reducers/notifications';
 import pantry from './reducers/pantry';
 import scan from './reducers/scan';
 import picture from './reducers/picture';
-import recipe from './reducers/recipe';
+import recipe, { setCatalogRecipes } from './reducers/recipe';
 import recipeFilters from './reducers/recipeFilters';
-import user from './reducers/user';
+import user, { addUserToStore } from './reducers/user';
 
 // Development-only modules: required under __DEV__ so release bundles drop them entirely.
 const DevThemeLink = __DEV__ ? require('./components/dev/DevThemeLink').default : null;
@@ -168,10 +163,12 @@ const AppContent = ({ onLayout }) => {
     checkToken();
     loadAllRecipes();
     bootstrapI18n();
-  }, []);
+    // dispatch is stable: the startup work still runs once.
+  }, [dispatch]);
   return (
     <View style={{ flex: 1 }} onLayout={onLayout}>
       <ThemeProvider>
+        <ThemedStatusBar />
         {__DEV__ && <DevThemeLink />}
         <ToastProvider>
           <NavigationContainer>
@@ -179,7 +176,6 @@ const AppContent = ({ onLayout }) => {
               <Stack.Navigator screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="Home" component={HomeScreen} />
                 <Stack.Screen name="TabNavigator" component={TabNavigator} />
-                <Stack.Screen name="Favorite" component={FavoriteScreen} />
                 <Stack.Screen name="Login" component={LoginScreen} />
                 <Stack.Screen name="Kickoff" component={KickoffScreen} />
                 <Stack.Screen name="Recap" component={RecapScreen} />
@@ -191,7 +187,6 @@ const AppContent = ({ onLayout }) => {
                 <Stack.Screen name="Settings" component={SettingsScreen} />
                 <Stack.Screen name="PublicProfile" component={PublicProfileScreen} />
                 <Stack.Screen name="Notifications" component={NotificationsScreen} />
-                <Stack.Screen name="Message" component={MessageScreen} />
                 {__DEV__ && <Stack.Screen name="DevGallery" component={DevGalleryScreen} />}
               </Stack.Navigator>
             </AuthGateProvider>
