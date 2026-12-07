@@ -424,6 +424,24 @@ const tabBar = {
   indicatorPaddingH: 16,
 
   showLabel: false,
+
+  // Liquid glass of FloatingTabBar. On iOS 26 the system glass draws itself;
+  // everywhere else these tokens build the look-alike over a real blur.
+  glass: {
+    blurTint: 'light',
+    tint: rgba(palette.surface, 0.3), // fill laid over the blur
+    sheen: [rgba(palette.white, 0.55), rgba(palette.white, 0)], // top reflection
+    border: rgba(palette.white, 0.75),
+    // Active-tab pastille: lighter glass, raised, with an iridescent rim.
+    puckFill: [rgba(palette.white, 0.95), rgba(palette.white, 0.7)],
+    puckRim: [
+      rgba(palette.secondary500, 0.95),
+      rgba(palette.accent300, 0.95),
+      'rgba(220,207,240,0.95)', // lavender, as in the pastelLavender surface
+      rgba(palette.white, 0.95),
+    ],
+    puckIcon: palette.primary800,
+  },
 };
 
 // ─────────────────────────────────────────────

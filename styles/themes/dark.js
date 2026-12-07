@@ -66,6 +66,21 @@ const tabBar = {
   activeTintColor: palette.primary500,
   inactiveTintColor: palette.neutral500,
   indicatorBg: '#3a3a3c',
+  glass: {
+    ...css.tabBar.glass,
+    blurTint: 'dark',
+    tint: 'rgba(28,28,30,0.35)',
+    sheen: ['rgba(255,255,255,0.14)', 'rgba(255,255,255,0)'],
+    border: 'rgba(255,255,255,0.16)',
+    puckFill: ['rgba(255,255,255,0.26)', 'rgba(255,255,255,0.1)'],
+    puckRim: [
+      'rgba(171,209,198,0.6)',
+      'rgba(253,227,176,0.6)',
+      'rgba(220,207,240,0.6)',
+      'rgba(255,255,255,0.35)',
+    ],
+    puckIcon: '#ffffff',
+  },
 };
 
 const button = {
