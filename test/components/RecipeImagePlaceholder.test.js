@@ -1,6 +1,7 @@
 // A missing photo showed a surface close to the card's own (a ΔE of 5 to 8
 // in four themes of five): on the Dashboard, and on iOS where cards have no
 // visible shadow, the empty image slot could not be told from the card.
+// The first fix, a saturated frame, was judged too strong (2026-12-08).
 import React from 'react';
 import { processColor } from 'react-native';
 import { screen, waitFor } from '@testing-library/react-native';
@@ -29,11 +30,13 @@ describe('RecipeImagePlaceholder', () => {
     expect(screen.getByLabelText('No photo for this recipe yet')).toBeTruthy();
   });
 
-  it.each(THEME_KEYS)('stands apart from the card and the screen in %s', (themeKey) => {
+  // A saturated frame (ΔE 14 to 46 from the card) was then judged too strong:
+  // the slot keeps the tag tone and only deepens toward one corner.
+  it.each(THEME_KEYS)('stays close to the tag tone, apart from the card, in %s', (themeKey) => {
     const theme = THEMES[themeKey];
-    for (const stop of theme.card.placeholderGradient) {
-      expect(deltaE(stop, theme.card.bg)).toBeGreaterThanOrEqual(10);
-      expect(deltaE(stop, theme.palette.background)).toBeGreaterThanOrEqual(10);
-    }
+    const [from, to] = theme.card.placeholderGradient;
+    expect(from).toBe(theme.card.tagBg);
+    expect(deltaE(to, theme.card.bg)).toBeGreaterThanOrEqual(10);
+    expect(deltaE(to, from)).toBeLessThanOrEqual(12);
   });
 });

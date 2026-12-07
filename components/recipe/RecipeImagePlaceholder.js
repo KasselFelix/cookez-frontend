@@ -1,7 +1,7 @@
 // RecipeImagePlaceholder — stands in for a recipe photo that is missing or fails to load (recipe
-// card, recipe hero). A themed gradient frame with a chef-hat medallion, instead of the cropped
-// logo image: it reads as an image slot, set apart from the card and the screen in all five
-// themes, without shouting.
+// card, recipe hero). A soft themed gradient (the tag tone, slightly deeper toward one corner)
+// with a chef-hat medallion, instead of the cropped logo image: it reads as an image slot, set
+// apart from the card in all five themes, without shouting.
 import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 // Root import until the migration to per-icon imports: 1.14 exports no per-icon path, and the 17
@@ -42,11 +42,11 @@ export default function RecipeImagePlaceholder({
             width: iconSize * 2,
             height: iconSize * 2,
             borderRadius: css.radius.pill,
-            backgroundColor: css.card.placeholderMedallion,
+            backgroundColor: css.palette.surfaceCard,
           },
         ]}
       >
-        <ChefHat size={iconSize} color={css.card.placeholderIcon} strokeWidth={1.5} />
+        <ChefHat size={iconSize} color={css.palette.primary800} strokeWidth={1.5} />
       </View>
     </LinearGradient>
   );

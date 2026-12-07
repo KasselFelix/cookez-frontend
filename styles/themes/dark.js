@@ -48,9 +48,7 @@ const card = {
   bg: palette.surfaceCard,
   tagBg: '#3a3a3c',
   tagText: palette.primary400,
-  placeholderGradient: ['#235a56', '#1a4744'], // deep teal, apart from the grey cards
-  placeholderMedallion: 'rgba(255,255,255,0.1)',
-  placeholderIcon: palette.primary800,
+  placeholderGradient: ['#3a3a3c', '#404042'], // tagBg to a lighter grey
 };
 
 const input = {

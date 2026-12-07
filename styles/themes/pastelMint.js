@@ -49,8 +49,7 @@ const card = {
   bg: palette.surfaceCard,
   tagBg: '#d9ece8',
   tagText: palette.primary800,
-  // Warm amber: sage would vanish into the mint surfaces.
-  placeholderGradient: ['#fde3b0', '#fbcf84'],
+  placeholderGradient: ['#d9ece8', '#c9e4de'], // tagBg to a deeper mint
 };
 
 const input = {
