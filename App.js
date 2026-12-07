@@ -35,6 +35,7 @@ import { setCatalogRecipes } from './reducers/recipe';
 import { setLocale } from './reducers/locale';
 import { setupI18n } from './i18n';
 import { ThemeProvider } from './contexts/ThemeProvider';
+import ThemedStatusBar from './components/ThemedStatusBar';
 import AuthGateProvider from './contexts/AuthGateProvider';
 import ToastProvider from './contexts/ToastProvider';
 
@@ -172,6 +173,7 @@ const AppContent = ({ onLayout }) => {
   return (
     <View style={{ flex: 1 }} onLayout={onLayout}>
       <ThemeProvider>
+        <ThemedStatusBar />
         {__DEV__ && <DevThemeLink />}
         <ToastProvider>
           <NavigationContainer>

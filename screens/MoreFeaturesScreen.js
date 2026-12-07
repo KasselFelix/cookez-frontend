@@ -2,6 +2,7 @@ import { StyleSheet, View, Text } from 'react-native';
 import React from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import css from '../styles/Global';
+import LightScreenStatusBar from '../components/LightScreenStatusBar';
 import buttonStyles from '../styles/Button';
 import MyButton from '../components/MyButton';
 import MySmallButton from '../components/MySmallButton';
@@ -12,6 +13,7 @@ import { FontAwesome } from '@expo/vector-icons';
 export default function MoreFeaturesScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container}>
+      <LightScreenStatusBar />
       <View style={styles.header}>
         <MySmallButton
           dataFlow={() => navigation.goBack()}

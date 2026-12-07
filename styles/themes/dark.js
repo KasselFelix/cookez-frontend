@@ -228,6 +228,9 @@ const dark = {
   border,
   surface,
   elevation,
+
+  // Light icons and clock on the charcoal surfaces.
+  statusBarStyle: 'light',
 };
 
 export default dark;

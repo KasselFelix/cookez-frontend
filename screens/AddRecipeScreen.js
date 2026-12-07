@@ -13,6 +13,7 @@ import {
   accessibilityLabel,
 } from 'react-native';
 import css from '../styles/Global';
+import LightScreenStatusBar from '../components/LightScreenStatusBar';
 import buttonStyles from '../styles/Button';
 import MyButton from '../components/MyButton';
 import MySmallButton from '../components/MySmallButton';
@@ -264,6 +265,7 @@ export default function AddRecipeScreen({ navigation }) {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
+      <LightScreenStatusBar />
       <View style={styles.header}>
         {/* <View style={styles.buttonReturn}> */}
         <MySmallButton

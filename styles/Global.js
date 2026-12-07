@@ -572,6 +572,10 @@ const css = {
   surface,
   elevation,
   motion,
+
+  // Status bar icons and clock (expo-status-bar style): dark ink on the
+  // light surfaces of this theme and the pastel ones.
+  statusBarStyle: 'dark',
 };
 
 export default css;

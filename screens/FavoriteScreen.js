@@ -7,6 +7,7 @@ import MySmallButton from '../components/MySmallButton';
 import addressIp from '../modules/addressIp';
 import buttonStyles from '../styles/Button';
 import css from '../styles/Global';
+import LightScreenStatusBar from '../components/LightScreenStatusBar';
 
 import Recipe from '../components/Recipe';
 
@@ -42,6 +43,7 @@ export default function FavoriteScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <LightScreenStatusBar />
       <View style={styles.header}>
         <MySmallButton
           dataFlow={handleReturn}
