@@ -4,12 +4,20 @@
 // refuses to start without it; this error covers the other paths (Jest).
 // Read literally (Metro inlines only `process.env.EXPO_PUBLIC_…`), then trimmed:
 // a value made of spaces counts as missing.
-const addressIp = process.env.EXPO_PUBLIC_API_URL?.trim();
+//
+// `metro:3000` resolves to the development machine's address as the device
+// reaches Metro (modules/apiUrl.js), for a phone whose Wi-Fi address changes.
+import { TurboModuleRegistry } from 'react-native';
+import Constants from 'expo-constants';
 
-if (!addressIp) {
-  throw new Error(
-    'EXPO_PUBLIC_API_URL is not set: give the API URL in .env or in the environment.',
-  );
-}
+import { devServerFromScriptUrl, resolveApiUrl } from './apiUrl';
+
+// Expo Go knows the development server from its manifest; a development build
+// only from the URL its bundle came from.
+const devServer =
+  Constants.expoConfig?.hostUri ??
+  devServerFromScriptUrl(TurboModuleRegistry.get('SourceCode')?.getConstants?.().scriptURL);
+
+const addressIp = resolveApiUrl(process.env.EXPO_PUBLIC_API_URL, devServer, __DEV__);
 
 export default addressIp;

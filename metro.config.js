@@ -17,6 +17,22 @@ if (!process.env.EXPO_PUBLIC_API_URL?.trim()) {
   throw new Error(message);
 }
 
+// `metro:<port>` (modules/apiUrl.js) is resolved on the device from its
+// connection to this development server. An export has no development server
+// behind it: `expo export` (eas update) and `expo export:embed` (the bundle of
+// a release build) would ship an app that reaches no API, so they stop here.
+// Same pattern as modules/apiUrl.js, which Node cannot require from this file.
+const METRO_URL_PATTERN = /^metro:(\d{1,5})$/i;
+const metroUrl = METRO_URL_PATTERN.exec(process.env.EXPO_PUBLIC_API_URL.trim());
+const isExport = process.argv.some((arg) => arg === 'export' || arg === 'export:embed');
+if (metroUrl && isExport) {
+  const message =
+    `EXPO_PUBLIC_API_URL=${metroUrl[0]} works only with the development server: ` +
+    'give a full URL to export a bundle (eas update, release build).';
+  console.error(message);
+  throw new Error(message);
+}
+
 // The guard above checks only that the variable is there, and the front's
 // local env file targets production: print the URL this bundle will call, and
 // warn when it is the production API. Nothing is blocked, since
@@ -37,7 +53,11 @@ try {
 } catch {
   // Not a URL: printed as is, no warning.
 }
-console.log(`Metro: EXPO_PUBLIC_API_URL = ${printedUrl}`);
+console.log(
+  metroUrl
+    ? `Metro: EXPO_PUBLIC_API_URL = ${apiUrl} (the device calls port ${metroUrl[1]} at the address it reaches Metro on)`
+    : `Metro: EXPO_PUBLIC_API_URL = ${printedUrl}`,
+);
 if (apiHost === PRODUCTION_API_HOST) {
   console.warn('!! PRODUCTION API: every action writes to the production database');
 }

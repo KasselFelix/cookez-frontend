@@ -36,6 +36,19 @@ describe('modules/addressIp', () => {
     },
   );
 
+  it('resolves metro:3000 against the address the device reaches Metro on', () => {
+    setApiUrl('metro:3000');
+    jest.doMock('expo-constants', () => ({
+      __esModule: true,
+      default: { expoConfig: { hostUri: '192.168.1.20:8081' } },
+    }));
+    try {
+      expect(load('../../modules/addressIp').default).toBe('http://192.168.1.20:3000');
+    } finally {
+      jest.dontMock('expo-constants');
+    }
+  });
+
   it('is set for the whole suite by test/setupEnv.js', () => {
     expect(saved).toBe('https://api.invalid');
   });
@@ -53,6 +66,40 @@ describe('metro.config.js', () => {
     expect(() => load('../../metro.config')).toThrow(/EXPO_PUBLIC_API_URL/);
     // Printed too, since Metro's import() retry hides the error on Windows.
     expect(printed).toHaveBeenCalledWith(expect.stringMatching(/^EXPO_PUBLIC_API_URL is not set/));
+  });
+
+  describe('metro:<port>', () => {
+    const savedArgv = process.argv;
+    afterEach(() => {
+      process.argv = savedArgv;
+    });
+
+    it('is accepted by the development server, which says what the device will call', () => {
+      const logged = jest.spyOn(console, 'log').mockImplementation(() => {});
+      process.argv = ['node', 'expo', 'start', '--dev-client'];
+      setApiUrl('metro:3000');
+      expect(load('../../metro.config')).toEqual({ resolver: {} });
+      expect(logged).toHaveBeenCalledWith(expect.stringMatching(/metro:3000 .*port 3000/));
+    });
+
+    // eas update runs `expo export`; a release build bundles with `expo export:embed`.
+    it.each([['export'], ['export:embed']])(
+      'stops `expo %s`, which has no Metro behind it',
+      (cmd) => {
+        const printed = jest.spyOn(console, 'error').mockImplementation(() => {});
+        process.argv = ['node', 'expo', cmd, '--platform', 'android'];
+        setApiUrl('metro:3000');
+        expect(() => load('../../metro.config')).toThrow(/development server/);
+        expect(printed).toHaveBeenCalledWith(expect.stringMatching(/development server/));
+      },
+    );
+
+    it('lets an export with a full URL through', () => {
+      jest.spyOn(console, 'log').mockImplementation(() => {});
+      process.argv = ['node', 'expo', 'export'];
+      setApiUrl('https://api.invalid');
+      expect(load('../../metro.config')).toEqual({ resolver: {} });
+    });
   });
 
   it('returns the Expo default config when the variable is set', () => {
