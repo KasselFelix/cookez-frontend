@@ -426,19 +426,28 @@ const tabBar = {
   showLabel: false,
 
   // Liquid glass of FloatingTabBar. On iOS 26 the system glass draws itself;
-  // everywhere else these tokens build the look-alike over a real blur.
+  // everywhere else these tokens build the look-alike.
   glass: {
     blurTint: 'light',
-    tint: rgba(palette.surface, 0.3), // fill laid over the blur
+    tint: rgba(palette.surface, 0.3), // fill over a real blur (iOS before 26)
+    tintNoBlur: rgba(palette.surface, 0.97), // Android: no blur, near-opaque fill
     sheen: [rgba(palette.white, 0.55), rgba(palette.white, 0)], // top reflection
-    border: rgba(palette.white, 0.75),
-    // Active-tab pastille: lighter glass, raised, with an iridescent rim.
-    puckFill: [rgba(palette.white, 0.95), rgba(palette.white, 0.7)],
-    puckRim: [
+    // Bright edge of the capsule, catching light top-left and bottom-right.
+    rim: [
+      rgba(palette.white, 1),
+      rgba(palette.white, 0.25),
+      rgba(palette.white, 0.25),
+      rgba(palette.white, 0.85),
+    ],
+    // Active-tab pastille: a clear lens, its edge light on top and shaded
+    // below, with an iridescent fringe along its lower edge.
+    puckFill: [rgba(palette.white, 0.7), rgba(palette.white, 0.3)],
+    puckRim: [rgba(palette.white, 1), rgba(palette.primary800, 0.22)],
+    puckFringe: [
+      'rgba(220,207,240,0.95)', // lavender, as in the pastelLavender surface
       rgba(palette.secondary500, 0.95),
       rgba(palette.accent300, 0.95),
-      'rgba(220,207,240,0.95)', // lavender, as in the pastelLavender surface
-      rgba(palette.white, 0.95),
+      'rgba(220,207,240,0.95)',
     ],
     puckIcon: palette.primary800,
   },

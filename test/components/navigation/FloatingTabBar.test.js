@@ -44,6 +44,23 @@ describe('FloatingTabBar', () => {
     expect(config.stiffness).toBeUndefined();
   });
 
+  it('starts sliding on the press, before the next screen mounts', () => {
+    const withSpring = jest.spyOn(Reanimated, 'withSpring');
+    const navigation = makeNavigation();
+    let springsAtNavigate = null;
+    navigation.navigate.mockImplementation(() => {
+      springsAtNavigate = withSpring.mock.calls.length;
+    });
+    renderWithProviders(<FloatingTabBar {...makeProps(0, navigation)} />);
+    fireEvent(screen.getByTestId('tabbar-row'), 'layout', {
+      nativeEvent: { layout: { width: 380, height: 60 } },
+    });
+
+    fireEvent.press(screen.getByTestId('tabbar-Profile'));
+
+    expect(springsAtNavigate).toBe(1);
+  });
+
   it('navigates to another tab, and stays put on the active one', () => {
     const navigation = makeNavigation();
     renderWithProviders(<FloatingTabBar {...makeProps(0, navigation)} />);
