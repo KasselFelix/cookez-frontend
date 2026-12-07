@@ -144,8 +144,9 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
 
   // A critically damped, duration-based spring glides to the tab without
   // passing it; the clamp also holds when a second tap retargets the puck
-  // mid-flight with some velocity left.
-  const transitionDuration = css.animation.normal;
+  // mid-flight with some velocity left. `slow` (400 ms): at `normal` (250 ms)
+  // the glide read as a jump on a phone.
+  const transitionDuration = css.animation.slow;
   const movePuck = (index) => {
     if (innerWidth <= 0 || puckTarget.current === index) return;
     puckTarget.current = index;

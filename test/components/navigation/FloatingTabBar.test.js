@@ -6,6 +6,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import * as Reanimated from 'react-native-reanimated';
 import { renderWithProviders } from '../../helpers/renderWithProviders';
 import FloatingTabBar from '../../../components/navigation/FloatingTabBar';
+import css from '../../../styles/Global';
 
 const ROUTES = ['UserDashboard', 'Kickoff', 'AddRecipe', 'Comment', 'Profile'].map((name) => ({
   key: `${name}-key`,
@@ -42,6 +43,8 @@ describe('FloatingTabBar', () => {
     expect(config.overshootClamping).toBe(true);
     expect(config.dampingRatio).toBeGreaterThanOrEqual(1);
     expect(config.stiffness).toBeUndefined();
+    // At 250 ms the glide read as a jump on a phone: it takes the slow timing.
+    expect(config.duration).toBe(css.animation.slow);
   });
 
   it('starts sliding on the press, before the next screen mounts', () => {
