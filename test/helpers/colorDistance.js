@@ -4,6 +4,8 @@
 // distinct at a glance.
 
 function toLab(hex) {
+  // Anything else (#fff, #rrggbbaa, rgba()) would give NaN and a confusing failure.
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) throw new Error(`deltaE expects #rrggbb, got ${hex}`);
   const [r, g, b] = [1, 3, 5]
     .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
     .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));

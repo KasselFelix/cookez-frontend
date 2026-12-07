@@ -36,6 +36,8 @@ describe('RecipeImagePlaceholder', () => {
     const theme = THEMES[themeKey];
     const [from, to] = theme.card.placeholderGradient;
     expect(from).toBe(theme.card.tagBg);
+    // The light corner keeps at least the tag tone's own distance (5 to 14).
+    expect(deltaE(from, theme.card.bg)).toBeGreaterThanOrEqual(5);
     expect(deltaE(to, theme.card.bg)).toBeGreaterThanOrEqual(10);
     expect(deltaE(to, from)).toBeLessThanOrEqual(12);
   });
