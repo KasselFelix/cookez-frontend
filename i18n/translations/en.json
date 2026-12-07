@@ -85,6 +85,14 @@
       "recent": "Most Recent",
       "liked": "Most Liked",
       "a11y": "Sort by {{label}}"
+    },
+    "editPlaceholder": "Write your review...",
+    "a11y": {
+      "loading": "Loading your reviews",
+      "retry": "Retry loading your reviews",
+      "editField": "Text of your review",
+      "cancelEdit": "Cancel the edit",
+      "saveEdit": "Save the edited review"
     }
   },
   "profile": {

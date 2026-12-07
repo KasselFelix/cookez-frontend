@@ -85,6 +85,14 @@
       "recent": "Plus récents",
       "liked": "Plus aimés",
       "a11y": "Trier par : {{label}}"
+    },
+    "editPlaceholder": "Écrivez votre avis...",
+    "a11y": {
+      "loading": "Chargement de vos avis",
+      "retry": "Recharger vos avis",
+      "editField": "Texte de votre avis",
+      "cancelEdit": "Annuler la modification",
+      "saveEdit": "Enregistrer l'avis modifié"
     }
   },
   "profile": {

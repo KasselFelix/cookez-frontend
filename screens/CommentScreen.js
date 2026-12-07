@@ -303,7 +303,7 @@ export default function CommentScreen({ navigation }) {
             onPress={() => navigation.goBack()}
             style={styles.backButton}
             accessibilityRole="button"
-            accessibilityLabel="Go back"
+            accessibilityLabel={t('common.back')}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             <FontAwesome name="angle-left" size={28} color={css.palette.white} />
@@ -351,7 +351,7 @@ export default function CommentScreen({ navigation }) {
             }}
             style={styles.retryButton}
             accessibilityRole="button"
-            accessibilityLabel="Retry loading comments"
+            accessibilityLabel={t('commentHub.a11y.retry')}
           >
             <Text style={styles.retryText}>{t('common.retry')}</Text>
           </TouchableOpacity>
@@ -401,10 +401,10 @@ export default function CommentScreen({ navigation }) {
                     onChangeText={handleChangeDraft}
                     multiline
                     maxLength={MAX_MESSAGE_LENGTH}
-                    placeholder="Write your review..."
+                    placeholder={t('commentHub.editPlaceholder')}
                     placeholderTextColor={css.palette.neutral500}
                     autoFocus
-                    accessibilityLabel="Edit comment message"
+                    accessibilityLabel={t('commentHub.a11y.editField')}
                   />
                   <Text style={styles.modalCounter}>
                     {editDraft.length}/{MAX_MESSAGE_LENGTH}
@@ -420,7 +420,7 @@ export default function CommentScreen({ navigation }) {
                       onPress={handleCancelEdit}
                       disabled={savingEdit}
                       accessibilityRole="button"
-                      accessibilityLabel="Cancel edit"
+                      accessibilityLabel={t('commentHub.a11y.cancelEdit')}
                     >
                       <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
                     </TouchableOpacity>
@@ -433,7 +433,7 @@ export default function CommentScreen({ navigation }) {
                       onPress={handleSaveEdit}
                       disabled={savingEdit || !editDraft.trim()}
                       accessibilityRole="button"
-                      accessibilityLabel="Save edited comment"
+                      accessibilityLabel={t('commentHub.a11y.saveEdit')}
                     >
                       {savingEdit ? (
                         <ActivityIndicator size="small" color={css.palette.white} />
@@ -476,6 +476,7 @@ function SortPill({ label, active, onPress }) {
 // Single shared opacity loop drives all rows (cheaper than per-row).
 // ────────────────────────────────────────────────────────────────────
 function SkeletonList() {
+  const t = useT();
   const opacity = useSharedValue(0.4);
   useEffect(() => {
     opacity.value = withRepeat(withTiming(0.85, { duration: 800 }), -1, true);
@@ -484,7 +485,7 @@ function SkeletonList() {
   const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   return (
-    <View style={styles.listContent} accessibilityLabel="Loading your reviews">
+    <View style={styles.listContent} accessibilityLabel={t('commentHub.a11y.loading')}>
       {Array.from({ length: SKELETON_COUNT }).map((_, i) => (
         <Animated.View key={i} style={[styles.skeletonRow, animatedStyle]}>
           <View style={styles.skeletonThumb} />
@@ -513,7 +514,7 @@ function EmptyState({ onCta }) {
         onPress={onCta}
         style={styles.ctaButton}
         accessibilityRole="button"
-        accessibilityLabel="Explore recipes"
+        accessibilityLabel={t('commentHub.explore')}
       >
         <Text style={styles.ctaText}>{t('commentHub.explore')}</Text>
       </TouchableOpacity>
