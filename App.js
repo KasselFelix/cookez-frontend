@@ -1,6 +1,5 @@
 import { useCallback, useEffect } from 'react';
 import { LogBox, View } from 'react-native';
-import 'react-native-gesture-handler';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 // FONTS
@@ -30,9 +29,6 @@ import { Provider, useDispatch } from 'react-redux';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import addressIp from './modules/addressIp';
 import { fetchSessionUser } from './modules/session';
-import { addUserToStore } from './reducers/user';
-import { setCatalogRecipes } from './reducers/recipe';
-import { setLocale } from './reducers/locale';
 import { setupI18n } from './i18n';
 import { ThemeProvider } from './contexts/ThemeProvider';
 import ThemedStatusBar from './components/ThemedStatusBar';
@@ -61,14 +57,14 @@ import appConfig from './reducers/appConfig';
 import comment from './reducers/comment';
 import follow from './reducers/follow';
 import ingredient from './reducers/ingredient';
-import locale from './reducers/locale';
+import locale, { setLocale } from './reducers/locale';
 import notifications from './reducers/notifications';
 import pantry from './reducers/pantry';
 import scan from './reducers/scan';
 import picture from './reducers/picture';
-import recipe from './reducers/recipe';
+import recipe, { setCatalogRecipes } from './reducers/recipe';
 import recipeFilters from './reducers/recipeFilters';
-import user from './reducers/user';
+import user, { addUserToStore } from './reducers/user';
 
 // Development-only modules: required under __DEV__ so release bundles drop them entirely.
 const DevThemeLink = __DEV__ ? require('./components/dev/DevThemeLink').default : null;
@@ -167,7 +163,8 @@ const AppContent = ({ onLayout }) => {
     checkToken();
     loadAllRecipes();
     bootstrapI18n();
-  }, []);
+    // dispatch is stable: the startup work still runs once.
+  }, [dispatch]);
   return (
     <View style={{ flex: 1 }} onLayout={onLayout}>
       <ThemeProvider>
