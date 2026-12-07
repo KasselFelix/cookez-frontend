@@ -49,6 +49,44 @@ describe('modules/addressIp', () => {
     }
   });
 
+  // A development build has no Expo manifest: the address comes from the URL
+  // its bundle was loaded from (the native SourceCode module).
+  describe('in a development build, without hostUri', () => {
+    const withSourceCode = (scriptURL) => {
+      jest.doMock('expo-constants', () => ({ __esModule: true, default: { expoConfig: {} } }));
+      // isolateModules loads its own react-native: mocked, with the real one
+      // behind it for everything else.
+      jest.doMock('react-native', () =>
+        Object.setPrototypeOf(
+          {
+            TurboModuleRegistry: {
+              get: (name) =>
+                name === 'SourceCode' ? { getConstants: () => ({ scriptURL }) } : null,
+            },
+            NativeModules: {},
+          },
+          jest.requireActual('react-native'),
+        ),
+      );
+    };
+    afterEach(() => {
+      jest.dontMock('expo-constants');
+      jest.dontMock('react-native');
+    });
+
+    it('reads the development server from the bundle URL', () => {
+      setApiUrl('metro:3000');
+      withSourceCode('http://192.168.1.37:8081/index.bundle?platform=android&dev=true');
+      expect(load('../../modules/addressIp').default).toBe('http://192.168.1.37:3000');
+    });
+
+    it('throws when the bundle came from no development server', () => {
+      setApiUrl('metro:3000');
+      withSourceCode('file:///data/user/0/com.v2.cookez/files/index.android.bundle');
+      expect(() => load('../../modules/addressIp')).toThrow(/development server/);
+    });
+  });
+
   it('is set for the whole suite by test/setupEnv.js', () => {
     expect(saved).toBe('https://api.invalid');
   });

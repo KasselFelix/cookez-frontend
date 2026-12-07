@@ -11,6 +11,7 @@ describe('devServerFromScriptUrl', () => {
     ['http://192.168.1.20:8081/index.bundle?platform=android&dev=true', '192.168.1.20:8081'],
     ['http://localhost:8081/node_modules/expo/AppEntry.bundle?platform=ios', 'localhost:8081'],
     ['https://abc.exp.direct/index.bundle', 'abc.exp.direct'],
+    ['http://user:secret@192.168.1.20:8081/index.bundle', '192.168.1.20:8081'],
   ])('reads the server of %s', (url, expected) => {
     expect(devServerFromScriptUrl(url)).toBe(expected);
   });
@@ -61,6 +62,18 @@ describe('resolveApiUrl', () => {
 
   it.each([[undefined], [''], ['   ']])('throws without the variable (%p)', (value) => {
     expect(() => resolveApiUrl(value, '192.168.1.20:8081', true)).toThrow(/EXPO_PUBLIC_API_URL/);
+  });
+
+  // Through an Expo tunnel, requests would leave in clear text for a public
+  // host that does not carry the backend.
+  it('refuses to follow an Expo tunnel', () => {
+    expect(() => resolveApiUrl('metro:3000', 'abc-anonymous-8081.exp.direct', true)).toThrow(
+      /tunnel/,
+    );
+  });
+
+  it.each([['metro:0'], ['metro:65536'], ['metro:99999']])('refuses the port of %p', (value) => {
+    expect(() => resolveApiUrl(value, '192.168.1.20:8081', true)).toThrow(/between 1 and 65535/);
   });
 
   it('does not take a host named metro for the shorthand', () => {
