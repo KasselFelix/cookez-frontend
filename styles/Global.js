@@ -315,6 +315,9 @@ const pill = {
   bgSelected: palette.primary800, // #004643 deep teal
   textNeutral: palette.primary800, // teal text on mint
   textSelected: palette.white, // white text on selected teal
+  // Kcal pill of RecipeScreen: text and icon on its accent200→500 gradient,
+  // which is light in every theme (10:1 or more on accent500 here).
+  nutritionInk: palette.neutral900,
 };
 
 // --- RESULT SCREEN ---
