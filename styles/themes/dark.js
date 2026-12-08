@@ -48,6 +48,7 @@ const card = {
   bg: palette.surfaceCard,
   tagBg: '#3a3a3c',
   tagText: palette.primary400,
+  placeholderGradient: ['#3a3a3c', '#444446'], // tagBg to a lighter grey
 };
 
 const input = {

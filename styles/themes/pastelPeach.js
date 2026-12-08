@@ -58,6 +58,7 @@ const card = {
   bg: palette.surfaceCard,
   tagBg: '#fef0d2',
   tagText: palette.primary800,
+  placeholderGradient: ['#fef0d2', '#efe2c5'], // tagBg to a deeper sand
 };
 
 const input = {

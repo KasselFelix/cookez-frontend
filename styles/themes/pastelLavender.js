@@ -56,6 +56,8 @@ const card = {
   bg: palette.surfaceCard,
   tagBg: '#dccff0',
   tagText: palette.primary800,
+  // Nearly flat on purpose: tagBg already stands apart from the card (ΔE 14).
+  placeholderGradient: ['#dccff0', '#d8cbeb'],
 };
 
 const input = {
