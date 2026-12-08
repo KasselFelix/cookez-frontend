@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 
 import SettingsScreen from '../../screens/SettingsScreen';
 import { makeUserState } from '../factories/user';
@@ -21,13 +21,9 @@ async function savePersonal({
       preloadedState: { user: makeUserState(user) },
     },
   );
-  await act(async () => {
-    await fireEvent.press(screen.getByText('Personal info'));
-  });
+  await fireEvent.press(screen.getByText('Personal info'));
   if (edit) await edit();
-  await act(async () => {
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-  });
+  await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
 }
 
 // PUT /users/profile refuses with an English `error`: the modal shows it translated.
@@ -51,7 +47,7 @@ describe('SettingsScreen, personal info save', () => {
   it('sends no email when it is unchanged, so an account without one can still save', async () => {
     await savePersonal({
       user: { email: '' },
-      edit: async () => await fireEvent.changeText(screen.getByLabelText('Bio'), 'new bio'),
+      edit: () => fireEvent.changeText(screen.getByLabelText('Bio'), 'new bio'),
     });
     expect(sentBody()).toMatchObject({ bio: 'new bio' });
     expect(sentBody()).not.toHaveProperty('email');
@@ -60,7 +56,7 @@ describe('SettingsScreen, personal info save', () => {
   it('sends no age when it is unchanged, so an account without one can still save', async () => {
     await savePersonal({
       user: { age: undefined },
-      edit: async () => await fireEvent.changeText(screen.getByLabelText('Bio'), 'new bio'),
+      edit: () => fireEvent.changeText(screen.getByLabelText('Bio'), 'new bio'),
     });
     expect(sentBody()).toMatchObject({ bio: 'new bio' });
     expect(sentBody()).not.toHaveProperty('age');
@@ -68,15 +64,14 @@ describe('SettingsScreen, personal info save', () => {
 
   it('sends the age once changed', async () => {
     await savePersonal({
-      edit: async () => await fireEvent.changeText(screen.getByLabelText('Age'), '42'),
+      edit: () => fireEvent.changeText(screen.getByLabelText('Age'), '42'),
     });
     expect(sentBody().age).toBe(42);
   });
 
   it('sends the email once changed', async () => {
     await savePersonal({
-      edit: async () =>
-        await fireEvent.changeText(screen.getByLabelText('Email'), 'new@cookez.app'),
+      edit: () => fireEvent.changeText(screen.getByLabelText('Email'), 'new@cookez.app'),
     });
     expect(sentBody().email).toBe('new@cookez.app');
   });
