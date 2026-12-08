@@ -21,6 +21,35 @@
 // GestureHandlerRootView).
 // ---------------------------------------------------------------------------
 import 'react-native-gesture-handler/jestSetup';
+import { configure } from '@testing-library/react-native';
+
+// waitFor and findBy* wait 1 s by default. In the full run (one Jest worker
+// per core), a screen that renders, animates a press and awaits a fetch can
+// take longer (SignUp's success path, Expo SDK 58), and fails while it passes
+// alone. A passing test does not wait longer; only a failure takes 5 s to show.
+configure({ asyncUtilTimeout: 5000 });
+
+// ReanimatedSwipeable (Gesture Handler 3) runs its gesture on the UI thread
+// and keeps its actions at pointerEvents 'none' until the row is swiped, which
+// no unit test can do. Rendered here as an open row: its actions, reachable,
+// next to its children, as the old Swipeable did under test.
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const methods = { close: () => {}, openLeft: () => {}, openRight: () => {}, reset: () => {} };
+  const open = { value: 1 };
+  const closedTranslation = { value: 0 };
+  function Swipeable({ children, renderLeftActions, renderRightActions }) {
+    return React.createElement(
+      View,
+      null,
+      renderLeftActions?.(open, closedTranslation, methods),
+      children,
+      renderRightActions?.(open, closedTranslation, methods),
+    );
+  }
+  return { __esModule: true, default: Swipeable };
+});
 
 // ---------------------------------------------------------------------------
 // react-native-reanimated v4 — the package ships its own Jest mock. In v4

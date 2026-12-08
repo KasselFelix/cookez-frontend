@@ -73,6 +73,11 @@ module.exports = {
       ')',
   ],
 
+  // 5 s by default per test. A screen test chains several waits of up to
+  // 5 s each (asyncUtilTimeout, test/setup.js); under the load of the full
+  // run, CommentScreen's delete test went past 5 s (Expo SDK 58).
+  testTimeout: 20000,
+
   // Quieter, deterministic output. Clear mock state between tests so the
   // global `fetch` mock from one test never bleeds into the next.
   clearMocks: true,
