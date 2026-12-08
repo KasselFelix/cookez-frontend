@@ -3,7 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { useSelector, shallowEqual } from 'react-redux';
 import CommentCard from './CommentCard';
-import css from '../../styles/Global';
+import { useTheme } from '../../contexts/ThemeProvider';
 import useT from '../../i18n/useT';
 
 /**
@@ -14,6 +14,9 @@ import useT from '../../i18n/useT';
  * @param {() => void} onPromptCompose — opens the BottomSheet composer
  */
 export default function CommentsSection({ recipeId, onPromptCompose }) {
+  const css = useTheme();
+  const styles = makeStyles(css);
+
   const t = useT();
   const comments = useSelector((state) => {
     const recipe = state.recipe.value.find((r) => r._id === recipeId);
@@ -49,7 +52,7 @@ export default function CommentsSection({ recipeId, onPromptCompose }) {
           accessibilityLabel={t('recipe.comments.empty.title')}
           activeOpacity={0.7}
         >
-          <FontAwesome name="comment-o" size={32} color={css.palette.primary600} />
+          <FontAwesome name="comment-o" size={32} color={css.palette.neutral700} />
           <Text style={styles.emptyTitle}>{t('recipe.comments.empty.title')}</Text>
           <Text style={styles.emptyHint}>{t('recipe.comments.empty.hint')}</Text>
         </TouchableOpacity>
@@ -73,41 +76,44 @@ export default function CommentsSection({ recipeId, onPromptCompose }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    marginTop: css.spacing.md,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: css.spacing.sm,
-  },
-  title: {
-    fontFamily: css.typography.fontHeading,
-    fontSize: css.typography.h3Size,
-    color: css.palette.neutral900,
-  },
-  emptyState: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: css.spacing.xl,
-    paddingHorizontal: css.spacing.lg,
-    backgroundColor: css.palette.secondary200,
-    borderRadius: css.radius.lg,
-    minHeight: 44,
-  },
-  emptyTitle: {
-    marginTop: css.spacing.sm,
-    fontFamily: css.typography.fontHeading,
-    fontSize: css.typography.h4Size,
-    color: css.palette.primary800,
-  },
-  emptyHint: {
-    marginTop: css.spacing.xs,
-    fontFamily: css.typography.fontBody,
-    fontSize: css.typography.bodySmSize,
-    color: css.palette.neutral700,
-    textAlign: 'center',
-  },
-});
+const makeStyles = (css) =>
+  StyleSheet.create({
+    container: {
+      marginTop: css.spacing.md,
+    },
+    headerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: css.spacing.sm,
+    },
+    title: {
+      fontFamily: css.typography.fontHeading,
+      fontSize: css.typography.h3Size,
+      color: css.palette.neutral900,
+    },
+    emptyState: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: css.spacing.xl,
+      paddingHorizontal: css.spacing.lg,
+      // The card surface of each theme, like the sections above: secondary200,
+      // which no theme overrides, stayed light in the dark theme.
+      backgroundColor: css.palette.surfaceCard,
+      borderRadius: css.radius.lg,
+      minHeight: 44,
+    },
+    emptyTitle: {
+      marginTop: css.spacing.sm,
+      fontFamily: css.typography.fontHeading,
+      fontSize: css.typography.h4Size,
+      color: css.palette.neutral900,
+    },
+    emptyHint: {
+      marginTop: css.spacing.xs,
+      fontFamily: css.typography.fontBody,
+      fontSize: css.typography.bodySmSize,
+      color: css.palette.neutral700,
+      textAlign: 'center',
+    },
+  });

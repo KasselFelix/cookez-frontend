@@ -6,7 +6,7 @@ import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-na
 import RecipeImage from './RecipeImage';
 import imageRecipe from '../../modules/images';
 import { commentCounts } from '../../modules/commentVotes';
-import css from '../../styles/Global';
+import { useTheme } from '../../contexts/ThemeProvider';
 
 /**
  * UserCommentCard
@@ -37,6 +37,9 @@ function resolveSource(image) {
 // (translateX) so they feel attached to the gesture. A component of its own,
 // since it calls a hook.
 function RightActions({ progress, swipeable, onEdit, onDelete }) {
+  const css = useTheme();
+  const styles = makeStyles(css);
+
   const slideIn = useAnimatedStyle(() => ({
     transform: [{ translateX: interpolate(progress.value, [0, 1], [160, 0], Extrapolation.CLAMP) }],
   }));
@@ -73,6 +76,9 @@ function RightActions({ progress, swipeable, onEdit, onDelete }) {
 }
 
 function UserCommentCard({ comment, onPress, onEdit, onDelete }) {
+  const css = useTheme();
+  const styles = makeStyles(css);
+
   const recipe = comment?.recipe ?? {};
   const upCount = commentCounts(comment).up;
   const source = resolveSource(recipe.image);
@@ -138,91 +144,92 @@ export default React.memo(UserCommentCard, (prev, next) => {
 
 const THUMB_SIZE = 64;
 
-const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: css.palette.surfaceCard,
-    borderRadius: css.radius.lg,
-    padding: css.spacing.sm,
-    marginVertical: css.spacing.xs,
-    minHeight: 88,
-    ...css.shadow.sm,
-  },
-  thumbWrap: {
-    width: THUMB_SIZE,
-    height: THUMB_SIZE,
-    borderRadius: css.radius.md,
-    overflow: 'hidden',
-    backgroundColor: css.palette.neutral200,
-  },
-  thumb: {
-    width: '100%',
-    height: '100%',
-  },
-  body: {
-    flex: 1,
-    paddingHorizontal: css.spacing.md,
-    justifyContent: 'center',
-  },
-  recipeName: {
-    fontFamily: css.typography.fontHeading,
-    fontSize: css.typography.h4Size,
-    color: css.palette.neutral900,
-    marginBottom: css.spacing.xs,
-  },
-  message: {
-    fontFamily: css.typography.fontBody,
-    fontSize: css.typography.bodySmSize,
-    lineHeight: css.typography.bodySmLine,
-    color: css.palette.neutral700,
-  },
-  scorePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: css.spacing.xs,
-    paddingVertical: css.spacing.xs,
-    paddingHorizontal: css.spacing.sm,
-    borderRadius: css.radius.pill,
-    backgroundColor: css.palette.secondary200,
-    minHeight: 28,
-    minWidth: 48,
-    justifyContent: 'center',
-  },
-  scoreText: {
-    fontFamily: css.typography.fontHeading,
-    fontSize: css.typography.captionSize,
-    color: css.palette.primary800,
-  },
-  // Right-swipe action drawer
-  actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    marginVertical: css.spacing.xs,
-    marginLeft: css.spacing.sm,
-  },
-  actionButton: {
-    width: 80,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: css.spacing.sm,
-  },
-  editAction: {
-    backgroundColor: css.palette.primary500,
-    borderTopLeftRadius: css.radius.lg,
-    borderBottomLeftRadius: css.radius.lg,
-  },
-  deleteAction: {
-    backgroundColor: css.palette.error,
-    borderTopRightRadius: css.radius.lg,
-    borderBottomRightRadius: css.radius.lg,
-  },
-  actionText: {
-    fontFamily: css.typography.fontUI,
-    fontSize: css.typography.captionSize,
-    color: css.palette.white,
-    marginTop: css.spacing.xs,
-    fontWeight: '600',
-  },
-});
+const makeStyles = (css) =>
+  StyleSheet.create({
+    card: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: css.palette.surfaceCard,
+      borderRadius: css.radius.lg,
+      padding: css.spacing.sm,
+      marginVertical: css.spacing.xs,
+      minHeight: 88,
+      ...css.shadow.sm,
+    },
+    thumbWrap: {
+      width: THUMB_SIZE,
+      height: THUMB_SIZE,
+      borderRadius: css.radius.md,
+      overflow: 'hidden',
+      backgroundColor: css.palette.neutral200,
+    },
+    thumb: {
+      width: '100%',
+      height: '100%',
+    },
+    body: {
+      flex: 1,
+      paddingHorizontal: css.spacing.md,
+      justifyContent: 'center',
+    },
+    recipeName: {
+      fontFamily: css.typography.fontHeading,
+      fontSize: css.typography.h4Size,
+      color: css.palette.neutral900,
+      marginBottom: css.spacing.xs,
+    },
+    message: {
+      fontFamily: css.typography.fontBody,
+      fontSize: css.typography.bodySmSize,
+      lineHeight: css.typography.bodySmLine,
+      color: css.palette.neutral700,
+    },
+    scorePill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: css.spacing.xs,
+      paddingVertical: css.spacing.xs,
+      paddingHorizontal: css.spacing.sm,
+      borderRadius: css.radius.pill,
+      backgroundColor: css.palette.secondary200,
+      minHeight: 28,
+      minWidth: 48,
+      justifyContent: 'center',
+    },
+    scoreText: {
+      fontFamily: css.typography.fontHeading,
+      fontSize: css.typography.captionSize,
+      color: css.palette.primary800,
+    },
+    // Right-swipe action drawer
+    actionsRow: {
+      flexDirection: 'row',
+      alignItems: 'stretch',
+      marginVertical: css.spacing.xs,
+      marginLeft: css.spacing.sm,
+    },
+    actionButton: {
+      width: 80,
+      minHeight: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: css.spacing.sm,
+    },
+    editAction: {
+      backgroundColor: css.palette.primary500,
+      borderTopLeftRadius: css.radius.lg,
+      borderBottomLeftRadius: css.radius.lg,
+    },
+    deleteAction: {
+      backgroundColor: css.palette.error,
+      borderTopRightRadius: css.radius.lg,
+      borderBottomRightRadius: css.radius.lg,
+    },
+    actionText: {
+      fontFamily: css.typography.fontUI,
+      fontSize: css.typography.captionSize,
+      color: css.palette.white,
+      marginTop: css.spacing.xs,
+      fontWeight: '600',
+    },
+  });
