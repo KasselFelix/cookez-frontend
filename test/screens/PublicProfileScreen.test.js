@@ -31,7 +31,7 @@ describe('PublicProfileScreen, translated texts', () => {
     ['fr', 'Cuisine maison · Bretagne'],
     ['en', 'Home cook · Bretagne'],
   ])('translates the missing specialty in %s', async (lang, subtitle) => {
-    renderProfile({ username: 'alex', location: { region: 'Bretagne' } }, lang);
+    await renderProfile({ username: 'alex', location: { region: 'Bretagne' } }, lang);
     expect(await screen.findByText(subtitle)).toBeTruthy();
   });
 
@@ -39,7 +39,7 @@ describe('PublicProfileScreen, translated texts', () => {
     ['fr', 'Chef Cookez'],
     ['en', 'Cookez chef'],
   ])('translates the generic label in %s', async (lang, subtitle) => {
-    renderProfile({ username: 'alex' }, lang);
+    await renderProfile({ username: 'alex' }, lang);
     expect(await screen.findByText(subtitle)).toBeTruthy();
   });
 
@@ -47,13 +47,13 @@ describe('PublicProfileScreen, translated texts', () => {
     [404, { result: false, error: 'User not found' }, "Ce profil n'existe pas."],
     [500, { result: false, error: 'Internal server error' }, 'Une erreur est survenue'],
   ])('translates a %i instead of showing the raw error', async (status, body, message) => {
-    renderProfile({ username: 'ghost' }, 'fr', makeResponse(body, { status, ok: false }));
+    await renderProfile({ username: 'ghost' }, 'fr', makeResponse(body, { status, ok: false }));
     expect(await screen.findByText(message)).toBeTruthy();
     expect(screen.queryByText(body.error)).toBeNull();
   });
 
   it('keeps the specialty as the user wrote it', async () => {
-    renderProfile({ username: 'alex', cuisineSpecialty: 'Italienne' }, 'fr');
+    await renderProfile({ username: 'alex', cuisineSpecialty: 'Italienne' }, 'fr');
     expect(await screen.findByText('Italienne')).toBeTruthy();
   });
 });

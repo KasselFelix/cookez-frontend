@@ -49,10 +49,10 @@ const renderScreen = (shown = recipe, userOverrides = {}) =>
 describe('RecipeScreen vote', () => {
   it('sends the note, no username, with the token in the header', async () => {
     mockFetchJsonAlways({ result: true, votes: [{ user: 'user_test_id', note: 4 }] });
-    renderScreen();
+    await renderScreen();
 
-    fireEvent.press(await screen.findByLabelText(/^Rate this recipe/));
-    fireEvent.press(await screen.findByRole('button', { name: 'Rate 4 out of 5' }));
+    await fireEvent.press(await screen.findByLabelText(/^Rate this recipe/));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Rate 4 out of 5' }));
 
     await waitFor(() => expect(voteCalls()).toHaveLength(1));
     const [url, init] = voteCalls()[0];
@@ -70,19 +70,22 @@ describe('RecipeScreen vote pre-fill, both backend shapes', () => {
     screen.queryAllByRole('button', { name: /^Rate [1-5] out of 5$/, selected: true }).length;
 
   const openModal = async () => {
-    fireEvent.press(await screen.findByLabelText(/^Rate this recipe/));
+    await fireEvent.press(await screen.findByLabelText(/^Rate this recipe/));
     await screen.findByRole('button', { name: 'Rate 1 out of 5' });
   };
 
   it('new shape: public votes carry no user, the note comes from user.recipeVotes', async () => {
-    renderScreen({ ...recipe, votes: [{ note: 2 }, { note: 4 }] }, { recipeVotes: { r1: 4 } });
+    await renderScreen(
+      { ...recipe, votes: [{ note: 2 }, { note: 4 }] },
+      { recipeVotes: { r1: 4 } },
+    );
     await openModal();
     expect(filledStars()).toBe(4);
     expect(voteCalls()).toHaveLength(0);
   });
 
   it('old shape: the note comes from votes[].user', async () => {
-    renderScreen({
+    await renderScreen({
       ...recipe,
       votes: [
         { user: 'other', note: 1 },
@@ -94,7 +97,7 @@ describe('RecipeScreen vote pre-fill, both backend shapes', () => {
   });
 
   it('null in user.recipeVotes means no vote, even if votes[].user names the user', async () => {
-    renderScreen(
+    await renderScreen(
       { ...recipe, votes: [{ user: 'user_test_id', note: 3 }] },
       { recipeVotes: { r1: null } },
     );
@@ -103,7 +106,7 @@ describe('RecipeScreen vote pre-fill, both backend shapes', () => {
   });
 
   it('a key missing from user.recipeVotes falls back on votes[].user', async () => {
-    renderScreen(
+    await renderScreen(
       { ...recipe, votes: [{ user: 'user_test_id', note: 5 }] },
       { recipeVotes: { r9: 2 } },
     );
@@ -113,10 +116,10 @@ describe('RecipeScreen vote pre-fill, both backend shapes', () => {
 
   it('a vote records the note in user.recipeVotes', async () => {
     mockFetchJsonAlways({ result: true, votes: [{ note: 4 }] });
-    const { store } = renderScreen();
+    const { store } = await renderScreen();
     await openModal();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Rate 4 out of 5' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Rate 4 out of 5' }));
 
     await waitFor(() => expect(store.getState().user.value.recipeVotes).toEqual({ r1: 4 }));
   });

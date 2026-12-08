@@ -72,13 +72,14 @@ import { renderWithProviders } from '../helpers/renderWithProviders';
 import { makeUserState } from '../factories/user';
 import { screen } from '@testing-library/react-native';
 
-renderWithProviders(<Profile />, {
+await renderWithProviders(<Profile />, {
   preloadedState: { user: makeUserState({ username: 'alex' }) },
 });
 expect(screen.getByText('alex')).toBeTruthy();
 ```
 
-`renderWithProviders(ui, options)` options:
+`renderWithProviders(ui, options)` is async, like `render`, `fireEvent` and `act` since
+Testing Library 14: await each call, in an `async` test. Options:
 
 | option           | default                     | meaning                                                                       |
 | ---------------- | --------------------------- | ----------------------------------------------------------------------------- |
@@ -105,7 +106,7 @@ function Probe({ k }) {
   return <Text testID="out">{t(k)}</Text>;
 }
 
-renderWithProviders(<Probe k="common.save" />, {
+await renderWithProviders(<Probe k="common.save" />, {
   withNavigation: false,
   preloadedState: { locale: { value: { lang: 'fr' } } },
 });
@@ -144,9 +145,9 @@ animation (a tap during a fade-out), hold the end callbacks with
 import { finishAnimations, holdAnimations } from '../helpers/animations';
 
 holdAnimations(); // end callbacks wait
-fireEvent.press(closeButton); // the fade-out stays running
+await fireEvent.press(closeButton); // the fade-out stays running
 // ...act and assert while it runs...
-act(() => finishAnimations()); // the end callbacks run now
+await act(() => finishAnimations()); // the end callbacks run now
 ```
 
 The hold is cleared after each test. Example: `test/contexts/ToastProvider.test.js`.

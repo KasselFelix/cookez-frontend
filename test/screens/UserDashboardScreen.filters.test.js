@@ -69,10 +69,10 @@ const shownRecipes = () =>
 
 // Opens the panel and its Origins section, requires the origin, closes the panel.
 const filterOnOrigin = async (origin) => {
-  fireEvent.press(screen.getByTestId('dashboard-filters-button'));
-  fireEvent.press(await screen.findByTestId('filters-section-origins'));
-  fireEvent.press(await screen.findByLabelText(`Origin ${origin} neutral`));
-  fireEvent.press(screen.getAllByLabelText('Close filters')[0]);
+  await fireEvent.press(screen.getByTestId('dashboard-filters-button'));
+  await fireEvent.press(await screen.findByTestId('filters-section-origins'));
+  await fireEvent.press(await screen.findByLabelText(`Origin ${origin} neutral`));
+  await fireEvent.press(screen.getAllByLabelText('Close filters')[0]);
 };
 
 const answerFiltered = async (body) => {
@@ -83,7 +83,7 @@ const answerFiltered = async (body) => {
 
 describe('UserDashboardScreen filters', () => {
   it('asks the server once the panel is closed and lists its recipes', async () => {
-    renderScreen();
+    await renderScreen();
     await filterOnOrigin('Japan');
 
     expect(filtered).toHaveLength(1);
@@ -97,7 +97,7 @@ describe('UserDashboardScreen filters', () => {
   });
 
   it('offers an origin the loaded catalog lacks, and lists its recipes', async () => {
-    renderScreen();
+    await renderScreen();
     await filterOnOrigin('Mexico');
 
     expect(new URL(filtered[0].url).searchParams.getAll('origins')).toEqual(['Mexico']);
@@ -106,7 +106,7 @@ describe('UserDashboardScreen filters', () => {
   });
 
   it('shows the empty-filter message when no recipe matches', async () => {
-    renderScreen();
+    await renderScreen();
     await filterOnOrigin('Japan');
     await answerFiltered({ result: false, error: 'No recipe found' });
 
@@ -117,13 +117,13 @@ describe('UserDashboardScreen filters', () => {
 
   it('offers a retry when the request fails', async () => {
     const logged = jest.spyOn(console, 'error').mockImplementation(() => {});
-    renderScreen();
+    await renderScreen();
     await filterOnOrigin('Japan');
     await act(async () => {
       filtered[0].answer(null);
     });
 
-    fireEvent.press(screen.getByLabelText('Retry loading recipes'));
+    await fireEvent.press(screen.getByLabelText('Retry loading recipes'));
     expect(filtered).toHaveLength(2);
     await act(async () => {
       filtered[1].answer({ result: true, recipes: [OLD_CURRY] });
@@ -135,14 +135,14 @@ describe('UserDashboardScreen filters', () => {
 
   it('shows a vote made on a recipe of the filtered list', async () => {
     const navigate = jest.fn();
-    const { store } = renderScreen(navigate);
+    const { store } = await renderScreen(navigate);
     await filterOnOrigin('Japan');
     await answerFiltered({ result: true, recipes: [OLD_CURRY] });
 
-    act(() => {
+    await act(() => {
       store.dispatch(updateRecipeVote({ _id: 'old', votes: [{ note: 5 }] }));
     });
-    fireEvent.press(screen.getByLabelText('View recipe: Old Japanese Curry'));
+    await fireEvent.press(screen.getByLabelText('View recipe: Old Japanese Curry'));
     expect(navigate).toHaveBeenCalledWith('Recipe', {
       recipe: expect.objectContaining({ _id: 'old', votes: [{ note: 5 }] }),
     });

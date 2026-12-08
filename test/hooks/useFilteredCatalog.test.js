@@ -53,12 +53,19 @@ afterEach(() => {
   console.error.mockRestore();
 });
 
-const renderFiltered = ({ filters = NO_FILTER, paused = false, store = makeStore() } = {}) => {
+const renderFiltered = async ({
+  filters = NO_FILTER,
+  paused = false,
+  store = makeStore(),
+} = {}) => {
   const wrapper = ({ children }) => <Provider store={store}>{children}</Provider>;
-  const hook = renderHook((props) => useFilteredCatalog(props.filters, { paused: props.paused }), {
-    initialProps: { filters, paused },
-    wrapper,
-  });
+  const hook = await renderHook(
+    (props) => useFilteredCatalog(props.filters, { paused: props.paused }),
+    {
+      initialProps: { filters, paused },
+      wrapper,
+    },
+  );
   return { ...hook, store };
 };
 
@@ -69,14 +76,14 @@ const answer = async (request, body, options) => {
 };
 
 describe('useFilteredCatalog', () => {
-  it('asks nothing without a filter', () => {
-    const { result } = renderFiltered();
+  it('asks nothing without a filter', async () => {
+    const { result } = await renderFiltered();
     expect(global.fetch).not.toHaveBeenCalled();
     expect(result.current).toMatchObject({ isFiltered: false, isLoading: false, loadError: false });
   });
 
-  it('sends each filter as repeated keys, values encoded', () => {
-    renderFiltered({
+  it('sends each filter as repeated keys, values encoded', async () => {
+    await renderFiltered({
       filters: {
         requiredTags: ['vegan', 'quick'],
         excludedTags: ['dessert'],
@@ -95,26 +102,26 @@ describe('useFilteredCatalog', () => {
   });
 
   it('waits for the panel to close, then asks once', async () => {
-    const { rerender, result } = renderFiltered({ paused: true });
-    rerender({ filters: JAPAN, paused: true });
-    rerender({ filters: { ...JAPAN, requiredOrigins: ['Japan', 'France'] }, paused: true });
+    const { rerender, result } = await renderFiltered({ paused: true });
+    await rerender({ filters: JAPAN, paused: true });
+    await rerender({ filters: { ...JAPAN, requiredOrigins: ['Japan', 'France'] }, paused: true });
     expect(requests).toHaveLength(0);
     expect(result.current.isLoading).toBe(true);
 
-    rerender({ filters: { ...JAPAN, requiredOrigins: ['Japan', 'France'] }, paused: false });
+    await rerender({ filters: { ...JAPAN, requiredOrigins: ['Japan', 'France'] }, paused: false });
     expect(requests).toHaveLength(1);
     expect(new URL(requests[0].url).searchParams.getAll('origins')).toEqual(['Japan', 'France']);
 
     await answer(requests[0], { result: true, recipes: [recipe('ramen')] });
     // Reopened and closed without a change: nothing more.
-    rerender({ filters: { ...JAPAN, requiredOrigins: ['Japan', 'France'] }, paused: true });
-    rerender({ filters: { ...JAPAN, requiredOrigins: ['Japan', 'France'] }, paused: false });
+    await rerender({ filters: { ...JAPAN, requiredOrigins: ['Japan', 'France'] }, paused: true });
+    await rerender({ filters: { ...JAPAN, requiredOrigins: ['Japan', 'France'] }, paused: false });
     expect(requests).toHaveLength(1);
     expect(result.current.recipes.map((r) => r._id)).toEqual(['ramen']);
   });
 
   it('stores the recipes in the table and lists them by its own ids', async () => {
-    const { result, store } = renderFiltered({ filters: JAPAN });
+    const { result, store } = await renderFiltered({ filters: JAPAN });
     await answer(requests[0], { result: true, recipes: [recipe('ramen'), recipe('udon')] });
 
     expect(result.current).toMatchObject({ isLoading: false, loadError: false });
@@ -125,10 +132,10 @@ describe('useFilteredCatalog', () => {
   });
 
   it('shows a vote made on the table', async () => {
-    const { result, store } = renderFiltered({ filters: JAPAN });
+    const { result, store } = await renderFiltered({ filters: JAPAN });
     await answer(requests[0], { result: true, recipes: [recipe('ramen')] });
 
-    act(() => {
+    await act(() => {
       store.dispatch(updateRecipeVote({ _id: 'ramen', votes: [{ note: 5 }] }));
     });
     expect(result.current.recipes[0].votes).toEqual([{ note: 5 }]);
@@ -139,14 +146,14 @@ describe('useFilteredCatalog', () => {
     const store = makeStore({
       recipe: makeRecipeState([recipe('ramen', { comments: [comment] })]),
     });
-    const { result } = renderFiltered({ filters: JAPAN, store });
+    const { result } = await renderFiltered({ filters: JAPAN, store });
     await answer(requests[0], { result: true, recipes: [recipe('ramen', { comments: ['c1'] })] });
     expect(result.current.recipes[0].comments).toEqual([comment]);
   });
 
   it('cancels the request when the filters change, and ignores its late answer', async () => {
-    const { rerender, result } = renderFiltered({ filters: JAPAN });
-    rerender({ filters: { ...NO_FILTER, requiredOrigins: ['France'] }, paused: false });
+    const { rerender, result } = await renderFiltered({ filters: JAPAN });
+    await rerender({ filters: { ...NO_FILTER, requiredOrigins: ['France'] }, paused: false });
     expect(requests).toHaveLength(2);
     expect(requests[0].signal.aborted).toBe(true);
 
@@ -156,7 +163,7 @@ describe('useFilteredCatalog', () => {
   });
 
   it('ignores a body that arrives after the filters changed', async () => {
-    const { rerender, result } = renderFiltered({ filters: JAPAN });
+    const { rerender, result } = await renderFiltered({ filters: JAPAN });
     // The headers are in, the body is still on its way.
     let sendBody;
     await act(async () => {
@@ -169,7 +176,7 @@ describe('useFilteredCatalog', () => {
           }),
       });
     });
-    rerender({ filters: { ...NO_FILTER, requiredOrigins: ['France'] }, paused: false });
+    await rerender({ filters: { ...NO_FILTER, requiredOrigins: ['France'] }, paused: false });
     await answer(requests[1], { result: true, recipes: [recipe('crepe')] });
     await act(async () => {
       sendBody({ result: true, recipes: [recipe('ramen')] });
@@ -177,41 +184,41 @@ describe('useFilteredCatalog', () => {
     expect(result.current.recipes.map((r) => r._id)).toEqual(['crepe']);
   });
 
-  it('cancels the request on unmount', () => {
-    const { unmount } = renderFiltered({ filters: JAPAN });
-    unmount();
+  it('cancels the request on unmount', async () => {
+    const { unmount } = await renderFiltered({ filters: JAPAN });
+    await unmount();
     expect(requests[0].signal.aborted).toBe(true);
   });
 
   it('goes back to the catalog when the filters are cleared', async () => {
-    const { rerender, result } = renderFiltered({ filters: JAPAN });
+    const { rerender, result } = await renderFiltered({ filters: JAPAN });
     await answer(requests[0], { result: true, recipes: [recipe('ramen')] });
-    rerender({ filters: NO_FILTER, paused: false });
+    await rerender({ filters: NO_FILTER, paused: false });
     expect(result.current).toMatchObject({ isFiltered: false, recipes: [], isLoading: false });
     expect(requests).toHaveLength(1);
   });
 
   it('reads a 200 with result false as an empty list', async () => {
-    const { result } = renderFiltered({ filters: JAPAN });
+    const { result } = await renderFiltered({ filters: JAPAN });
     await answer(requests[0], { result: false, error: 'No recipe found' });
     expect(result.current).toMatchObject({ recipes: [], isLoading: false, loadError: false });
   });
 
   it('shows the spinner, not an old error, when coming back to filters that failed', async () => {
     const FRANCE = { ...NO_FILTER, requiredOrigins: ['France'] };
-    const { rerender, result } = renderFiltered({ filters: JAPAN });
+    const { rerender, result } = await renderFiltered({ filters: JAPAN });
     await answer(requests[0], { result: true }, { status: 500 });
     expect(result.current.loadError).toBe(true);
 
-    rerender({ filters: FRANCE, paused: false });
+    await rerender({ filters: FRANCE, paused: false });
     await answer(requests[1], { result: true, recipes: [recipe('crepe')] });
-    rerender({ filters: JAPAN, paused: false });
+    await rerender({ filters: JAPAN, paused: false });
     expect(requests).toHaveLength(3);
     expect(result.current).toMatchObject({ isLoading: true, loadError: false });
   });
 
   it('reads a plain-text 429 as a load error, then retries', async () => {
-    const { result } = renderFiltered({ filters: JAPAN });
+    const { result } = await renderFiltered({ filters: JAPAN });
     await act(async () => {
       requests[0].answer({
         ok: false,
@@ -221,7 +228,7 @@ describe('useFilteredCatalog', () => {
     });
     expect(result.current).toMatchObject({ recipes: [], isLoading: false, loadError: true });
 
-    act(() => result.current.retry());
+    await act(() => result.current.retry());
     expect(requests).toHaveLength(2);
     expect(result.current).toMatchObject({ isLoading: true, loadError: false });
     await answer(requests[1], { result: true, recipes: [recipe('ramen')] });

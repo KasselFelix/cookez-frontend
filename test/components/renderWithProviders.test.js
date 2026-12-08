@@ -33,31 +33,31 @@ function ThemedGreeting() {
 }
 
 describe('renderWithProviders harness', () => {
-  it('renders a component that consumes useTheme() and useT() (default EN)', () => {
-    renderWithProviders(<ThemedGreeting />);
+  it('renders a component that consumes useTheme() and useT() (default EN)', async () => {
+    await renderWithProviders(<ThemedGreeting />);
     // Default locale mode is 'system' → resolves to 'en' (expo-localization mock).
     expect(screen.getByText('Home')).toBeTruthy();
     expect(screen.getByTestId('save-label')).toHaveTextContent('Save');
   });
 
-  it('honors a preloaded locale slice (FR) end-to-end', () => {
-    renderWithProviders(<ThemedGreeting />, {
+  it('honors a preloaded locale slice (FR) end-to-end', async () => {
+    await renderWithProviders(<ThemedGreeting />, {
       preloadedState: { locale: { value: { lang: 'fr' } } },
     });
     expect(screen.getByText('Accueil')).toBeTruthy();
     expect(screen.getByTestId('save-label')).toHaveTextContent('Enregistrer');
   });
 
-  it('accepts preloaded slice state (e.g. a logged-in user) without throwing', () => {
-    const { store } = renderWithProviders(<ThemedGreeting />, {
+  it('accepts preloaded slice state (e.g. a logged-in user) without throwing', async () => {
+    const { store } = await renderWithProviders(<ThemedGreeting />, {
       preloadedState: { user: makeUserState({ username: 'alex' }) },
     });
     expect(store.getState().user.value.username).toBe('alex');
     expect(screen.getByText('Home')).toBeTruthy();
   });
 
-  it('renders without NavigationContainer when withNavigation=false', () => {
-    renderWithProviders(<ThemedGreeting />, { withNavigation: false });
+  it('renders without NavigationContainer when withNavigation=false', async () => {
+    await renderWithProviders(<ThemedGreeting />, { withNavigation: false });
     expect(screen.getByText('Home')).toBeTruthy();
   });
 });

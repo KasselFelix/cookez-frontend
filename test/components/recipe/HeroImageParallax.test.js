@@ -16,8 +16,8 @@ describe('HeroImageParallax status bar scrim', () => {
   it.each([
     ['a photo', { uri: 'https://example.com/tarte.jpg' }],
     ['the placeholder', undefined],
-  ])('veils the status bar area over %s', (_label, source) => {
-    render(<HeroImageParallax scrollY={scrollY} source={source} />);
+  ])('veils the status bar area over %s', async (_label, source) => {
+    await render(<HeroImageParallax scrollY={scrollY} source={source} />);
 
     const scrim = screen.getByTestId('hero-status-bar-scrim');
     const style = StyleSheet.flatten(scrim.props.style);

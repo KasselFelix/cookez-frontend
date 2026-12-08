@@ -23,15 +23,15 @@ describe('ProfileScreen, avatar', () => {
   it('saves the chosen avatar by PUT /users/profile and stores the diff', async () => {
     global.fetch.mockImplementation((url) => Promise.resolve(makeResponse(answer(url))));
     const navigation = { navigate: jest.fn(), setParams: jest.fn() };
-    const { store } = renderWithProviders(<ProfileScreen navigation={navigation} />, {
+    const { store } = await renderWithProviders(<ProfileScreen navigation={navigation} />, {
       preloadedState: {
         user: makeUserState({ username: 'chef', token: TOKEN, image: 'avatar_F2' }),
         locale: { value: { lang: 'en' } },
       },
     });
 
-    fireEvent.press(await screen.findByLabelText('Change avatar'));
-    fireEvent.press(await screen.findByLabelText('Choose avatar_M3'));
+    await fireEvent.press(await screen.findByLabelText('Change avatar'));
+    await fireEvent.press(await screen.findByLabelText('Choose avatar_M3'));
 
     await waitFor(() => expect(store.getState().user.value.image).toBe('avatar_M3'));
     const saves = global.fetch.mock.calls.filter(([url]) => url.endsWith('/users/profile'));
@@ -47,15 +47,15 @@ describe('ProfileScreen, avatar', () => {
     const refusal = { result: false, error: 'Invalid image' };
     global.fetch.mockImplementation((url) => Promise.resolve(makeResponse(answer(url, refusal))));
     const navigation = { navigate: jest.fn(), setParams: jest.fn() };
-    renderWithProviders(<ProfileScreen navigation={navigation} />, {
+    await renderWithProviders(<ProfileScreen navigation={navigation} />, {
       preloadedState: {
         user: makeUserState({ username: 'chef', token: TOKEN, image: 'avatar_F2' }),
         locale: { value: { lang: 'en' } },
       },
     });
 
-    fireEvent.press(await screen.findByLabelText('Change avatar'));
-    fireEvent.press(await screen.findByLabelText('Choose avatar_M3'));
+    await fireEvent.press(await screen.findByLabelText('Change avatar'));
+    await fireEvent.press(await screen.findByLabelText('Choose avatar_M3'));
 
     expect(
       await screen.findByText('Your changes could not be saved. Please try again.'),

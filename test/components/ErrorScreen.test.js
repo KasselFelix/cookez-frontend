@@ -4,11 +4,11 @@ import { renderWithProviders } from '../helpers/renderWithProviders';
 import ErrorScreen from '../../components/result/ErrorScreen';
 
 describe('ErrorScreen', () => {
-  it('renders and calls onRetry when the retry button is pressed', () => {
+  it('renders and calls onRetry when the retry button is pressed', async () => {
     const onRetry = jest.fn();
-    renderWithProviders(<ErrorScreen onRetry={onRetry} />, { withNavigation: false });
+    await renderWithProviders(<ErrorScreen onRetry={onRetry} />, { withNavigation: false });
     expect(screen.getByTestId('result-error-screen')).toBeTruthy();
-    fireEvent.press(screen.getByRole('button'));
+    await fireEvent.press(screen.getByRole('button'));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

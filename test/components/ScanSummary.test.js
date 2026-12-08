@@ -9,16 +9,16 @@ const scanState = (photos, unmatched = []) => ({
 });
 
 describe('ScanSummary', () => {
-  it('renders nothing when no photo is pending or failed and no name is left', () => {
-    renderWithProviders(<ScanSummary />, {
+  it('renders nothing when no photo is pending or failed and no name is left', async () => {
+    await renderWithProviders(<ScanSummary />, {
       preloadedState: scanState([{ id: '1', uri: 'u', status: 'empty' }]),
       withNavigation: false,
     });
     expect(screen.queryByTestId('scan-summary')).toBeNull();
   });
 
-  it('counts the pending and the failed photos', () => {
-    renderWithProviders(<ScanSummary />, {
+  it('counts the pending and the failed photos', async () => {
+    await renderWithProviders(<ScanSummary />, {
       preloadedState: scanState([
         { id: '1', uri: 'a', status: 'pending' },
         { id: '2', uri: 'b', status: 'pending' },
@@ -30,20 +30,20 @@ describe('ScanSummary', () => {
     expect(screen.getByText('1 photo could not be analysed')).toBeTruthy();
   });
 
-  it('asks Kickoff to search an unknown name', () => {
+  it('asks Kickoff to search an unknown name', async () => {
     const onSearch = jest.fn();
-    const { store } = renderWithProviders(<ScanSummary onSearch={onSearch} />, {
+    const { store } = await renderWithProviders(<ScanSummary onSearch={onSearch} />, {
       preloadedState: scanState([], ['yuzu kosho', 'pitaya']),
       withNavigation: false,
     });
-    fireEvent.press(screen.getByLabelText('Search for yuzu kosho'));
+    await fireEvent.press(screen.getByLabelText('Search for yuzu kosho'));
     expect(onSearch).toHaveBeenCalled();
     expect(store.getState().scan.value).toMatchObject({
       unmatched: ['pitaya'],
       pendingSearch: 'yuzu kosho',
     });
 
-    fireEvent.press(screen.getByLabelText('Dismiss pitaya'));
+    await fireEvent.press(screen.getByLabelText('Dismiss pitaya'));
     expect(store.getState().scan.value.unmatched).toEqual([]);
   });
 });

@@ -33,9 +33,9 @@ describe('CommentCard votes', () => {
         result: true,
         comment: { up: [], down: [], usersAlreadyUpVoted: [], usersAlreadyDownVoted: [] },
       });
-      renderCard();
+      await renderCard();
 
-      fireEvent.press(screen.getByRole('button', { name: label }));
+      await fireEvent.press(screen.getByRole('button', { name: label }));
 
       await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
       const [url, init] = global.fetch.mock.calls[0];
@@ -62,8 +62,8 @@ const upButton = () => screen.getByRole('button', { name: /^Upvote comment/ });
 const downButton = () => screen.getByRole('button', { name: /^Downvote comment/ });
 
 describe('CommentCard vote state, both backend shapes', () => {
-  it('new shape: counts from the comment, vote from user.commentVotes', () => {
-    renderSection({ ...base, upCount: 3, downCount: 1 }, { commentVotes: { c1: 'up' } });
+  it('new shape: counts from the comment, vote from user.commentVotes', async () => {
+    await renderSection({ ...base, upCount: 3, downCount: 1 }, { commentVotes: { c1: 'up' } });
 
     expect(screen.getByRole('button', { name: 'Upvote comment, 3 upvotes' })).toBeSelected();
     expect(
@@ -72,8 +72,8 @@ describe('CommentCard vote state, both backend shapes', () => {
     expect(screen.getByText('+2')).toBeTruthy();
   });
 
-  it('old shape: counts and vote from the voter lists', () => {
-    renderSection({
+  it('old shape: counts and vote from the voter lists', async () => {
+    await renderSection({
       ...base,
       up: ['u1'],
       down: ['u2', 'u3'],
@@ -86,16 +86,16 @@ describe('CommentCard vote state, both backend shapes', () => {
     expect(screen.getByText('-1')).toBeTruthy();
   });
 
-  it('null in user.commentVotes wins over the old lists', () => {
-    renderSection(
+  it('null in user.commentVotes wins over the old lists', async () => {
+    await renderSection(
       { ...base, up: ['u1'], down: [], usersAlreadyUpVoted: ['testuser'] },
       { commentVotes: { c1: null } },
     );
     expect(upButton()).not.toBeSelected();
   });
 
-  it('a key missing from user.commentVotes falls back on the old lists', () => {
-    renderSection(
+  it('a key missing from user.commentVotes falls back on the old lists', async () => {
+    await renderSection(
       { ...base, up: ['u1'], down: [], usersAlreadyUpVoted: ['testuser'] },
       { commentVotes: { other: 'down' } },
     );
@@ -107,10 +107,10 @@ describe('CommentCard vote state, both backend shapes', () => {
     ['old shape', { up: ['user_test_id'], down: [], usersAlreadyUpVoted: ['testuser'] }],
   ])('an upvote answered in the %s updates the count and the highlight', async (label, voted) => {
     mockFetchJsonAlways({ result: true, upVote: true, downVote: false, comment: voted });
-    const { store } = renderSection({ ...base, upCount: 0, downCount: 0 });
+    const { store } = await renderSection({ ...base, upCount: 0, downCount: 0 });
     expect(upButton()).not.toBeSelected();
 
-    fireEvent.press(upButton());
+    await fireEvent.press(upButton());
 
     await waitFor(() => expect(upButton()).toBeSelected());
     expect(screen.getByRole('button', { name: 'Upvote comment, 1 upvotes' })).toBeTruthy();
@@ -127,13 +127,13 @@ describe('CommentCard vote state, both backend shapes', () => {
       downVote: false,
       comment: { upCount: 0, downCount: 0 },
     });
-    const { store } = renderSection(
+    const { store } = await renderSection(
       { ...base, upCount: 1, downCount: 0 },
       { commentVotes: { c1: 'up' } },
     );
     expect(upButton()).toBeSelected();
 
-    fireEvent.press(upButton());
+    await fireEvent.press(upButton());
 
     await waitFor(() => expect(upButton()).not.toBeSelected());
     expect(store.getState().user.value.commentVotes).toEqual({ c1: null });

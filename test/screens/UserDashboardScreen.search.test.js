@@ -73,8 +73,8 @@ describe('UserDashboardScreen search', () => {
       recipe('s2', 'Easy Japchae', { matchRank: 2, votes: [{ username: 'a', note: 5 }] }),
       recipe('s1', 'Japchae', { matchRank: 0 }),
     ];
-    renderScreen();
-    typeSearch('japchae');
+    await renderScreen();
+    await typeSearch('japchae');
 
     expect(await screen.findByText('Search results')).toBeTruthy();
     await screen.findByLabelText('View recipe: Japchae');
@@ -86,10 +86,10 @@ describe('UserDashboardScreen search', () => {
   });
 
   it('waits for the typing to stop before asking the server', async () => {
-    renderScreen();
-    typeSearch('ja');
-    typeSearch('jap');
-    typeSearch('japc');
+    await renderScreen();
+    await typeSearch('ja');
+    await typeSearch('jap');
+    await typeSearch('japc');
     await act(async () => {
       await new Promise((r) => setTimeout(r, 400));
     });
@@ -100,13 +100,13 @@ describe('UserDashboardScreen search', () => {
     held.jap = true;
     answers.jap = [recipe('old', 'Old Jap Answer', { matchRank: 1 })];
     answers.japchae = [recipe('new', 'Japchae', { matchRank: 0 })];
-    renderScreen();
+    await renderScreen();
 
-    typeSearch('jap');
+    await typeSearch('jap');
     await act(async () => {
       await new Promise((r) => setTimeout(r, 300));
     });
-    typeSearch('japchae');
+    await typeSearch('japchae');
     await screen.findByLabelText('View recipe: Japchae');
 
     await act(async () => {
@@ -118,7 +118,7 @@ describe('UserDashboardScreen search', () => {
   });
 
   it('loads the recently viewed recipes with the token in the header, not the URL', async () => {
-    renderWithProviders(<UserDashboardScreen navigation={{ navigate: jest.fn() }} />, {
+    await renderWithProviders(<UserDashboardScreen navigation={{ navigate: jest.fn() }} />, {
       preloadedState: {
         user: { value: { token: 'session-token' } },
         recipe: makeRecipeState(LOADED),
@@ -134,8 +134,8 @@ describe('UserDashboardScreen search', () => {
   });
 
   it('does not search with one letter', async () => {
-    renderScreen();
-    typeSearch('j');
+    await renderScreen();
+    await typeSearch('j');
     await act(async () => {
       await new Promise((r) => setTimeout(r, 400));
     });

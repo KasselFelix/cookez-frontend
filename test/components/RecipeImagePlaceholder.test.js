@@ -19,7 +19,7 @@ describe('RecipeImagePlaceholder', () => {
 
   it.each(THEME_KEYS)('uses the %s theme frame, with an accessible label', async (themeKey) => {
     await AsyncStorage.setItem('userTheme', themeKey);
-    renderWithProviders(<RecipeImagePlaceholder />, { withNavigation: false });
+    await renderWithProviders(<RecipeImagePlaceholder />, { withNavigation: false });
 
     await waitFor(() => {
       // The native gradient receives its colours already processed.

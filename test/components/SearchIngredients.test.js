@@ -17,17 +17,17 @@ const renderSearch = (props) =>
   );
 
 describe('SearchIngredients', () => {
-  it('hides the clear button while the field is empty, even when focused', () => {
-    renderSearch({ searchInput: '' });
-    fireEvent(screen.getByTestId('kickoff-search-input'), 'focus');
+  it('hides the clear button while the field is empty, even when focused', async () => {
+    await renderSearch({ searchInput: '' });
+    await fireEvent(screen.getByTestId('kickoff-search-input'), 'focus');
     expect(screen.queryByLabelText('Clear search')).toBeNull();
   });
 
-  it('shows the clear button once there is text, and empties the search', () => {
+  it('shows the clear button once there is text, and empties the search', async () => {
     const setSearchInput = jest.fn();
     const setDataListIngredient = jest.fn();
-    renderSearch({ searchInput: 'kiwi', setSearchInput, setDataListIngredient });
-    fireEvent.press(screen.getByLabelText('Clear search'));
+    await renderSearch({ searchInput: 'kiwi', setSearchInput, setDataListIngredient });
+    await fireEvent.press(screen.getByLabelText('Clear search'));
     expect(setSearchInput).toHaveBeenCalledWith('');
     expect(setDataListIngredient).toHaveBeenCalledWith([]);
   });
