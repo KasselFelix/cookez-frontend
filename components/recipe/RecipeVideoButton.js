@@ -45,7 +45,9 @@ export default function RecipeVideoButton({ videoUrl }) {
       style={({ pressed }) => [
         styles.btn,
         {
-          backgroundColor: css.palette.primary600,
+          // The theme's action button (Home tab): white on primary600 read at
+          // 1.7:1 in mint and 2.1:1 in peach.
+          backgroundColor: css.flow.actionBg,
           borderRadius: css.radius.pill,
           paddingHorizontal: css.spacing.md,
           paddingVertical: css.spacing.sm,
@@ -54,13 +56,14 @@ export default function RecipeVideoButton({ videoUrl }) {
         },
       ]}
     >
-      <FontAwesome name="play-circle" size={18} color="white" />
+      <FontAwesome name="play-circle" size={18} color={css.flow.actionIcon} />
       <Text
         style={[
           styles.text,
           {
             fontFamily: css.typography.fontUI,
             fontSize: css.typography.bodySize,
+            color: css.flow.actionText,
           },
         ]}
       >
@@ -79,7 +82,6 @@ const styles = StyleSheet.create({
     minHeight: 44, // a11y touch target
   },
   text: {
-    color: 'white',
     fontWeight: '600',
   },
 });
