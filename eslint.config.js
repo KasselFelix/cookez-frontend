@@ -72,4 +72,19 @@ module.exports = defineConfig([
     languageOptions: { globals: { ...globals.node, ...globals.jest } },
   },
   cookezRules,
+  {
+    // eslint-config-expo 57 brings eslint-plugin-react-hooks 7, whose React Compiler rules are
+    // errors. These five fire on code written before them (126 reports, mostly
+    // `useRef(new Animated.Value()).current`, which goes with the move to Reanimated): warnings
+    // until that code is fixed, each fix lowering the CI --max-warnings threshold. The other
+    // compiler rules do not fire and stay errors.
+    files: ['**/*.{js,jsx}'],
+    rules: {
+      'react-hooks/refs': 'warn',
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/immutability': 'warn',
+      'react-hooks/preserve-manual-memoization': 'warn',
+      'react-hooks/purity': 'warn',
+    },
+  },
 ]);

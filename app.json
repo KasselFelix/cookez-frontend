@@ -28,11 +28,10 @@
       "package": "com.v2.cookez"
     },
     "web": {
-      "output": "static",
+      "output": "single",
       "favicon": "./assets/logo/cook-black&white.png"
     },
     "plugins": [
-      "expo-router",
       [
         "expo-splash-screen",
         {
@@ -74,14 +73,13 @@
         }
       ],
       "expo-image",
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-status-bar"
     ],
     "experiments": {
-      "typedRoutes": true,
       "reactCompiler": true
     },
     "extra": {
-      "router": {},
       "eas": {
         "projectId": "ffa99151-e290-4b35-a40f-aafbf548676b"
       }
