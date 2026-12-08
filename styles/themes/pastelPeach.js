@@ -58,7 +58,9 @@ const card = {
   bg: palette.surfaceCard,
   tagBg: '#fef0d2',
   tagText: palette.primary800,
-  placeholderGradient: ['#fef0d2', '#efe2c5'], // tagBg to a deeper sand
+  // A sand, not tagBg: tagBg is also the Dashboard's background (`surface`), where the recently
+  // viewed cards are all image. ΔE 10 to 21 from the card, `surface` and `background`.
+  placeholderGradient: ['#ebd3b3', '#dcc3a2'],
 };
 
 const input = {

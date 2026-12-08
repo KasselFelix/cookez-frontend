@@ -49,7 +49,9 @@ const card = {
   bg: palette.surfaceCard,
   tagBg: '#d9ece8',
   tagText: palette.primary800,
-  placeholderGradient: ['#d9ece8', '#c9e4de'], // tagBg to a deeper mint
+  // A greyed mint, not tagBg: tagBg is also the Dashboard's background (`surface`), where the
+  // recently viewed cards are all image. ΔE 9 to 21 from the card, `surface` and `background`.
+  placeholderGradient: ['#bfcfcb', '#adc0bb'],
 };
 
 const input = {

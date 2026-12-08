@@ -296,10 +296,11 @@ const card = {
   imageRadius: radius.lg,
   imageHeight: 200,
 
-  // Missing photo: the tag tone (`tagBg`, the original slot colour) fading to
-  // a slightly deeper tone of the same hue. Flat `tagBg` vanished into the
-  // card on iOS, where cards have no visible shadow; a saturated frame read
-  // as too strong. Each theme gives its own pair.
+  // Missing photo: a soft tone fading to a slightly deeper one, set apart from
+  // the card and from the screen behind it (the Dashboard's recently viewed
+  // cards are all image). Flat `tagBg` vanished into the card on iOS, where
+  // cards have no visible shadow; a saturated frame read as too strong. Each
+  // theme gives its own pair.
   placeholderGradient: [palette.secondary200, '#cfe5df'], // mint-white to light mint
 
   // Tag pill on card
