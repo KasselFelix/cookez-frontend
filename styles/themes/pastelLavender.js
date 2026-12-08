@@ -74,6 +74,11 @@ const tabBar = {
   activeTintColor: palette.primary800,
   inactiveTintColor: palette.neutral500,
   indicatorBg: '#dccff0',
+  glass: {
+    ...css.tabBar.glass,
+    tint: 'rgba(220,207,240,0.3)',
+    tintNoBlur: 'rgba(220,207,240,0.97)',
+  },
 };
 
 const button = {

@@ -1,8 +1,16 @@
-// FloatingTabBar — Direction A: floating glass capsule.
+// FloatingTabBar — floating liquid-glass capsule.
 // Replaces the default React Navigation tab bar via the `tabBar` prop on
-// Tab.Navigator. Renders a detached pill at the bottom of the screen,
-// blurs whatever is behind it, animates a "puck" behind the active icon,
-// fires a light haptic on press. No labels by design.
+// Tab.Navigator. Renders a detached pill at the bottom of the screen, slides
+// a glass lens ("puck") behind the active icon, and fires a light haptic on
+// press. No labels by design.
+//
+// Glass — on iOS 26 the capsule and the lens are system glass (GlassView).
+// Elsewhere the look-alike is drawn: a fill from the theme (over a real blur
+// on older iOS; Android gets a denser fill, its blur being experimental in
+// SDK 54 and drawn wrongly during react-native-screens transitions), a
+// reflection on the upper half and a bright edge. The lens is a capsule of
+// clear glass with a lit rim and an iridescent fringe along its lower edge.
+// Colours come from `css.tabBar.glass`.
 //
 // Hide behavior — if the focused route declares
 // `options.tabBarStyle = { display: 'none' }`, we return null. This preserves
@@ -11,17 +19,21 @@
 // Geometry — the wrapper paddingBottom math MUST stay in sync with
 // hooks/useTabBarHeight.js so screens can compute the correct bottom padding.
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
+import { GlassView } from 'expo-glass-effect';
+import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { ClipPath, Defs, LinearGradient as SvgGradient, Rect, Stop } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { Camera, Home, MessageCircle, Plus, User } from 'lucide-react-native';
 
 import { useTheme } from '../../contexts/ThemeProvider';
 import useT from '../../i18n/useT';
 import { BAR_HEIGHT, BAR_MARGIN_BOTTOM, BAR_PADDING_HORIZONTAL } from '../../hooks/useTabBarHeight';
+import { hasLiquidGlass } from '../../modules/liquidGlass';
 
 // Map route.name → Lucide icon component.
 // Order in App.js Tab.Screen declarations:
@@ -34,13 +46,82 @@ const ROUTE_ICONS = {
   Profile: User,
 };
 
-const PUCK_SIZE = 40;
+const LIQUID_GLASS = hasLiquidGlass();
+const REAL_BLUR = Platform.OS === 'ios';
+
+// Slightly less than a full pill radius so the capsule reads as a rounded
+// bar rather than a tablet.
+const BAR_RADIUS = 32;
+const BAR_RIM = 1.5;
+// The lens is a capsule inside the bar, wider than tall.
+const PUCK_INSET_V = 5;
+const PUCK_HEIGHT = BAR_HEIGHT - PUCK_INSET_V * 2;
+const PUCK_MAX_WIDTH = 72;
+const PUCK_SLOT_INSET = 4;
+const PUCK_RIM = 1.5;
 const ICON_SIZE = 22;
+
+function puckGeometry(rowWidth, count, index) {
+  const slot = rowWidth / count;
+  const width = Math.min(PUCK_MAX_WIDTH, slot - PUCK_SLOT_INSET * 2);
+  return { width, x: index * slot + (slot - width) / 2 };
+}
+
+// react-native-svg drops the alpha of an rgba() stop colour: it has to go in
+// stopOpacity.
+function splitAlpha(color) {
+  const match = /^rgba\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)$/.exec(color);
+  if (!match) return { rgb: color, alpha: 1 };
+  return { rgb: `rgb(${match[1]},${match[2]},${match[3]})`, alpha: Number(match[4]) };
+}
+
+// A gradient stroke along a rounded rectangle, optionally kept to its lower
+// part. react-native-svg ids are document-wide on the web only; on native
+// each <Svg> has its own, so the fixed ids below do not collide.
+function GradientEdge({ id, width, height, radius, stroke, colors, vertical, fromY }) {
+  return (
+    <Svg style={StyleSheet.absoluteFill} width={width} height={height} pointerEvents="none">
+      <Defs>
+        <SvgGradient id={id} x1="0" y1="0" x2={vertical ? '0' : '1'} y2="1">
+          {colors.map((color, i) => {
+            const { rgb, alpha } = splitAlpha(color);
+            return (
+              <Stop
+                key={`${id}-${i}`}
+                offset={i / (colors.length - 1)}
+                stopColor={rgb}
+                stopOpacity={alpha}
+              />
+            );
+          })}
+        </SvgGradient>
+        {fromY != null ? (
+          <ClipPath id={`${id}-clip`}>
+            <Rect x={0} y={fromY} width={width} height={height - fromY} />
+          </ClipPath>
+        ) : null}
+      </Defs>
+      <Rect
+        x={stroke / 2}
+        y={stroke / 2}
+        width={width - stroke}
+        height={height - stroke}
+        rx={radius - stroke / 2}
+        fill="none"
+        stroke={`url(#${id})`}
+        strokeWidth={stroke}
+        clipPath={fromY != null ? `url(#${id}-clip)` : undefined}
+      />
+    </Svg>
+  );
+}
 
 export default function FloatingTabBar({ state, descriptors, navigation }) {
   const css = useTheme();
   const t = useT();
   const insets = useSafeAreaInsets();
+  const glass = css.tabBar.glass;
+  const colorScheme = css.key === 'dark' ? 'dark' : 'light';
 
   const focusedRoute = state.routes[state.index];
   const focusedOptions = descriptors[focusedRoute.key]?.options;
@@ -52,21 +133,44 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
     : tabBarStyle && tabBarStyle.display === 'none';
 
   const [innerWidth, setInnerWidth] = useState(0);
+  const [barWidth, setBarWidth] = useState(0);
   const puckX = useSharedValue(0);
+  // Index the puck is heading to, so the move started on press is not
+  // restarted when the navigation state catches up.
+  const puckTarget = useRef(null);
 
   const puckAnimatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: puckX.value }],
   }));
 
-  // Re-target the puck whenever the active index changes OR when we first
-  // learn the row width (onLayout). Spring damping/stiffness chosen to feel
-  // snappy without overshoot at this size (~iOS standard).
+  // A critically damped, duration-based spring glides to the tab without
+  // passing it; the clamp also holds when a second tap retargets the puck
+  // mid-flight with some velocity left. `slow` (400 ms): at `normal` (250 ms)
+  // the glide read as a jump on a phone.
+  const transitionDuration = css.animation.slow;
+  const movePuck = (index) => {
+    if (innerWidth <= 0 || puckTarget.current === index) return;
+    puckTarget.current = index;
+    const { x } = puckGeometry(innerWidth, state.routes.length, index);
+    puckX.value = withSpring(x, {
+      duration: transitionDuration,
+      dampingRatio: 1,
+      overshootClamping: true,
+    });
+  };
+
+  // Follows a change of tab made elsewhere (a button that navigates, the back
+  // gesture), and the first layout. A tab press has already started the move.
+  // Only on an index or width change: run on every render, a re-render that
+  // came before a slow screen (AddRecipe) committed its index sent the puck
+  // back to the old tab, then forward again.
+  const lastSync = useRef({ index: -1, width: 0 });
   useEffect(() => {
-    if (innerWidth <= 0) return;
-    const slot = innerWidth / state.routes.length;
-    const target = state.index * slot + (slot - PUCK_SIZE) / 2;
-    puckX.value = withSpring(target, { damping: 18, stiffness: 220 });
-  }, [state.index, innerWidth, state.routes.length, puckX]);
+    const { index, width } = lastSync.current;
+    if (index === state.index && width === innerWidth) return;
+    lastSync.current = { index: state.index, width: innerWidth };
+    movePuck(state.index);
+  });
 
   const handleLayout = (event) => {
     const width = event.nativeEvent.layout.width;
@@ -74,20 +178,57 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
     setInnerWidth(width);
     // Snap immediately so the very first paint is correct (no animation
     // from x=0 to slot-0). The spring kicks in only on subsequent changes.
-    const slot = width / state.routes.length;
-    puckX.value = state.index * slot + (slot - PUCK_SIZE) / 2;
+    puckTarget.current = state.index;
+    puckX.value = puckGeometry(width, state.routes.length, state.index).x;
   };
 
   if (tabBarHidden) return null;
 
-  // Theme-aware blur tint. The dark theme exposes `css.key === 'dark'`;
-  // every other theme (light + pastels) reads as light.
-  const blurTint = css.key === 'dark' ? 'dark' : 'light';
+  const puckWidth =
+    innerWidth > 0 ? puckGeometry(innerWidth, state.routes.length, state.index).width : 0;
+  const puckRadius = PUCK_HEIGHT / 2;
 
-  // Some themes may not declare glassmorphism — fall back to a soft white
-  // border so the capsule edge still reads on every background.
-  const borderColor =
-    (css.glassmorphism && css.glassmorphism.borderColor) || 'rgba(255,255,255,0.3)';
+  const puck =
+    innerWidth > 0 ? (
+      <Animated.View
+        pointerEvents="none"
+        testID="tabbar-puck"
+        style={[styles.puck, { width: puckWidth, borderRadius: puckRadius }, puckAnimatedStyle]}
+      >
+        {LIQUID_GLASS ? (
+          <GlassView
+            style={[StyleSheet.absoluteFill, { borderRadius: puckRadius }]}
+            glassEffectStyle="clear"
+            colorScheme={colorScheme}
+          />
+        ) : (
+          <>
+            <LinearGradient
+              colors={glass.puckFill}
+              style={[StyleSheet.absoluteFill, { borderRadius: puckRadius }]}
+            />
+            <GradientEdge
+              id="puckRim"
+              width={puckWidth}
+              height={PUCK_HEIGHT}
+              radius={puckRadius}
+              stroke={PUCK_RIM}
+              colors={glass.puckRim}
+              vertical
+            />
+            <GradientEdge
+              id="puckFringe"
+              width={puckWidth}
+              height={PUCK_HEIGHT}
+              radius={puckRadius}
+              stroke={PUCK_RIM + 1}
+              colors={glass.puckFringe}
+              fromY={PUCK_HEIGHT * 0.6}
+            />
+          </>
+        )}
+      </Animated.View>
+    ) : null;
 
   return (
     <View
@@ -101,40 +242,57 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
       ]}
     >
       <View
-        style={[
-          styles.pill,
-          {
-            borderColor,
-            // Slightly less than the full pill radius (99) so the capsule
-            // reads as "rounded rectangle" instead of "tablet".
-            borderRadius: 32,
-          },
-          css.shadow.lg,
-        ]}
+        style={styles.bar}
+        testID="tabbar-glass"
+        onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
       >
-        <BlurView
-          intensity={Platform.OS === 'android' ? 60 : 40}
-          tint={blurTint}
-          style={StyleSheet.absoluteFill}
-        />
-        <View style={styles.row} onLayout={handleLayout}>
-          {innerWidth > 0 ? (
-            <Animated.View
-              pointerEvents="none"
+        {LIQUID_GLASS ? (
+          <GlassView
+            style={[StyleSheet.absoluteFill, { borderRadius: BAR_RADIUS }]}
+            glassEffectStyle="regular"
+            colorScheme={colorScheme}
+          />
+        ) : (
+          <>
+            <View
               style={[
-                styles.puck,
+                StyleSheet.absoluteFill,
+                styles.clip,
                 {
-                  backgroundColor: css.pill.bgSelected,
-                  top: (BAR_HEIGHT - PUCK_SIZE) / 2,
+                  borderRadius: BAR_RADIUS,
+                  backgroundColor: REAL_BLUR ? undefined : glass.tintNoBlur,
                 },
-                puckAnimatedStyle,
+                css.shadow.lg,
               ]}
-            />
-          ) : null}
+            >
+              {REAL_BLUR ? (
+                <>
+                  <BlurView intensity={40} tint={glass.blurTint} style={StyleSheet.absoluteFill} />
+                  <View style={[StyleSheet.absoluteFill, { backgroundColor: glass.tint }]} />
+                </>
+              ) : null}
+              <LinearGradient colors={glass.sheen} style={styles.sheen} />
+            </View>
+            {barWidth > 0 ? (
+              <GradientEdge
+                id="barRim"
+                width={barWidth}
+                height={BAR_HEIGHT}
+                radius={BAR_RADIUS}
+                stroke={BAR_RIM}
+                colors={glass.rim}
+              />
+            ) : null}
+          </>
+        )}
+        {/* The row sits outside the clipped glass: the lens keeps its own
+            shape and shadow-free edge. */}
+        <View style={styles.row} onLayout={handleLayout} testID="tabbar-row">
+          {puck}
           {state.routes.map((route, index) => {
             const isActive = index === state.index;
             const Icon = ROUTE_ICONS[route.name];
-            const color = isActive ? css.pill.textSelected : css.tabBar.inactiveTintColor;
+            const color = isActive ? glass.puckIcon : css.tabBar.inactiveTintColor;
             const a11yLabel = t(`tabBar.${routeKeyToI18n(route.name)}`);
 
             const onPress = () => {
@@ -147,6 +305,9 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
                 canPreventDefault: true,
               });
               if (!isActive && !event.defaultPrevented) {
+                // Start the slide now: the screen about to mount can hold the
+                // next render (and the index change) for several frames.
+                movePuck(index);
                 navigation.navigate(route.name);
               }
             };
@@ -187,10 +348,19 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
   },
-  pill: {
+  bar: {
     height: BAR_HEIGHT,
+  },
+  clip: {
     overflow: 'hidden',
-    borderWidth: StyleSheet.hairlineWidth,
+  },
+  // Reflection on the upper half of the capsule, fading to nothing.
+  sheen: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: BAR_HEIGHT / 2,
   },
   row: {
     flex: 1,
@@ -208,9 +378,9 @@ const styles = StyleSheet.create({
   },
   puck: {
     position: 'absolute',
-    width: PUCK_SIZE,
-    height: PUCK_SIZE,
-    borderRadius: PUCK_SIZE / 2,
+    left: 0,
+    top: PUCK_INSET_V,
+    height: PUCK_HEIGHT,
     zIndex: 0,
   },
 });
