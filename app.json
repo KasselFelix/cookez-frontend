@@ -12,7 +12,6 @@
     "icon": "./assets/logo/cook.png",
     "scheme": "cookez",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.v2.cookez",
@@ -25,7 +24,6 @@
         "backgroundColor": "#F2EDE7",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.v2.cookez"
     },
@@ -74,7 +72,9 @@
           "photosPermission": "Cookez accesses your photos to set your profile picture and pick recipe images.",
           "cameraPermission": "Cookez uses your camera to take recipe photos."
         }
-      ]
+      ],
+      "expo-image",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,
