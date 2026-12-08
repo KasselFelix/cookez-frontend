@@ -155,7 +155,10 @@ The hold is cleared after each test. Example: `test/contexts/ToastProvider.test.
 there is no fallback to the Vercel URL. `test/setupEnv.js` (Jest
 `setupFiles`, run before any module loads) sets it to `https://api.invalid`,
 a non-routable URL. **No test should ever construct a real request** — the
-fetch mock intercepts every call regardless of the base URL.
+fetch mock intercepts every call regardless of the base URL. The
+`metro:<port>` form (the backend on the development machine, at the address
+the device reaches Metro on) is resolved by `modules/apiUrl.js`, tested in
+`test/modules/apiUrl.test.js`.
 
 ## The AsyncStorage mock
 
