@@ -97,6 +97,21 @@ describe('RecipeScreen theme', () => {
     },
   );
 
+  // The comments read in primary900 in light and pastel, and in the usual
+  // off-white in dark, where primary900 is a dark teal.
+  it.each(THEME_KEYS)(
+    'writes the empty comments title in the comment ink in %s',
+    async (themeKey) => {
+      await renderInTheme(themeKey);
+      const title = screen.getByText('Be the first to comment');
+      const ink = StyleSheet.flatten(title.props.style).color;
+      expect(ink).toBe(
+        themeKey === 'dark' ? THEMES.dark.palette.neutral900 : THEMES[themeKey].palette.primary900,
+      );
+      expect(contrastOnBackground(title)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
   it.each(['pastelMint', 'pastelPeach', 'dark'])(
     'lays the recipe sheet on the %s background',
     async (themeKey) => {

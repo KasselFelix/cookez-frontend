@@ -106,7 +106,7 @@ const makeStyles = (css) =>
       marginTop: css.spacing.sm,
       fontFamily: css.typography.fontHeading,
       fontSize: css.typography.h4Size,
-      color: css.palette.neutral900,
+      color: css.surface.commentInk,
     },
     emptyHint: {
       marginTop: css.spacing.xs,

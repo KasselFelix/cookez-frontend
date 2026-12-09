@@ -213,7 +213,7 @@ const makeStyles = (css) =>
     username: {
       fontFamily: css.typography.fontHeading,
       fontSize: css.typography.h5Size,
-      color: css.palette.neutral900,
+      color: css.surface.commentInk,
     },
     date: {
       fontFamily: css.typography.fontBody,
@@ -224,7 +224,7 @@ const makeStyles = (css) =>
       fontFamily: css.typography.fontBody,
       fontSize: css.typography.bodySize,
       lineHeight: css.typography.bodyLine,
-      color: css.palette.neutral900,
+      color: css.surface.commentInk,
       marginBottom: css.spacing.sm,
     },
     voteRow: {

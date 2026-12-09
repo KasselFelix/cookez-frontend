@@ -170,4 +170,25 @@ describe('CommentCard colours', () => {
       expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(4.5);
     }
   });
+
+  it.each(THEME_KEYS)('writes the name and message in the comment ink in %s', async (themeKey) => {
+    await AsyncStorage.setItem('userTheme', themeKey);
+    await renderCard();
+    const theme = THEMES[themeKey];
+    await waitFor(() =>
+      expect(StyleSheet.flatten(screen.getByText('Tasty').props.style).color).toBe(
+        theme.surface.commentInk,
+      ),
+    );
+
+    for (const text of ['@chef', 'Tasty']) {
+      const node = screen.getByText(text);
+      let card = node.parent;
+      while (!StyleSheet.flatten(card.props.style)?.backgroundColor) card = card.parent;
+      const background = StyleSheet.flatten(card.props.style).backgroundColor;
+      expect(background).toBe(theme.surface.comment);
+      expect(StyleSheet.flatten(node.props.style).color).toBe(theme.surface.commentInk);
+      expect(contrastRatio(theme.surface.commentInk, background)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });
