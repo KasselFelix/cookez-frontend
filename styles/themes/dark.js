@@ -166,6 +166,9 @@ const surface = {
   base: palette.background,
   raised: palette.surface,
   card: palette.surfaceCard,
+  // A distinct comment card hurt the sheet's clarity in dark: same as cards.
+  comment: palette.surfaceCard,
+  commentPill: palette.surface,
   overlay: palette.overlay,
   glass: 'rgba(28,28,30,0.88)',
 };

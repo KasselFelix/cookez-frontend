@@ -97,9 +97,8 @@ const makeStyles = (css) =>
       justifyContent: 'center',
       paddingVertical: css.spacing.xl,
       paddingHorizontal: css.spacing.lg,
-      // The card surface of each theme, like the sections above: secondary200,
-      // which no theme overrides, stayed light in the dark theme.
-      backgroundColor: css.palette.surfaceCard,
+      // Comments stand apart from the step and ingredient cards above.
+      backgroundColor: css.surface.comment,
       borderRadius: css.radius.lg,
       minHeight: 44,
     },

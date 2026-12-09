@@ -158,6 +158,9 @@ const surface = {
   base: palette.background,
   raised: palette.surface,
   card: palette.surfaceCard,
+  // Recipe comments: between the cards and the screen, apart from the steps.
+  comment: palette.surface,
+  commentPill: palette.surfaceCard,
   overlay: palette.overlay,
   glass: 'rgba(254,240,210,0.88)',
 };

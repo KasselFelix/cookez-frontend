@@ -9,7 +9,7 @@ import { screen } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { renderWithProviders } from '../helpers/renderWithProviders';
-import { contrastRatio } from '../helpers/colorDistance';
+import { contrastRatio, deltaE } from '../helpers/colorDistance';
 import { makeRecipeState } from '../factories/recipe';
 import { mockFetchJsonAlways } from '../mocks/api';
 import { THEMES, THEME_KEYS } from '../../styles/themes';
@@ -80,6 +80,20 @@ describe('RecipeScreen theme', () => {
       expect(
         contrastOnBackground(screen.getByText('Be the first to comment')),
       ).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  // The comments card stands apart from the step card and from the screen,
+  // except in dark, where a distinct card hurt the sheet's clarity.
+  it.each(['light', 'pastelMint', 'pastelPeach', 'pastelLavender'])(
+    'sets the comments card apart from the steps and the screen in %s',
+    async (themeKey) => {
+      await renderInTheme(themeKey);
+      const comments = backgroundsAbove(screen.getByText('Be the first to comment'))[0];
+      const steps = backgroundsAbove(screen.getByText(/Cook the rice/))[0];
+      expect(comments).toBe(THEMES[themeKey].surface.comment);
+      expect(deltaE(comments, steps)).toBeGreaterThanOrEqual(4.5);
+      expect(deltaE(comments, THEMES[themeKey].palette.background)).toBeGreaterThanOrEqual(4.5);
     },
   );
 

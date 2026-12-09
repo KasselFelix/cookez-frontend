@@ -180,7 +180,7 @@ export default function CommentCard({
 const makeStyles = (css) =>
   StyleSheet.create({
     card: {
-      backgroundColor: css.palette.surfaceCard,
+      backgroundColor: css.surface.comment,
       borderRadius: css.radius.lg,
       padding: css.spacing.md,
       marginBottom: css.spacing.sm,
@@ -266,8 +266,7 @@ const makeStyles = (css) =>
       paddingVertical: css.spacing.xs,
       paddingHorizontal: css.spacing.sm,
       borderRadius: css.radius.pill,
-      // secondary200, which no theme overrides, stayed a light pill in dark.
-      backgroundColor: css.palette.surface,
+      backgroundColor: css.surface.commentPill,
     },
     scoreText: {
       fontFamily: css.typography.fontHeading,
