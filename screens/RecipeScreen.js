@@ -719,7 +719,8 @@ const makeStyles = (css) =>
       fontFamily: css.typography.fontUI,
       fontSize: css.typography.captionSize,
       fontStyle: 'italic',
-      color: css.palette.primary700,
+      // primary700 read at 1.6 to 2.6:1 in the pastel themes.
+      color: css.palette.neutral700,
       marginBottom: css.spacing.sm,
     },
     section: {

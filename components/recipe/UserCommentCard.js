@@ -55,8 +55,8 @@ function RightActions({ progress, swipeable, onEdit, onDelete }) {
         accessibilityLabel="Edit comment"
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       >
-        <FontAwesome name="pencil" size={20} color={css.palette.white} />
-        <Text style={styles.actionText}>Edit</Text>
+        <FontAwesome name="pencil" size={20} color={css.flow.actionIcon} />
+        <Text style={[styles.actionText, styles.editActionText]}>Edit</Text>
       </TouchableOpacity>
       <TouchableOpacity
         style={[styles.actionButton, styles.deleteAction]}
@@ -118,7 +118,7 @@ function UserCommentCard({ comment, onPress, onEdit, onDelete }) {
         </View>
 
         <View style={styles.scorePill} accessibilityLabel={`${upCount} upvotes`}>
-          <FontAwesome name="thumbs-up" size={12} color={css.palette.primary800} />
+          <FontAwesome name="thumbs-up" size={12} color={css.palette.neutral700} />
           <Text style={styles.scoreText}>{upCount}</Text>
         </View>
       </TouchableOpacity>
@@ -191,7 +191,8 @@ const makeStyles = (css) =>
       paddingVertical: css.spacing.xs,
       paddingHorizontal: css.spacing.sm,
       borderRadius: css.radius.pill,
-      backgroundColor: css.palette.secondary200,
+      // secondary200, which no theme overrides, stayed a light pill in dark.
+      backgroundColor: css.palette.surface,
       minHeight: 28,
       minWidth: 48,
       justifyContent: 'center',
@@ -199,7 +200,7 @@ const makeStyles = (css) =>
     scoreText: {
       fontFamily: css.typography.fontHeading,
       fontSize: css.typography.captionSize,
-      color: css.palette.primary800,
+      color: css.palette.neutral700,
     },
     // Right-swipe action drawer
     actionsRow: {
@@ -216,7 +217,8 @@ const makeStyles = (css) =>
       paddingHorizontal: css.spacing.sm,
     },
     editAction: {
-      backgroundColor: css.palette.primary500,
+      // The theme's action colours: white on primary500 read at 2.9:1 in mint.
+      backgroundColor: css.flow.actionBg,
       borderTopLeftRadius: css.radius.lg,
       borderBottomLeftRadius: css.radius.lg,
     },
@@ -231,5 +233,8 @@ const makeStyles = (css) =>
       color: css.palette.white,
       marginTop: css.spacing.xs,
       fontWeight: '600',
+    },
+    editActionText: {
+      color: css.flow.actionText,
     },
   });

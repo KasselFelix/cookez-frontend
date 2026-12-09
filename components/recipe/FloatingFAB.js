@@ -25,7 +25,7 @@ export default function FloatingFAB({ onPress, accessibilityLabel = 'Add a comme
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
     >
-      <FontAwesome name="plus" size={24} color={css.palette.white} />
+      <FontAwesome name="plus" size={24} color={css.flow.actionIcon} />
     </TouchableOpacity>
   );
 }
@@ -39,7 +39,8 @@ const makeStyles = (css) =>
       width: 56,
       height: 56,
       borderRadius: css.radius.pill,
-      backgroundColor: css.palette.primary800,
+      // The theme's action colours: white on primary800 fell to 2.5:1 in dark.
+      backgroundColor: css.flow.actionBg,
       alignItems: 'center',
       justifyContent: 'center',
       ...css.shadow.lg,

@@ -21,8 +21,9 @@ describe('RecipeVideoButton', () => {
     jest.spyOn(Linking, 'openURL').mockImplementation(() => Promise.resolve());
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     jest.restoreAllMocks();
+    await AsyncStorage.clear();
   });
 
   it('renders a button when a videoUrl is present', async () => {
@@ -74,6 +75,13 @@ describe('RecipeVideoButton', () => {
     const button = StyleSheet.flatten(screen.getByRole('link').props.style);
     const label = StyleSheet.flatten(screen.getByText(/Watch/).props.style);
     expect(contrastRatio(label.color, button.backgroundColor)).toBeGreaterThanOrEqual(4.5);
-    await AsyncStorage.clear();
+  });
+
+  // The action colours also draw the comment button, the composer's send
+  // button and the comment avatar: text at 4.5:1, icons at 3:1.
+  it.each(THEME_KEYS)('has action colours that read on their background in %s', (themeKey) => {
+    const { actionBg, actionText, actionIcon } = THEMES[themeKey].flow;
+    expect(contrastRatio(actionText, actionBg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(actionIcon, actionBg)).toBeGreaterThanOrEqual(3);
   });
 });

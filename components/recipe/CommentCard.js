@@ -195,13 +195,15 @@ const makeStyles = (css) =>
       width: 36,
       height: 36,
       borderRadius: css.radius.pill,
-      backgroundColor: css.palette.primary800,
+      // The theme's action colours: white on primary800 fell to 2.5:1 in dark,
+      // where primary800 is a light teal.
+      backgroundColor: css.flow.actionBg,
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: css.spacing.sm,
     },
     avatarText: {
-      color: css.palette.white,
+      color: css.flow.actionText,
       fontFamily: css.typography.fontHeading,
       fontSize: css.typography.h5Size,
     },
@@ -264,11 +266,12 @@ const makeStyles = (css) =>
       paddingVertical: css.spacing.xs,
       paddingHorizontal: css.spacing.sm,
       borderRadius: css.radius.pill,
-      backgroundColor: css.palette.secondary200,
+      // secondary200, which no theme overrides, stayed a light pill in dark.
+      backgroundColor: css.palette.surface,
     },
     scoreText: {
       fontFamily: css.typography.fontHeading,
       fontSize: css.typography.captionSize,
-      color: css.palette.primary800,
+      color: css.palette.neutral700,
     },
   });

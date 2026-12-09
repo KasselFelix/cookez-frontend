@@ -118,7 +118,7 @@ export default function CommentComposer({ recipeId, onClose }) {
           disabled={!canSubmit}
         >
           {submitting ? (
-            <ActivityIndicator color={css.palette.white} />
+            <ActivityIndicator color={css.flow.actionText} />
           ) : (
             <Text style={styles.buttonPrimaryText}>Post</Text>
           )}
@@ -187,10 +187,11 @@ const makeStyles = (css) =>
       justifyContent: 'center',
     },
     buttonPrimary: {
-      backgroundColor: css.palette.primary800,
+      // The theme's action colours: white on primary800 fell to 2.5:1 in dark.
+      backgroundColor: css.flow.actionBg,
     },
     buttonPrimaryText: {
-      color: css.palette.white,
+      color: css.flow.actionText,
       fontFamily: css.typography.fontUI,
       fontSize: css.typography.bodySize,
       fontWeight: '600',
