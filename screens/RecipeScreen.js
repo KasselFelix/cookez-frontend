@@ -26,7 +26,7 @@ import { enterApp, exitToHome } from '../modules/sessionNavigation';
 import { jsonAuthHeaders } from '../modules/authHeaders';
 import { recordRecipeView } from '../modules/session';
 import { fetchRecipeDetail, isRecipeComplete } from '../modules/recipeDetail';
-import css from '../styles/Global';
+import { useTheme } from '../contexts/ThemeProvider';
 import StaticScreenStatusBar from '../components/StaticScreenStatusBar';
 import useT from '../i18n/useT';
 import { flagForOriginName } from '../modules/countries';
@@ -73,6 +73,9 @@ const SNAP_POINTS = ['45%', '85%'];
  *   </BottomSheet>
  */
 export default function RecipeScreen({ route, navigation }) {
+  const css = useTheme();
+  const styles = makeStyles(css);
+
   const { recipe: navRecipe = {}, fromRecipeSearch = false } = route.params ?? {};
   const selectedRecipeId = navRecipe._id;
 
@@ -475,7 +478,7 @@ export default function RecipeScreen({ route, navigation }) {
             <View style={styles.metaRow}>
               {recipe.preparationTime != null && (
                 <View style={styles.metaPill}>
-                  <FontAwesome name="clock-o" size={14} color={css.palette.primary800} />
+                  <FontAwesome name="clock-o" size={14} color={css.palette.neutral700} />
                   <Text style={styles.metaPillText}>
                     {t('recipe.meta.minutes', { count: recipe.preparationTime })}
                   </Text>
@@ -483,7 +486,7 @@ export default function RecipeScreen({ route, navigation }) {
               )}
               {recipe.difficulty != null && (
                 <View style={styles.metaPill}>
-                  <FontAwesome name="signal" size={14} color={css.palette.primary800} />
+                  <FontAwesome name="signal" size={14} color={css.palette.neutral700} />
                   <Text style={styles.metaPillText}>
                     {t('recipe.meta.difficulty', { value: recipe.difficulty })}
                   </Text>
@@ -639,149 +642,154 @@ export default function RecipeScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: css.palette.background,
-  },
-  scrollContent: {
-    paddingBottom: css.spacing.xxxl + css.spacing.xxl,
-  },
-  contentCard: {
-    marginTop: -css.spacing.xl,
-    backgroundColor: css.palette.background,
-    borderTopLeftRadius: css.radius.card,
-    borderTopRightRadius: css.radius.card,
-    paddingHorizontal: css.spacing.md,
-    paddingTop: css.spacing.lg,
-  },
-  origin: {
-    fontFamily: css.typography.fontUI,
-    fontSize: css.typography.overlineSize,
-    letterSpacing: css.typography.overlineSpacing,
-    color: css.palette.primary600,
-    textTransform: 'uppercase',
-  },
-  title: {
-    fontFamily: css.typography.fontDisplay,
-    fontSize: css.typography.h1Size,
-    lineHeight: css.typography.h1Line,
-    color: css.palette.neutral900,
-    marginTop: css.spacing.xs,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: css.spacing.sm,
-    marginTop: css.spacing.md,
-  },
-  metaPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: css.spacing.xs,
-    paddingVertical: css.spacing.xs,
-    paddingHorizontal: css.spacing.sm,
-    borderRadius: css.radius.pill,
-    backgroundColor: css.palette.secondary200,
-  },
-  metaPillText: {
-    fontFamily: css.typography.fontUI,
-    fontSize: css.typography.captionSize,
-    color: css.palette.primary800,
-  },
-  videoRow: {
-    marginTop: css.spacing.md,
-  },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: css.spacing.sm,
-    gap: css.spacing.sm,
-  },
-  sectionTitleInline: {
-    fontFamily: css.typography.fontHeading,
-    fontSize: css.typography.h3Size,
-    color: css.palette.neutral900,
-  },
-  householdBadge: {
-    fontFamily: css.typography.fontUI,
-    fontSize: css.typography.captionSize,
-    fontStyle: 'italic',
-    color: css.palette.primary700,
-    marginBottom: css.spacing.sm,
-  },
-  section: {
-    marginTop: css.spacing.lg,
-    backgroundColor: css.palette.surfaceCard,
-    padding: css.spacing.md,
-    borderRadius: css.radius.lg,
-    ...css.shadow.sm,
-  },
-  sectionTitle: {
-    fontFamily: css.typography.fontHeading,
-    fontSize: css.typography.h3Size,
-    color: css.palette.neutral900,
-    marginBottom: css.spacing.sm,
-  },
-  body: {
-    fontFamily: css.typography.fontBody,
-    fontSize: css.typography.bodySize,
-    lineHeight: css.typography.bodyLine,
-    color: css.palette.neutral700,
-    marginBottom: css.spacing.xs,
-  },
-  modalCenter: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalBackdrop: {
-    backgroundColor: css.palette.overlayDark,
-  },
-  voteModalContainer: {
-    width: '85%',
-    backgroundColor: css.palette.surfaceCard,
-    borderRadius: css.radius.lg,
-    padding: css.spacing.lg,
-    alignItems: 'center',
-    ...css.shadow.lg,
-  },
-  voteModalTitle: {
-    fontFamily: css.typography.fontHeading,
-    fontSize: css.typography.h3Size,
-    color: css.palette.neutral900,
-    marginBottom: css.spacing.md,
-  },
-  starsRow: {
-    flexDirection: 'row',
-    gap: css.spacing.xs,
-  },
-  voteStar: {
-    marginHorizontal: css.spacing.xs,
-  },
-  fallback: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: css.palette.background,
-  },
-  fallbackText: {
-    fontFamily: css.typography.fontBody,
-    fontSize: css.typography.bodySize,
-    color: css.palette.neutral700,
-  },
-  sheetBg: {
-    backgroundColor: css.palette.surfaceCard,
-    borderTopLeftRadius: css.radius.card,
-    borderTopRightRadius: css.radius.card,
-  },
-  sheetHandle: {
-    backgroundColor: css.palette.neutral300,
-    width: 48,
-  },
-});
+const makeStyles = (css) =>
+  StyleSheet.create({
+    root: {
+      flex: 1,
+    },
+    container: {
+      flex: 1,
+      backgroundColor: css.palette.background,
+    },
+    scrollContent: {
+      paddingBottom: css.spacing.xxxl + css.spacing.xxl,
+    },
+    contentCard: {
+      marginTop: -css.spacing.xl,
+      backgroundColor: css.palette.background,
+      borderTopLeftRadius: css.radius.card,
+      borderTopRightRadius: css.radius.card,
+      paddingHorizontal: css.spacing.md,
+      paddingTop: css.spacing.lg,
+    },
+    origin: {
+      fontFamily: css.typography.fontUI,
+      fontSize: css.typography.overlineSize,
+      letterSpacing: css.typography.overlineSpacing,
+      // Muted ink: primary600 nearly vanished on the mint sheet (1.1:1).
+      color: css.palette.neutral700,
+      textTransform: 'uppercase',
+    },
+    title: {
+      fontFamily: css.typography.fontDisplay,
+      fontSize: css.typography.h1Size,
+      lineHeight: css.typography.h1Line,
+      color: css.palette.neutral900,
+      marginTop: css.spacing.xs,
+    },
+    metaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: css.spacing.sm,
+      marginTop: css.spacing.md,
+    },
+    metaPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: css.spacing.xs,
+      paddingVertical: css.spacing.xs,
+      paddingHorizontal: css.spacing.sm,
+      borderRadius: css.radius.pill,
+      // The card surface and ink of each theme: secondary200, which no theme
+      // overrides, made a light pill on the dark sheet (text at 2.3:1).
+      backgroundColor: css.palette.surfaceCard,
+    },
+    metaPillText: {
+      fontFamily: css.typography.fontUI,
+      fontSize: css.typography.captionSize,
+      color: css.palette.neutral700,
+    },
+    videoRow: {
+      marginTop: css.spacing.md,
+    },
+    sectionHeaderRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: css.spacing.sm,
+      gap: css.spacing.sm,
+    },
+    sectionTitleInline: {
+      fontFamily: css.typography.fontHeading,
+      fontSize: css.typography.h3Size,
+      color: css.palette.neutral900,
+    },
+    householdBadge: {
+      fontFamily: css.typography.fontUI,
+      fontSize: css.typography.captionSize,
+      fontStyle: 'italic',
+      // primary700 read at 1.6 to 2.6:1 in the pastel themes.
+      color: css.palette.neutral700,
+      marginBottom: css.spacing.sm,
+    },
+    section: {
+      marginTop: css.spacing.lg,
+      backgroundColor: css.palette.surfaceCard,
+      padding: css.spacing.md,
+      borderRadius: css.radius.lg,
+      ...css.shadow.sm,
+    },
+    sectionTitle: {
+      fontFamily: css.typography.fontHeading,
+      fontSize: css.typography.h3Size,
+      color: css.palette.neutral900,
+      marginBottom: css.spacing.sm,
+    },
+    body: {
+      fontFamily: css.typography.fontBody,
+      fontSize: css.typography.bodySize,
+      lineHeight: css.typography.bodyLine,
+      color: css.palette.neutral700,
+      marginBottom: css.spacing.xs,
+    },
+    modalCenter: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    modalBackdrop: {
+      backgroundColor: css.palette.overlayDark,
+    },
+    voteModalContainer: {
+      width: '85%',
+      backgroundColor: css.palette.surfaceCard,
+      borderRadius: css.radius.lg,
+      padding: css.spacing.lg,
+      alignItems: 'center',
+      ...css.shadow.lg,
+    },
+    voteModalTitle: {
+      fontFamily: css.typography.fontHeading,
+      fontSize: css.typography.h3Size,
+      color: css.palette.neutral900,
+      marginBottom: css.spacing.md,
+    },
+    starsRow: {
+      flexDirection: 'row',
+      gap: css.spacing.xs,
+    },
+    voteStar: {
+      marginHorizontal: css.spacing.xs,
+    },
+    fallback: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: css.palette.background,
+    },
+    fallbackText: {
+      fontFamily: css.typography.fontBody,
+      fontSize: css.typography.bodySize,
+      color: css.palette.neutral700,
+    },
+    sheetBg: {
+      backgroundColor: css.palette.surfaceCard,
+      borderTopLeftRadius: css.radius.card,
+      borderTopRightRadius: css.radius.card,
+    },
+    sheetHandle: {
+      backgroundColor: css.palette.neutral300,
+      width: 48,
+    },
+  });

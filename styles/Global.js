@@ -561,6 +561,10 @@ const surface = {
   base: palette.background, // screen background (deeper cream)
   raised: palette.surface, // section backgrounds (lighter cream)
   card: palette.surfaceCard, // cards, modals, sheets (white)
+  // Recipe comments, set apart from the white step and ingredient cards.
+  comment: palette.secondary200, // pale mint
+  commentPill: palette.surfaceCard, // score pill on a comment
+  commentInk: palette.primary900, // names, messages and title in the comments
   overlay: palette.overlay, // modal overlay (primary800 @ 55%)
   glass: rgba(palette.surface, 0.88), // glassmorphism panels
 };

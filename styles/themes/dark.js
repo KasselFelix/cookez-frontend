@@ -166,6 +166,10 @@ const surface = {
   base: palette.background,
   raised: palette.surface,
   card: palette.surfaceCard,
+  // A distinct comment card hurt the sheet's clarity in dark: same as cards.
+  comment: palette.surfaceCard,
+  commentPill: palette.surface,
+  commentInk: palette.neutral900, // primary900 is a dark teal, unreadable here
   overlay: palette.overlay,
   glass: 'rgba(28,28,30,0.88)',
 };
@@ -198,10 +202,11 @@ const flow = {
   chipBorder: palette.primary800,
   placeholder: 'rgba(255,255,255,0.3)',
   cardIcon: palette.primary900,
-  // Buttons like the Home pills: grey with blue ink (4.3:1).
+  // Buttons like the Home pills: grey with teal ink.
   actionBg: pill.bgNeutral, // #2a2a2c
-  actionIcon: pill.textNeutral, // #009e97
-  actionText: pill.textNeutral,
+  // The lighter teal: #009e97 (pill.textNeutral) read at 4.3:1 on actionBg.
+  actionIcon: palette.primary800, // #33b5af, 5.7:1
+  actionText: palette.primary800,
   clearIcon: palette.error, // 4.2:1 on actionBg
   shutterBg: pill.bgNeutral,
   shutterRing: pill.textNeutral,

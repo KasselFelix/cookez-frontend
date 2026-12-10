@@ -13,7 +13,7 @@ import * as Haptics from 'expo-haptics';
 import addressIp from '../../modules/addressIp';
 import { jsonAuthHeaders } from '../../modules/authHeaders';
 import { addCommentToRecipe } from '../../reducers/recipe';
-import css from '../../styles/Global';
+import { useTheme } from '../../contexts/ThemeProvider';
 
 const MAX_LENGTH = 250;
 
@@ -26,6 +26,9 @@ const MAX_LENGTH = 250;
  * @param {() => void} onClose
  */
 export default function CommentComposer({ recipeId, onClose }) {
+  const css = useTheme();
+  const styles = makeStyles(css);
+
   const user = useSelector((state) => state.user.value);
   const dispatch = useDispatch();
   const [message, setMessage] = useState('');
@@ -115,7 +118,7 @@ export default function CommentComposer({ recipeId, onClose }) {
           disabled={!canSubmit}
         >
           {submitting ? (
-            <ActivityIndicator color={css.palette.white} />
+            <ActivityIndicator color={css.flow.actionText} />
           ) : (
             <Text style={styles.buttonPrimaryText}>Post</Text>
           )}
@@ -125,81 +128,83 @@ export default function CommentComposer({ recipeId, onClose }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    paddingHorizontal: css.spacing.lg,
-    paddingTop: css.spacing.sm,
-    paddingBottom: css.spacing.xl,
-  },
-  title: {
-    fontFamily: css.typography.fontHeading,
-    fontSize: css.typography.h3Size,
-    color: css.palette.neutral900,
-    marginBottom: css.spacing.md,
-  },
-  input: {
-    minHeight: 120,
-    backgroundColor: css.input.bg,
-    borderColor: css.input.borderColor,
-    borderWidth: css.input.borderWidth,
-    borderRadius: css.input.borderRadius,
-    paddingVertical: css.input.paddingV,
-    paddingHorizontal: css.input.paddingH,
-    fontSize: css.input.fontSize,
-    fontFamily: css.input.fontFamily,
-    color: css.input.textColor,
-    textAlignVertical: 'top',
-  },
-  metaRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: css.spacing.xs,
-    marginBottom: css.spacing.md,
-  },
-  charCount: {
-    fontFamily: css.typography.fontBody,
-    fontSize: css.typography.captionSize,
-    color: css.palette.neutral500,
-  },
-  error: {
-    fontFamily: css.typography.fontBody,
-    fontSize: css.typography.captionSize,
-    color: css.palette.error,
-    flexShrink: 1,
-    marginLeft: css.spacing.sm,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: css.spacing.sm,
-  },
-  button: {
-    flex: 1,
-    minHeight: 44,
-    paddingVertical: css.spacing.sm,
-    paddingHorizontal: css.spacing.md,
-    borderRadius: css.radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonPrimary: {
-    backgroundColor: css.palette.primary800,
-  },
-  buttonPrimaryText: {
-    color: css.palette.white,
-    fontFamily: css.typography.fontUI,
-    fontSize: css.typography.bodySize,
-    fontWeight: '600',
-  },
-  buttonSecondary: {
-    backgroundColor: css.palette.neutral100,
-  },
-  buttonSecondaryText: {
-    color: css.palette.neutral700,
-    fontFamily: css.typography.fontUI,
-    fontSize: css.typography.bodySize,
-  },
-  buttonDisabled: {
-    backgroundColor: css.palette.neutral200,
-  },
-});
+const makeStyles = (css) =>
+  StyleSheet.create({
+    container: {
+      paddingHorizontal: css.spacing.lg,
+      paddingTop: css.spacing.sm,
+      paddingBottom: css.spacing.xl,
+    },
+    title: {
+      fontFamily: css.typography.fontHeading,
+      fontSize: css.typography.h3Size,
+      color: css.palette.neutral900,
+      marginBottom: css.spacing.md,
+    },
+    input: {
+      minHeight: 120,
+      backgroundColor: css.input.bg,
+      borderColor: css.input.borderColor,
+      borderWidth: css.input.borderWidth,
+      borderRadius: css.input.borderRadius,
+      paddingVertical: css.input.paddingV,
+      paddingHorizontal: css.input.paddingH,
+      fontSize: css.input.fontSize,
+      fontFamily: css.input.fontFamily,
+      color: css.input.textColor,
+      textAlignVertical: 'top',
+    },
+    metaRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: css.spacing.xs,
+      marginBottom: css.spacing.md,
+    },
+    charCount: {
+      fontFamily: css.typography.fontBody,
+      fontSize: css.typography.captionSize,
+      color: css.palette.neutral500,
+    },
+    error: {
+      fontFamily: css.typography.fontBody,
+      fontSize: css.typography.captionSize,
+      color: css.palette.error,
+      flexShrink: 1,
+      marginLeft: css.spacing.sm,
+    },
+    buttonRow: {
+      flexDirection: 'row',
+      gap: css.spacing.sm,
+    },
+    button: {
+      flex: 1,
+      minHeight: 44,
+      paddingVertical: css.spacing.sm,
+      paddingHorizontal: css.spacing.md,
+      borderRadius: css.radius.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    buttonPrimary: {
+      // The theme's action colours: white on primary800 fell to 2.5:1 in dark.
+      backgroundColor: css.flow.actionBg,
+    },
+    buttonPrimaryText: {
+      color: css.flow.actionText,
+      fontFamily: css.typography.fontUI,
+      fontSize: css.typography.bodySize,
+      fontWeight: '600',
+    },
+    buttonSecondary: {
+      backgroundColor: css.palette.neutral100,
+    },
+    buttonSecondaryText: {
+      color: css.palette.neutral700,
+      fontFamily: css.typography.fontUI,
+      fontSize: css.typography.bodySize,
+    },
+    buttonDisabled: {
+      backgroundColor: css.palette.neutral200,
+    },
+  });

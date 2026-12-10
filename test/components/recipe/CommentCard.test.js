@@ -5,9 +5,13 @@
 // shape (counts and user.commentVotes, or the old voter lists), and a vote
 // updates both the comment counts and user.commentVotes.
 import React from 'react';
+import { StyleSheet } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { renderWithProviders } from '../../helpers/renderWithProviders';
+import { contrastRatio } from '../../helpers/colorDistance';
+import { THEMES, THEME_KEYS } from '../../../styles/themes';
 import { makeRecipeState } from '../../factories/recipe';
 import { makeUserState } from '../../factories/user';
 import { mockFetchJsonAlways } from '../../mocks/api';
@@ -138,5 +142,53 @@ describe('CommentCard vote state, both backend shapes', () => {
     await waitFor(() => expect(upButton()).not.toBeSelected());
     expect(store.getState().user.value.commentVotes).toEqual({ c1: null });
     expect(downButton()).not.toBeSelected();
+  });
+});
+
+// Themed since the recipe screen follows the chosen theme: white on primary800
+// (a light teal in dark) and a secondary200 pill, which no theme overrides,
+// fell to 2:1 or so.
+describe('CommentCard colours', () => {
+  afterEach(async () => {
+    await AsyncStorage.clear();
+  });
+
+  it.each(THEME_KEYS)('keeps the avatar initial and the score readable in %s', async (themeKey) => {
+    await AsyncStorage.setItem('userTheme', themeKey);
+    await renderCard();
+    const theme = THEMES[themeKey];
+    await waitFor(() =>
+      expect(StyleSheet.flatten(screen.getByText('C').props.style).color).toBe(
+        theme.flow.actionText,
+      ),
+    );
+
+    for (const text of ['C', '+0']) {
+      const node = screen.getByText(text);
+      const background = StyleSheet.flatten(node.parent.props.style).backgroundColor;
+      const color = StyleSheet.flatten(node.props.style).color;
+      expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it.each(THEME_KEYS)('writes the name and message in the comment ink in %s', async (themeKey) => {
+    await AsyncStorage.setItem('userTheme', themeKey);
+    await renderCard();
+    const theme = THEMES[themeKey];
+    await waitFor(() =>
+      expect(StyleSheet.flatten(screen.getByText('Tasty').props.style).color).toBe(
+        theme.surface.commentInk,
+      ),
+    );
+
+    for (const text of ['@chef', 'Tasty']) {
+      const node = screen.getByText(text);
+      let card = node.parent;
+      while (!StyleSheet.flatten(card.props.style)?.backgroundColor) card = card.parent;
+      const background = StyleSheet.flatten(card.props.style).backgroundColor;
+      expect(background).toBe(theme.surface.comment);
+      expect(StyleSheet.flatten(node.props.style).color).toBe(theme.surface.commentInk);
+      expect(contrastRatio(theme.surface.commentInk, background)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

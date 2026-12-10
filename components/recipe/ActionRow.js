@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import css from '../../styles/Global';
+import { useTheme } from '../../contexts/ThemeProvider';
 
 /**
  * ActionRow
@@ -17,6 +17,9 @@ export default function ActionRow({
   avgNote = 0,
   nbVotes = 0,
 }) {
+  const css = useTheme();
+  const styles = makeStyles(css);
+
   const handlePress = (handler) => () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     if (handler) handler();
@@ -78,35 +81,36 @@ export default function ActionRow({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    paddingVertical: css.spacing.sm,
-    paddingHorizontal: css.spacing.md,
-    backgroundColor: css.palette.surfaceCard,
-    borderRadius: css.radius.lg,
-    marginTop: css.spacing.md,
-    marginBottom: css.spacing.md,
-    ...css.shadow.sm,
-  },
-  button: {
-    minWidth: 64,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: css.spacing.xs,
-    paddingHorizontal: css.spacing.sm,
-  },
-  label: {
-    marginTop: css.spacing.xs,
-    fontFamily: css.typography.fontUI,
-    fontSize: css.typography.captionSize,
-    color: css.palette.neutral700,
-  },
-  starsRow: {
-    flexDirection: 'row',
-    gap: 2,
-  },
-});
+const makeStyles = (css) =>
+  StyleSheet.create({
+    container: {
+      flexDirection: 'row',
+      justifyContent: 'space-around',
+      alignItems: 'center',
+      paddingVertical: css.spacing.sm,
+      paddingHorizontal: css.spacing.md,
+      backgroundColor: css.palette.surfaceCard,
+      borderRadius: css.radius.lg,
+      marginTop: css.spacing.md,
+      marginBottom: css.spacing.md,
+      ...css.shadow.sm,
+    },
+    button: {
+      minWidth: 64,
+      minHeight: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: css.spacing.xs,
+      paddingHorizontal: css.spacing.sm,
+    },
+    label: {
+      marginTop: css.spacing.xs,
+      fontFamily: css.typography.fontUI,
+      fontSize: css.typography.captionSize,
+      color: css.palette.neutral700,
+    },
+    starsRow: {
+      flexDirection: 'row',
+      gap: 2,
+    },
+  });
