@@ -1,7 +1,8 @@
-import React, { useRef, useCallback } from 'react';
-import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback } from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
-import { Swipeable } from 'react-native-gesture-handler';
+import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
+import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated';
 import RecipeImage from './RecipeImage';
 import imageRecipe from '../../modules/images';
 import { commentCounts } from '../../modules/commentVotes';
@@ -31,59 +32,60 @@ function resolveSource(image) {
   return { uri: `https://res.cloudinary.com/dnym6kt4p/image/upload/${image}.jpg` };
 }
 
+// Right-side action drawer revealed on left-swipe. `progress` (a Reanimated
+// shared value) goes 0→1 as the row slides; it springs the buttons in
+// (translateX) so they feel attached to the gesture. A component of its own,
+// since it calls a hook.
+function RightActions({ progress, swipeable, onEdit, onDelete }) {
+  const slideIn = useAnimatedStyle(() => ({
+    transform: [{ translateX: interpolate(progress.value, [0, 1], [160, 0], Extrapolation.CLAMP) }],
+  }));
+  return (
+    <Animated.View style={[styles.actionsRow, slideIn]}>
+      <TouchableOpacity
+        style={[styles.actionButton, styles.editAction]}
+        onPress={() => {
+          swipeable.close();
+          onEdit?.();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel="Edit comment"
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+      >
+        <FontAwesome name="pencil" size={20} color={css.palette.white} />
+        <Text style={styles.actionText}>Edit</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={[styles.actionButton, styles.deleteAction]}
+        onPress={() => {
+          swipeable.close();
+          onDelete?.();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel="Delete comment"
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+      >
+        <FontAwesome name="trash" size={20} color={css.palette.white} />
+        <Text style={styles.actionText}>Delete</Text>
+      </TouchableOpacity>
+    </Animated.View>
+  );
+}
+
 function UserCommentCard({ comment, onPress, onEdit, onDelete }) {
-  const swipeRef = useRef(null);
   const recipe = comment?.recipe ?? {};
   const upCount = commentCounts(comment).up;
   const source = resolveSource(recipe.image);
 
-  // Renders the right-side action drawer revealed on left-swipe.
-  // `progress` interpolates 0→1 as the row slides; we use it to spring the
-  // buttons in (translateX) so they feel attached to the gesture.
   const renderRightActions = useCallback(
-    (progress) => {
-      const translateX = progress.interpolate({
-        inputRange: [0, 1],
-        outputRange: [160, 0],
-        extrapolate: 'clamp',
-      });
-      return (
-        <Animated.View style={[styles.actionsRow, { transform: [{ translateX }] }]}>
-          <TouchableOpacity
-            style={[styles.actionButton, styles.editAction]}
-            onPress={() => {
-              swipeRef.current?.close();
-              onEdit?.();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Edit comment"
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <FontAwesome name="pencil" size={20} color={css.palette.white} />
-            <Text style={styles.actionText}>Edit</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.actionButton, styles.deleteAction]}
-            onPress={() => {
-              swipeRef.current?.close();
-              onDelete?.();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Delete comment"
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <FontAwesome name="trash" size={20} color={css.palette.white} />
-            <Text style={styles.actionText}>Delete</Text>
-          </TouchableOpacity>
-        </Animated.View>
-      );
-    },
+    (progress, _translation, swipeable) => (
+      <RightActions progress={progress} swipeable={swipeable} onEdit={onEdit} onDelete={onDelete} />
+    ),
     [onEdit, onDelete],
   );
 
   return (
     <Swipeable
-      ref={swipeRef}
       renderRightActions={renderRightActions}
       overshootRight={false}
       friction={2}

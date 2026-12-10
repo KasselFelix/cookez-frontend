@@ -29,7 +29,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Swipeable } from 'react-native-gesture-handler';
+import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { CheckCheck, ChevronLeft, ImageOff, Trash2 } from 'lucide-react-native';
 import { useDispatch, useSelector } from 'react-redux';
 

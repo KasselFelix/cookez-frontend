@@ -1,18 +1,14 @@
 import React from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../../contexts/ThemeProvider';
 
-// Shared monospace family for numeric stats / placeholder labels.
-export const MONO_FONT = Platform.select({
-  ios: 'Menlo',
-  android: 'monospace',
-  default: 'monospace',
-});
-
 /**
  * MonoStat
- * Single numeric stat cell — value on top, label below, both monospaced.
+ * Single numeric stat cell — value on top, label below. The value uses the
+ * display font with tabular figures, so numbers keep the same width (what the
+ * system monospace font gave before, without its out-of-place look); the label
+ * uses the UI font.
  *
  * Props:
  *  - value: string | number
@@ -27,16 +23,30 @@ export default function MonoStat({ value, label, valueColor, labelColor }) {
   return (
     <View style={[styles.container, { paddingHorizontal: css.spacing.xs }]}>
       <Text
-        style={[styles.value, { color: valueColor ?? css.palette.neutral900 }]}
+        style={[
+          styles.value,
+          {
+            fontFamily: css.typography.fontDisplay,
+            fontSize: css.typography.h4Size,
+            color: valueColor ?? css.palette.neutral900,
+          },
+        ]}
         numberOfLines={1}
         accessibilityRole="text"
       >
         {String(value)}
       </Text>
       {/* Four cells share a 320 dp row: a long label ("CUISINÉS") shrinks a
-          little instead of ending in an ellipsis. Short labels keep 13. */}
+          little instead of ending in an ellipsis. Short labels keep the caption size. */}
       <Text
-        style={[styles.label, { color: labelColor ?? css.palette.neutral500 }]}
+        style={[
+          styles.label,
+          {
+            fontFamily: css.typography.fontUI,
+            fontSize: css.typography.captionSize,
+            color: labelColor ?? css.palette.neutral500,
+          },
+        ]}
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.8}
@@ -54,14 +64,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   value: {
-    fontFamily: MONO_FONT,
-    fontSize: 18,
-    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
     textAlign: 'center',
   },
   label: {
-    fontFamily: MONO_FONT,
-    fontSize: 13,
     // Fixed so a shrunk label keeps the cell height: values stay aligned.
     lineHeight: 18,
     textTransform: 'uppercase',

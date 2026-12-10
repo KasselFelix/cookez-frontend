@@ -21,21 +21,45 @@
 // GestureHandlerRootView).
 // ---------------------------------------------------------------------------
 import 'react-native-gesture-handler/jestSetup';
+import { configure } from '@testing-library/react-native';
+
+// waitFor and findBy* wait 1 s by default. In the full run (one Jest worker
+// per core), a screen that renders, animates a press and awaits a fetch can
+// take longer (SignUp's success path, Expo SDK 58), and fails while it passes
+// alone. A passing test does not wait longer; only a failure takes 5 s to show.
+configure({ asyncUtilTimeout: 5000 });
+
+// ReanimatedSwipeable (Gesture Handler 3) runs its gesture on the UI thread
+// and keeps its actions at pointerEvents 'none' until the row is swiped, which
+// no unit test can do. Rendered here as an open row: its actions, reachable,
+// next to its children, as the old Swipeable did under test.
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const methods = { close: () => {}, openLeft: () => {}, openRight: () => {}, reset: () => {} };
+  const open = { value: 1 };
+  const closedTranslation = { value: 0 };
+  function Swipeable({ children, renderLeftActions, renderRightActions }) {
+    return React.createElement(
+      View,
+      null,
+      renderLeftActions?.(open, closedTranslation, methods),
+      children,
+      renderRightActions?.(open, closedTranslation, methods),
+    );
+  }
+  return { __esModule: true, default: Swipeable };
+});
 
 // ---------------------------------------------------------------------------
-// react-native-reanimated v4 — the package ships its own Jest mock. In v4
-// the worklet runtime lives in `react-native-worklets`; requiring the bundled
-// mock installs no-op animation drivers.
-//
-// NOTE (reanimated 3 → 4): the bundled mock path moved around between minor
-// versions of the v4 line. We try the canonical `react-native-reanimated/mock`
-// first and fall back to a hand-rolled inert mock if that entry isn't present,
-// so the suite never hard-fails on a path change. If you upgrade reanimated
-// and animations misbehave under test, re-check this block against the docs:
-// https://docs.swmansion.com/react-native-reanimated/docs/guides/testing
+// react-native-reanimated v4 — the library's own Jest mock: every animation
+// ends at once and runs its end callback right away. It loads only with the
+// resolver of jest.config.js (web implementation) and the Worklets mock below;
+// a hand-made fallback used to hide its failing load, and was removed so that
+// a future upgrade that breaks it fails here, loudly.
+// https://docs.swmansion.com/react-native-reanimated/docs/guides/testing-with-jest
 // ---------------------------------------------------------------------------
 jest.mock('react-native-reanimated', () => {
-  // Both mocks end an animation at once and run its end callback right away.
   // A test that races an action against a running animation holds the end
   // callbacks instead (test/helpers/animations.js): they wait in
   // global.__reanimatedHeld until finishAnimations().
@@ -46,71 +70,12 @@ jest.mock('react-native-reanimated', () => {
     }
     return animate(toValue, config, callback);
   };
-  try {
-    // Preferred: the library's own jest mock (no-op animation drivers).
-    // eslint-disable-next-line global-require
-    const Reanimated = require('react-native-reanimated/mock');
-    if (Reanimated.default) Reanimated.default.call = () => {};
-    // The bundled mock lacks the scroll handler RecipeScreen uses.
-    if (!Reanimated.useAnimatedScrollHandler) {
-      Reanimated.useAnimatedScrollHandler = () => () => {};
-    }
-    // Nor the reduced-motion hook ToastProvider reads ("ADD ME IF NEEDED").
-    if (!Reanimated.useReducedMotion) {
-      Reanimated.useReducedMotion = () => false;
-    }
-    Reanimated.withTiming = holdEnd(Reanimated.withTiming);
-    Reanimated.withSpring = holdEnd(Reanimated.withSpring);
-    return Reanimated;
-  } catch (e) {
-    // Fallback: minimal inert mock covering the APIs the app uses.
-    const React = require('react');
-    const View = require('react-native').View;
-    const passthrough = (Component) => Component;
-    return {
-      __esModule: true,
-      default: {
-        View,
-        Text: require('react-native').Text,
-        Image: require('react-native').Image,
-        ScrollView: require('react-native').ScrollView,
-        createAnimatedComponent: passthrough,
-        call: () => {},
-      },
-      useSharedValue: (v) => ({ value: v }),
-      useAnimatedStyle: (fn) => (typeof fn === 'function' ? fn() : {}),
-      useDerivedValue: (fn) => ({ value: typeof fn === 'function' ? fn() : undefined }),
-      useAnimatedRef: () => ({ current: null }),
-      useAnimatedScrollHandler: () => () => {},
-      useReducedMotion: () => false,
-      // Like the library's own mock: the animation ends at once and its end
-      // callback runs, so a sheet that unmounts after its closing animation
-      // (rule of the front for dark-backdrop modals) unmounts under test too.
-      withTiming: holdEnd((v, _config, callback) => {
-        callback?.(true);
-        return v;
-      }),
-      withSpring: holdEnd((v, _config, callback) => {
-        callback?.(true);
-        return v;
-      }),
-      withDelay: (_, v) => v,
-      withRepeat: (v) => v,
-      withSequence: (...vals) => vals[vals.length - 1],
-      cancelAnimation: () => {},
-      runOnJS: (fn) => fn,
-      runOnUI: (fn) => fn,
-      interpolate: () => 0,
-      Extrapolation: { CLAMP: 'clamp', EXTEND: 'extend', IDENTITY: 'identity' },
-      Easing: new Proxy({}, { get: () => () => 0 }),
-      FadeIn: {},
-      FadeOut: {},
-      SlideInDown: {},
-      Layout: {},
-      createAnimatedComponent: passthrough,
-      View,
-    };
-  }
+  const Reanimated = require('react-native-reanimated/mock');
+  return {
+    ...Reanimated,
+    withTiming: holdEnd(Reanimated.withTiming),
+    withSpring: holdEnd(Reanimated.withSpring),
+  };
 });
 // Silence the worklets init that reanimated 4 expects on the global.
 global.__reanimatedWorkletInit = () => {};
@@ -121,17 +86,24 @@ afterEach(() => {
 
 // ---------------------------------------------------------------------------
 // react-native-worklets — reanimated 4 split the worklet runtime out into
-// this package. Stub the runOnUI / runOnJS bridge so worklet code is just
-// called synchronously on the JS thread under test.
+// this package. Its own mock (the Worklets testing guide) covers what
+// Reanimated's mock imports. It calls back to the JS thread in a microtask;
+// the calls are made synchronous here, so that an animation's end callback
+// (`scheduleOnRN(remove, id)` in ToastProvider, OptionPicker's unmount) runs
+// at once, as test/helpers/animations.js expects.
 // ---------------------------------------------------------------------------
-jest.mock('react-native-worklets', () => ({
-  runOnUI: (fn) => fn,
-  runOnJS: (fn) => fn,
-  createWorkletRuntime: () => ({}),
-  useRunOnJS: (fn) => fn,
-  scheduleOnUI: (fn) => (typeof fn === 'function' ? fn() : undefined),
-  scheduleOnRN: (fn, ...args) => (typeof fn === 'function' ? fn(...args) : undefined),
-}));
+jest.mock('react-native-worklets', () => {
+  const Worklets = require('react-native-worklets/lib/module/mock');
+  const runOnJS =
+    (fn) =>
+    (...args) =>
+      fn(...args);
+  return {
+    ...Worklets,
+    runOnJS,
+    scheduleOnRN: (fn, ...args) => fn(...args),
+  };
+});
 
 // ---------------------------------------------------------------------------
 // @shopify/react-native-skia — Skia touches the GPU and a native canvas;

@@ -31,14 +31,18 @@ describe('RecipeImagePlaceholder', () => {
   });
 
   // A saturated frame (ΔE 14 to 46 from the card) was then judged too strong:
-  // the slot keeps the tag tone and only deepens toward one corner.
-  it.each(THEME_KEYS)('stays close to the tag tone, apart from the card, in %s', (themeKey) => {
+  // the slot only deepens a little toward one corner. It started from the tag
+  // tone, which in the pastel themes is also the screen colour (`surface`):
+  // on the Dashboard, whose recently viewed cards are all image, the slot
+  // melted into the screen in mint and peach (2026-12-08).
+  it.each(THEME_KEYS)('stands apart from the card and the screen behind it, in %s', (themeKey) => {
     const theme = THEMES[themeKey];
     const [from, to] = theme.card.placeholderGradient;
-    expect(from).toBe(theme.card.tagBg);
-    // The light corner keeps at least the tag tone's own distance (5 to 14).
-    expect(deltaE(from, theme.card.bg)).toBeGreaterThanOrEqual(5);
-    expect(deltaE(to, theme.card.bg)).toBeGreaterThanOrEqual(10);
+    const behind = [theme.card.bg, theme.palette.surface, theme.palette.background];
+    for (const color of behind) {
+      expect(deltaE(from, color)).toBeGreaterThanOrEqual(4.5);
+      expect(deltaE(to, color)).toBeGreaterThanOrEqual(10);
+    }
     expect(deltaE(to, from)).toBeLessThanOrEqual(12);
   });
 });

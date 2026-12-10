@@ -1,6 +1,6 @@
 // Jest configuration for the Cookez Expo / React Native app.
 //
-// Stack: jest-expo (SDK 54 preset) + @testing-library/react-native.
+// Stack: jest-expo (SDK 58 preset) + @testing-library/react-native.
 // This mirrors the backend test architecture (cookez-backend/test) so the
 // two projects share the same "reusable harness + reference suites" shape.
 //
@@ -19,6 +19,12 @@
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo',
+
+  // Reanimated 4 and Worklets resolve to their web implementation under Jest,
+  // as their testing guide asks: the native one (initializers.native.ts) calls
+  // the worklet runtime at import time, and the library's own mock, which
+  // test/setup.js wraps, failed to load without it.
+  resolver: 'react-native-reanimated/jest/resolver',
 
   // Runs before any module of a test file loads: the API URL that
   // modules/addressIp.js requires (see test/setupEnv.js).
@@ -72,6 +78,11 @@ module.exports = {
       ].join('|') +
       ')',
   ],
+
+  // 5 s by default per test. A screen test chains several waits of up to
+  // 5 s each (asyncUtilTimeout, test/setup.js); under the load of the full
+  // run, CommentScreen's delete test went past 5 s (Expo SDK 58).
+  testTimeout: 20000,
 
   // Quieter, deterministic output. Clear mock state between tests so the
   // global `fetch` mock from one test never bleeds into the next.
