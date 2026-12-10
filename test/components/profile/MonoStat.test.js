@@ -10,8 +10,8 @@ import { THEMES } from '../../../styles/themes';
 import MonoStat from '../../../components/profile/MonoStat';
 
 describe('MonoStat label', () => {
-  it('shrinks to fit on one line instead of ending in an ellipsis', () => {
-    renderWithProviders(<MonoStat value={0} label="Cuisinés" />, { withNavigation: false });
+  it('shrinks to fit on one line instead of ending in an ellipsis', async () => {
+    await renderWithProviders(<MonoStat value={0} label="Cuisinés" />, { withNavigation: false });
     const label = screen.getByText('Cuisinés');
     expect(label.props.numberOfLines).toBe(1);
     expect(label.props.adjustsFontSizeToFit).toBe(true);
@@ -20,8 +20,8 @@ describe('MonoStat label', () => {
 
   // The cell used the system monospace font (Menlo, Android's monospace),
   // foreign to the theme fonts on the profile and the inventory.
-  it('uses the theme fonts, with tabular figures for the value', () => {
-    renderWithProviders(<MonoStat value={12} label="Recettes" />, { withNavigation: false });
+  it('uses the theme fonts, with tabular figures for the value', async () => {
+    await renderWithProviders(<MonoStat value={12} label="Recettes" />, { withNavigation: false });
     const value = StyleSheet.flatten(screen.getByText('12').props.style);
     const label = StyleSheet.flatten(screen.getByText('Recettes').props.style);
     expect(value.fontFamily).toBe(THEMES.light.typography.fontDisplay);

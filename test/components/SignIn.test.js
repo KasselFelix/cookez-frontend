@@ -11,11 +11,11 @@ import SignIn from '../../components/SignIn';
 const pressButton = (label) => fireEvent(screen.getByRole('button', { name: label }), 'pressOut');
 
 async function openAndSubmit() {
-  renderWithProviders(<SignIn navigation={{ reset: jest.fn(), navigate: jest.fn() }} />);
-  pressButton('SIGN IN');
-  fireEvent.changeText(await screen.findByTestId('login-username'), 'chef');
-  fireEvent.changeText(screen.getByTestId('login-password'), 'wrong');
-  pressButton('Signin');
+  await renderWithProviders(<SignIn navigation={{ reset: jest.fn(), navigate: jest.fn() }} />);
+  await pressButton('SIGN IN');
+  await fireEvent.changeText(await screen.findByTestId('login-username'), 'chef');
+  await fireEvent.changeText(screen.getByTestId('login-password'), 'wrong');
+  await pressButton('Signin');
 }
 
 describe('SignIn', () => {
@@ -26,7 +26,7 @@ describe('SignIn', () => {
     expect(await screen.findByText('User not found or wrong password')).toBeTruthy();
     expect(screen.getByTestId('login-error')).toBeTruthy();
 
-    fireEvent.changeText(screen.getByTestId('login-password'), 'right');
+    await fireEvent.changeText(screen.getByTestId('login-password'), 'right');
     expect(screen.queryByTestId('login-error')).toBeNull();
   });
 

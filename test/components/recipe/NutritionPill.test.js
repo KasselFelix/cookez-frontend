@@ -31,7 +31,7 @@ describe('NutritionPill', () => {
     async (themeKey) => {
       const theme = THEMES[themeKey];
       await AsyncStorage.setItem('userTheme', themeKey);
-      renderWithProviders(<NutritionPill caloriesPerServing={561.6} onPress={() => {}} />, {
+      await renderWithProviders(<NutritionPill caloriesPerServing={561.6} onPress={() => {}} />, {
         withNavigation: false,
       });
 
@@ -45,18 +45,18 @@ describe('NutritionPill', () => {
     },
   );
 
-  it('opens the nutrition sheet on press', () => {
+  it('opens the nutrition sheet on press', async () => {
     const onPress = jest.fn();
-    renderWithProviders(<NutritionPill caloriesPerServing={300} onPress={onPress} />, {
+    await renderWithProviders(<NutritionPill caloriesPerServing={300} onPress={onPress} />, {
       withNavigation: false,
     });
 
-    fireEvent.press(screen.getByRole('button'));
+    await fireEvent.press(screen.getByRole('button'));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it('renders nothing without calories', () => {
-    renderWithProviders(<NutritionPill caloriesPerServing={null} onPress={() => {}} />, {
+  it('renders nothing without calories', async () => {
+    await renderWithProviders(<NutritionPill caloriesPerServing={null} onPress={() => {}} />, {
       withNavigation: false,
     });
 

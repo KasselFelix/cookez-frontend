@@ -44,36 +44,36 @@ const originLabels = () =>
     .map((node) => node.props.accessibilityLabel.replace(/^(Origin|Origine) /, ''));
 
 describe('FiltersModal sections', () => {
-  it('opens Tags first, with Origins folded', () => {
-    renderPanel();
+  it('opens Tags first, with Origins folded', async () => {
+    await renderPanel();
     expect(expanded('filters-section-tags')).toBe(true);
     expect(expanded('filters-section-origins')).toBe(false);
     expect(screen.getByLabelText('Tag Vegan neutral')).toBeTruthy();
     expect(originLabels()).toEqual([]);
   });
 
-  it('opening one section closes the other', () => {
-    renderPanel();
-    fireEvent.press(screen.getByTestId('filters-section-origins'));
+  it('opening one section closes the other', async () => {
+    await renderPanel();
+    await fireEvent.press(screen.getByTestId('filters-section-origins'));
     expect(expanded('filters-section-origins')).toBe(true);
     expect(expanded('filters-section-tags')).toBe(false);
     expect(screen.queryByLabelText('Tag Vegan neutral')).toBeNull();
     expect(originLabels().length).toBe(2);
 
-    fireEvent.press(screen.getByTestId('filters-section-tags'));
+    await fireEvent.press(screen.getByTestId('filters-section-tags'));
     expect(expanded('filters-section-tags')).toBe(true);
     expect(expanded('filters-section-origins')).toBe(false);
   });
 
-  it('folds the open section when its header is tapped again', () => {
-    renderPanel();
-    fireEvent.press(screen.getByTestId('filters-section-tags'));
+  it('folds the open section when its header is tapped again', async () => {
+    await renderPanel();
+    await fireEvent.press(screen.getByTestId('filters-section-tags'));
     expect(expanded('filters-section-tags')).toBe(false);
     expect(expanded('filters-section-origins')).toBe(false);
   });
 
-  it('gives each header a button role and the count of its active filters', () => {
-    renderPanel({
+  it('gives each header a button role and the count of its active filters', async () => {
+    await renderPanel({
       initial: { requiredTags: ['vegan'], excludedTags: ['dessert'], excludedOrigins: ['Japan'] },
     });
     const tags = screen.getByTestId('filters-section-tags');
@@ -84,9 +84,9 @@ describe('FiltersModal sections', () => {
     );
   });
 
-  it('keeps the counts live while chips are tapped', () => {
-    renderPanel();
-    fireEvent.press(screen.getByLabelText('Tag Vegan neutral'));
+  it('keeps the counts live while chips are tapped', async () => {
+    await renderPanel();
+    await fireEvent.press(screen.getByLabelText('Tag Vegan neutral'));
     expect(screen.getByTestId('filters-section-tags').props.accessibilityLabel).toBe(
       'Tags, 1 active filter',
     );
@@ -97,28 +97,28 @@ describe('FiltersModal sections', () => {
 });
 
 describe('FiltersModal drag handle', () => {
-  it('is a close button with a translated hint', () => {
-    renderPanel({ lang: 'fr' });
+  it('is a close button with a translated hint', async () => {
+    await renderPanel({ lang: 'fr' });
     const handle = screen.getByTestId('filters-drag-handle');
     expect(handle.props.accessibilityRole).toBe('button');
     expect(handle.props.accessibilityLabel).toBe('Fermer les filtres');
     expect(handle.props.accessibilityHint).toBe('Touchez ou glissez vers le bas pour fermer');
   });
 
-  it('closes the panel when a screen reader activates it', () => {
+  it('closes the panel when a screen reader activates it', async () => {
     const onClose = jest.fn();
-    renderPanel({ onClose });
-    fireEvent(screen.getByTestId('filters-drag-handle'), 'accessibilityAction', {
+    await renderPanel({ onClose });
+    await fireEvent(screen.getByTestId('filters-drag-handle'), 'accessibilityAction', {
       nativeEvent: { actionName: 'activate' },
     });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('closes the panel when tapped without dragging', () => {
+  it('closes the panel when tapped without dragging', async () => {
     const onClose = jest.fn();
-    renderPanel({ onClose });
+    await renderPanel({ onClose });
     // Released where it was grabbed: no movement, so a tap.
-    fireEvent(screen.getByTestId('filters-drag-handle'), 'responderRelease', {
+    await fireEvent(screen.getByTestId('filters-drag-handle'), 'responderRelease', {
       touchHistory: { touchBank: [], numberActiveTouches: 0, mostRecentTimeStamp: 0 },
     });
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -128,38 +128,38 @@ describe('FiltersModal drag handle', () => {
 describe('FiltersModal origin labels', () => {
   const openOrigins = () => fireEvent.press(screen.getByTestId('filters-section-origins'));
 
-  it('shows a flag and the English name, sorted', () => {
-    renderPanel({ origins: ['Japan', 'Germany', 'Cajun'] });
-    openOrigins();
+  it('shows a flag and the English name, sorted', async () => {
+    await renderPanel({ origins: ['Japan', 'Germany', 'Cajun'] });
+    await openOrigins();
     expect(originLabels()).toEqual(['Cajun neutral', 'Germany neutral', 'Japan neutral']);
     expect(screen.getByText('🇯🇵 Japan')).toBeTruthy();
     // An origin that is not a country keeps its name, with a globe.
     expect(screen.getByText('🌍 Cajun')).toBeTruthy();
   });
 
-  it('shows French names sorted in French', () => {
-    renderPanel({ origins: ['Japan', 'Germany', 'United States'], lang: 'fr' });
-    openOrigins();
+  it('shows French names sorted in French', async () => {
+    await renderPanel({ origins: ['Japan', 'Germany', 'United States'], lang: 'fr' });
+    await openOrigins();
     expect(originLabels()).toEqual(['Allemagne neutre', 'États-Unis neutre', 'Japon neutre']);
     expect(screen.getByText('🇩🇪 Allemagne')).toBeTruthy();
   });
 
-  it('follows the phone language in system mode', () => {
+  it('follows the phone language in system mode', async () => {
     const spy = jest
       .spyOn(Localization, 'getLocales')
       .mockReturnValue([{ languageCode: 'fr', languageTag: 'fr-FR' }]);
-    renderPanel({ origins: ['Germany'], lang: 'system' });
-    openOrigins();
+    await renderPanel({ origins: ['Germany'], lang: 'system' });
+    await openOrigins();
     expect(screen.getByText('🇩🇪 Allemagne')).toBeTruthy();
     spy.mockRestore();
   });
 
-  it('cycles an origin by its stored value', () => {
-    renderPanel({ origins: ['Germany'], lang: 'fr' });
-    openOrigins();
-    fireEvent.press(screen.getByLabelText('Origine Allemagne neutre'));
+  it('cycles an origin by its stored value', async () => {
+    await renderPanel({ origins: ['Germany'], lang: 'fr' });
+    await openOrigins();
+    await fireEvent.press(screen.getByLabelText('Origine Allemagne neutre'));
     expect(screen.getByLabelText('Origine Allemagne requis')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('Origine Allemagne requis'));
+    await fireEvent.press(screen.getByLabelText('Origine Allemagne requis'));
     expect(screen.getByLabelText('Origine Allemagne exclu')).toBeTruthy();
   });
 });

@@ -45,7 +45,7 @@ const writeCalls = () => global.fetch.mock.calls.filter(([, init]) => init?.meth
 
 const renderScreen = async () => {
   mockApi();
-  renderWithProviders(<CommentScreen navigation={nav} />, {
+  await renderWithProviders(<CommentScreen navigation={nav} />, {
     withNavigation: false,
     preloadedState: {
       user: makeUserState({ username: 'testuser' }),
@@ -61,9 +61,9 @@ describe('CommentScreen writes', () => {
   it('edit: sends the new message, no username, with the token in the header', async () => {
     await renderScreen();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Edit comment' }));
-    fireEvent.changeText(screen.getByLabelText('Text of your review'), 'Even better');
-    fireEvent.press(screen.getByRole('button', { name: 'Save the edited review' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit comment' }));
+    await fireEvent.changeText(screen.getByLabelText('Text of your review'), 'Even better');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save the edited review' }));
 
     await waitFor(() => expect(writeCalls()).toHaveLength(1));
     const [url, init] = writeCalls()[0];
@@ -80,7 +80,7 @@ describe('CommentScreen writes', () => {
     });
     await renderScreen();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Delete comment' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete comment' }));
 
     await waitFor(() => expect(writeCalls()).toHaveLength(1));
     const [url, init] = writeCalls()[0];
@@ -100,12 +100,12 @@ describe('CommentScreen writes', () => {
     );
     jest.spyOn(console, 'error').mockImplementation(() => {});
 
-    fireEvent.press(screen.getByRole('button', { name: 'Edit comment' }));
-    fireEvent.changeText(screen.getByLabelText('Text of your review'), 'Even better');
-    fireEvent.press(screen.getByRole('button', { name: 'Save the edited review' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit comment' }));
+    await fireEvent.changeText(screen.getByLabelText('Text of your review'), 'Even better');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save the edited review' }));
 
     expect(await screen.findByText('Network error: your changes were not saved.')).toBeTruthy();
-    fireEvent.changeText(screen.getByLabelText('Text of your review'), 'Even better!');
+    await fireEvent.changeText(screen.getByLabelText('Text of your review'), 'Even better!');
     expect(screen.queryByTestId('comment-edit-error')).toBeNull();
   });
 
@@ -127,7 +127,7 @@ describe('CommentScreen writes', () => {
         }),
       ),
     );
-    renderWithProviders(<CommentScreen navigation={nav} />, {
+    await renderWithProviders(<CommentScreen navigation={nav} />, {
       withNavigation: false,
       preloadedState: {
         user: makeUserState({ username: 'testuser' }),
@@ -139,7 +139,7 @@ describe('CommentScreen writes', () => {
     await screen.findByText('Older, more liked');
     expect(messages()).toEqual(['Newer, less liked', 'Older, more liked']);
 
-    fireEvent.press(screen.getByRole('button', { name: 'Sort by Most Liked' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Sort by Most Liked' }));
 
     expect(messages()).toEqual(['Older, more liked', 'Newer, less liked']);
     expect(screen.getByLabelText('5 upvotes')).toBeTruthy();
@@ -154,7 +154,7 @@ describe('CommentScreen writes', () => {
       Promise.resolve(makeResponse({ result: false, error: 'Not your comment' })),
     );
 
-    fireEvent.press(screen.getByRole('button', { name: 'Delete comment' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete comment' }));
 
     expect(alert).toHaveBeenCalledWith('Delete review?', expect.any(String), expect.any(Array));
     expect(await screen.findByTestId('toast')).toHaveTextContent('Not your comment');

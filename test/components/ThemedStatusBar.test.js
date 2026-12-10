@@ -28,7 +28,7 @@ describe('ThemedStatusBar', () => {
     'draws %s-theme status bar icons in the %s style',
     async (themeKey, style) => {
       await AsyncStorage.setItem('userTheme', themeKey);
-      renderWithProviders(<ThemedStatusBar />, { withNavigation: false });
+      await renderWithProviders(<ThemedStatusBar />, { withNavigation: false });
 
       await waitFor(() => {
         expect(mockStatusBar).toHaveBeenLastCalledWith({ style });

@@ -47,7 +47,7 @@ describe('ResultScreen error states', () => {
     useConnectivity.mockReturnValue({ isConnected: true, isInternetReachable: true });
     fetchRecipeResult.mockRejectedValue(new ApiError('boom', { status: 500 }));
     getCachedResult.mockResolvedValue(null);
-    renderScreen();
+    await renderScreen();
     expect(await screen.findByTestId('result-error-screen')).toBeTruthy();
     expect(screen.queryByTestId('result-offline-screen')).toBeNull();
   });
@@ -55,7 +55,7 @@ describe('ResultScreen error states', () => {
   it('shows OfflineScreen when genuinely offline with no cache', async () => {
     useConnectivity.mockReturnValue({ isConnected: false, isInternetReachable: false });
     getCachedResult.mockResolvedValue(null);
-    renderScreen();
+    await renderScreen();
     expect(await screen.findByTestId('result-offline-screen')).toBeTruthy();
   });
 
@@ -66,7 +66,7 @@ describe('ResultScreen error states', () => {
       data: { recipes: [{ _id: 'r1', name: 'Cached Dish' }] },
       stale: true,
     });
-    renderScreen();
+    await renderScreen();
     expect(await screen.findByText('Cached Dish')).toBeTruthy();
     expect(screen.queryByTestId('result-error-screen')).toBeNull();
   });
@@ -86,7 +86,7 @@ describe('ResultScreen error states', () => {
           });
         }),
     );
-    renderScreen();
+    await renderScreen();
     await jest.advanceTimersByTimeAsync(15000);
     expect(await screen.findByTestId('result-error-screen')).toBeTruthy();
     jest.useRealTimers(); // assert BEFORE restoring real timers (avoids flake)
@@ -99,11 +99,11 @@ describe('ResultScreen error states', () => {
     fetchRecipeResult
       .mockRejectedValueOnce(new ApiError('boom', { status: 500 }))
       .mockResolvedValueOnce({ result: true, recipes: [{ _id: 'r9', name: 'Recovered Dish' }] });
-    renderScreen();
+    await renderScreen();
     // The retry CTA of ErrorScreen (the result list also has a back button).
     const errorScreen = await screen.findByTestId('result-error-screen');
     const retry = within(errorScreen).getByRole('button');
-    fireEvent.press(retry);
+    await fireEvent.press(retry);
     expect(await screen.findByText('Recovered Dish')).toBeTruthy();
     expect(screen.queryByTestId('result-error-screen')).toBeNull();
   });

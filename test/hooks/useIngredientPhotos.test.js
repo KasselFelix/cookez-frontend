@@ -35,7 +35,7 @@ afterEach(() => {
 
 describe('useIngredientPhotos', () => {
   it('fills the catalog photo of a picked ingredient into the slice', async () => {
-    const { store } = renderWithProviders(<Probe />, {
+    const { store } = await renderWithProviders(<Probe />, {
       withNavigation: false,
       preloadedState: { ingredient: { value: [picked({ photo: 'strawberry.jpg' })] } },
     });
@@ -44,7 +44,7 @@ describe('useIngredientPhotos', () => {
   });
 
   it('keeps a photo that is already loadable, without a request', async () => {
-    const { store } = renderWithProviders(<Probe />, {
+    const { store } = await renderWithProviders(<Probe />, {
       withNavigation: false,
       preloadedState: {
         ingredient: { value: [picked({ photo: 'https://cdn.example.com/kept.jpg' })] },
@@ -57,7 +57,7 @@ describe('useIngredientPhotos', () => {
 
   it('leaves a camera shot without a catalog id alone', async () => {
     const shot = { photo: 'file:///photo.jpg', data: { display_name: 'apple' } };
-    renderWithProviders(<Probe />, {
+    await renderWithProviders(<Probe />, {
       withNavigation: false,
       preloadedState: { ingredient: { value: [shot] } },
     });
@@ -68,7 +68,7 @@ describe('useIngredientPhotos', () => {
 
 describe('Recap', () => {
   it('shows the photo of the slice, the one Kickoff shows, and never calls Pexels', async () => {
-    renderWithProviders(<Recap {...picked({ photo: PHOTO })} />, { withNavigation: false });
+    await renderWithProviders(<Recap {...picked({ photo: PHOTO })} />, { withNavigation: false });
     expect(screen.getByTestId('recap-ingredient-photo').props.source).toEqual({ uri: PHOTO });
     await new Promise((resolve) => setTimeout(resolve, 20));
     const urls = global.fetch.mock.calls.map(([url]) => String(url));

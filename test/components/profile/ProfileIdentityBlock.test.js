@@ -28,7 +28,7 @@ describe('ProfileIdentityBlock subtitle and allergy pill', () => {
     [1, ['gluten'], 'Cuisine maison · 1 personne', '1 allergie'],
     [3, ['gluten', 'milk'], 'Cuisine maison · 3 personnes', '2 allergies'],
   ])('translates %i person(s) and the allergy count in French', async (n, list, sub, pill) => {
-    renderBlock(withCounts(n, list));
+    await renderBlock(withCounts(n, list));
     expect(await screen.findByText(sub)).toBeTruthy();
     expect(screen.getByText(pill)).toBeTruthy();
   });
@@ -38,13 +38,13 @@ describe('ProfileIdentityBlock subtitle and allergy pill', () => {
     [1, ['gluten'], 'Home cook · 1 person', '1 allergy'],
     [3, ['gluten', 'milk'], 'Home cook · 3 people', '2 allergies'],
   ])('translates %i person(s) and the allergy count in English', async (n, list, sub, pill) => {
-    renderBlock(withCounts(n, list), en);
+    await renderBlock(withCounts(n, list), en);
     expect(await screen.findByText(sub)).toBeTruthy();
     expect(screen.getByText(pill)).toBeTruthy();
   });
 
   it('labels the avatar button in the app language', async () => {
-    renderWithProviders(
+    await renderWithProviders(
       <ProfileIdentityBlock user={withCounts(1, [])} editable onAvatarPress={jest.fn()} />,
       { withNavigation: false, preloadedState: fr },
     );
@@ -52,19 +52,19 @@ describe('ProfileIdentityBlock subtitle and allergy pill', () => {
   });
 
   it('keeps the cuisine specialty before the household', async () => {
-    renderBlock({ ...withCounts(2, []), cuisineSpecialty: 'Italienne' });
+    await renderBlock({ ...withCounts(2, []), cuisineSpecialty: 'Italienne' });
     expect(await screen.findByText('Italienne · 2 personnes')).toBeTruthy();
   });
 });
 
 describe('ProfileIdentityBlock diet pill', () => {
   it('shows the restriction saved by DietMultiSelect', async () => {
-    renderBlock({ username: 'chef', dietRestrictions: ['gluten_free'], settings: {} });
+    await renderBlock({ username: 'chef', dietRestrictions: ['gluten_free'], settings: {} });
     expect(await screen.findByText('Sans gluten')).toBeTruthy();
   });
 
   it('shows the first restriction and how many more', async () => {
-    renderBlock({
+    await renderBlock({
       username: 'chef',
       dietRestrictions: ['no_pork', 'no_nuts', 'dairy_free'],
       settings: { diet: '' },
@@ -73,12 +73,12 @@ describe('ProfileIdentityBlock diet pill', () => {
   });
 
   it('falls back to the legacy settings.diet string', async () => {
-    renderBlock({ username: 'chef', dietRestrictions: [], settings: { diet: 'no_meat' } });
+    await renderBlock({ username: 'chef', dietRestrictions: [], settings: { diet: 'no_meat' } });
     expect(await screen.findByText('Sans viande')).toBeTruthy();
   });
 
   it('shows a translated empty state without any restriction', async () => {
-    renderBlock({ username: 'chef', settings: {} });
+    await renderBlock({ username: 'chef', settings: {} });
     expect(await screen.findByText('Aucun régime')).toBeTruthy();
   });
 });

@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 
 import SettingsScreen from '../../screens/SettingsScreen';
 import { makeUserState } from '../factories/user';
@@ -15,16 +15,15 @@ async function savePersonal({
   edit,
 } = {}) {
   global.fetch = jest.fn(async () => ({ status, ok: status < 400, json: async () => body }));
-  renderWithProviders(<SettingsScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() }} />, {
-    preloadedState: { user: makeUserState(user) },
-  });
-  await act(async () => {
-    fireEvent.press(screen.getByText('Personal info'));
-  });
-  if (edit) edit();
-  await act(async () => {
-    fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-  });
+  await renderWithProviders(
+    <SettingsScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() }} />,
+    {
+      preloadedState: { user: makeUserState(user) },
+    },
+  );
+  await fireEvent.press(screen.getByText('Personal info'));
+  if (edit) await edit();
+  await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
 }
 
 // PUT /users/profile refuses with an English `error`: the modal shows it translated.

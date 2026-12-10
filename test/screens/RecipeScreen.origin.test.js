@@ -73,7 +73,7 @@ const detailCalls = () =>
 describe('RecipeScreen by screen of origin', () => {
   it('from the Dashboard: loads the detail and shows the kcal pill', async () => {
     mockFetchJsonAlways({ result: true, recipe: fullRecipe });
-    renderRecipe({ navRecipe: listRecipe, stored: [listRecipe] });
+    await renderRecipe({ navRecipe: listRecipe, stored: [listRecipe] });
 
     expect(await screen.findByText('130 kcal')).toBeTruthy();
     expect(detailCalls()).toHaveLength(1);
@@ -84,7 +84,7 @@ describe('RecipeScreen by screen of origin', () => {
   it('from the profile or CommentScreen: shows the comments of a recipe absent from the slice', async () => {
     mockFetchJsonAlways({ result: true, recipe: fullRecipe });
     // Profile tiles pass a partial recipe whose comments are ids.
-    renderRecipe({
+    await renderRecipe({
       navRecipe: { ...base, comments: ['c1'], ingredients: listRecipe.ingredients },
       stored: [],
     });
@@ -94,7 +94,7 @@ describe('RecipeScreen by screen of origin', () => {
   });
 
   it('from ResultScreen: the complete recipe is not loaded again', async () => {
-    renderRecipe({ navRecipe: fullRecipe, stored: [fullRecipe] });
+    await renderRecipe({ navRecipe: fullRecipe, stored: [fullRecipe] });
 
     expect(await screen.findByText('130 kcal')).toBeTruthy();
     await waitFor(() => expect(screen.getByText('Tasty bowl')).toBeTruthy());
@@ -103,7 +103,7 @@ describe('RecipeScreen by screen of origin', () => {
 
   it('when the detail fails: keeps the partial recipe without crashing', async () => {
     mockFetchJsonAlways({ result: false, error: 'Recipe not found' });
-    renderRecipe({ navRecipe: listRecipe, stored: [listRecipe] });
+    await renderRecipe({ navRecipe: listRecipe, stored: [listRecipe] });
 
     await waitFor(() => expect(detailCalls()).toHaveLength(1));
     expect((await screen.findAllByText('Rice bowl')).length).toBeGreaterThan(0);
@@ -115,7 +115,7 @@ describe('RecipeScreen by screen of origin', () => {
   // fewer than the one with the loaded recipe, and React threw.
   it('opened without its name: renders the spinner, then the loaded recipe', async () => {
     mockFetchJsonAlways({ result: true, recipe: fullRecipe });
-    renderRecipe({ navRecipe: { _id: 'r1' }, stored: [] });
+    await renderRecipe({ navRecipe: { _id: 'r1' }, stored: [] });
 
     expect(await screen.findByText('130 kcal')).toBeTruthy();
     expect((await screen.findAllByText('Rice bowl')).length).toBeGreaterThan(0);
@@ -124,7 +124,7 @@ describe('RecipeScreen by screen of origin', () => {
 
   it('when the detail fails for a recipe without a name: shows "Recipe not found."', async () => {
     mockFetchJsonAlways({ result: false, error: 'Recipe not found' });
-    renderRecipe({ navRecipe: { _id: 'gone' }, stored: [] });
+    await renderRecipe({ navRecipe: { _id: 'gone' }, stored: [] });
 
     expect(await screen.findByText('Recipe not found.')).toBeTruthy();
   });

@@ -35,22 +35,22 @@ const renderOrigins = (props) =>
 const flush = () => act(async () => {});
 
 describe('useRecipeOrigins', () => {
-  it('shows the catalog origins and asks nothing while the panel is closed', () => {
-    const { result } = renderOrigins();
+  it('shows the catalog origins and asks nothing while the panel is closed', async () => {
+    const { result } = await renderOrigins();
     expect(result.current).toEqual(['Japan']);
     expect(calls).toEqual([]);
   });
 
   it('asks GET /recipes/origins at the first opening, then never again', async () => {
-    const { result, rerender } = renderOrigins();
-    rerender({ active: true, fallback: FALLBACK, selected: NONE });
+    const { result, rerender } = await renderOrigins();
+    await rerender({ active: true, fallback: FALLBACK, selected: NONE });
     await flush();
     expect(calls).toHaveLength(1);
     expect(new URL(calls[0].url).pathname).toBe('/recipes/origins');
     expect(result.current).toEqual(['France', 'Japan', 'Mexico']);
 
-    rerender({ active: false, fallback: FALLBACK, selected: NONE });
-    rerender({ active: true, fallback: FALLBACK, selected: NONE });
+    await rerender({ active: false, fallback: FALLBACK, selected: NONE });
+    await rerender({ active: true, fallback: FALLBACK, selected: NONE });
     await flush();
     expect(calls).toHaveLength(1);
   });
@@ -62,13 +62,13 @@ describe('useRecipeOrigins', () => {
         status: 429,
         json: () => Promise.reject(new SyntaxError('Unexpected token T')),
       });
-    const { result, rerender } = renderOrigins({ active: true });
+    const { result, rerender } = await renderOrigins({ active: true });
     await flush();
     expect(result.current).toEqual(['Japan']);
 
     reply = () => Promise.resolve(response({ result: true, origins: ['Peru'] }));
-    rerender({ active: false, fallback: FALLBACK, selected: NONE });
-    rerender({ active: true, fallback: FALLBACK, selected: NONE });
+    await rerender({ active: false, fallback: FALLBACK, selected: NONE });
+    await rerender({ active: true, fallback: FALLBACK, selected: NONE });
     await flush();
     expect(calls).toHaveLength(2);
     expect(result.current).toEqual(['Peru']);
@@ -76,7 +76,7 @@ describe('useRecipeOrigins', () => {
 
   it('keeps an origin already chosen in the list', async () => {
     reply = () => Promise.resolve(response({ result: true, origins: ['France'] }));
-    const { result } = renderOrigins({ active: true, selected: ['Atlantis', 'France'] });
+    const { result } = await renderOrigins({ active: true, selected: ['Atlantis', 'France'] });
     await flush();
     expect(result.current).toEqual(['France', 'Atlantis']);
   });
@@ -84,15 +84,15 @@ describe('useRecipeOrigins', () => {
   it('drops blank and non-text origins', async () => {
     reply = () =>
       Promise.resolve(response({ result: true, origins: ['France', '', ' ', null, 3] }));
-    const { result } = renderOrigins({ active: true });
+    const { result } = await renderOrigins({ active: true });
     await flush();
     expect(result.current).toEqual(['France']);
   });
 
-  it('cancels the request when the panel closes first', () => {
+  it('cancels the request when the panel closes first', async () => {
     reply = () => new Promise(() => {});
-    const { rerender } = renderOrigins({ active: true });
-    rerender({ active: false, fallback: FALLBACK, selected: NONE });
+    const { rerender } = await renderOrigins({ active: true });
+    await rerender({ active: false, fallback: FALLBACK, selected: NONE });
     expect(calls[0].signal.aborted).toBe(true);
   });
 });

@@ -21,7 +21,7 @@ describe('SettingsScreen, logout', () => {
       buttons?.find((b) => b.style === 'destructive')?.onPress?.();
     });
     const navigation = { navigate: jest.fn(), goBack: jest.fn(), reset: jest.fn() };
-    const { store } = renderWithProviders(<SettingsScreen navigation={navigation} />, {
+    const { store } = await renderWithProviders(<SettingsScreen navigation={navigation} />, {
       preloadedState: {
         user: makeUserState(),
         locale: { value: { lang: 'en' } },
@@ -32,7 +32,7 @@ describe('SettingsScreen, logout', () => {
     });
 
     await act(async () => {
-      fireEvent.press(screen.getByText('Log out'));
+      await fireEvent.press(screen.getByText('Log out'));
     });
 
     await waitFor(() =>

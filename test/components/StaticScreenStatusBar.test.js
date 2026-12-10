@@ -38,14 +38,14 @@ describe('StaticScreenStatusBar', () => {
     mockStatusBar.mockClear();
   });
 
-  it('draws dark icons while its light screen is focused', () => {
-    renderInScreen(makeNavigation(true));
+  it('draws dark icons while its light screen is focused', async () => {
+    await renderInScreen(makeNavigation(true));
 
     expect(mockStatusBar).toHaveBeenLastCalledWith({ style: 'dark' });
   });
 
-  it('draws light icons for a screen with a dark header', () => {
-    render(
+  it('draws light icons for a screen with a dark header', async () => {
+    await render(
       <NavigationContext.Provider value={makeNavigation(true)}>
         <StaticScreenStatusBar style="light" />
       </NavigationContext.Provider>,
@@ -54,26 +54,26 @@ describe('StaticScreenStatusBar', () => {
     expect(mockStatusBar).toHaveBeenLastCalledWith({ style: 'light' });
   });
 
-  it('leaves the status bar to the theme while its screen is blurred, and takes it back on focus', () => {
+  it('leaves the status bar to the theme while its screen is blurred, and takes it back on focus', async () => {
     const navigation = makeNavigation(true);
-    renderInScreen(navigation);
+    await renderInScreen(navigation);
     mockStatusBar.mockClear();
 
-    act(() => navigation.emit('blur'));
+    await act(() => navigation.emit('blur'));
     expect(mockStatusBar).not.toHaveBeenCalled();
 
-    act(() => navigation.emit('focus'));
+    await act(() => navigation.emit('focus'));
     expect(mockStatusBar).toHaveBeenLastCalledWith({ style: 'dark' });
   });
 
-  it('renders nothing for a screen opened under another one', () => {
-    renderInScreen(makeNavigation(false));
+  it('renders nothing for a screen opened under another one', async () => {
+    await renderInScreen(makeNavigation(false));
 
     expect(mockStatusBar).not.toHaveBeenCalled();
   });
 
-  it('keeps the dark icons outside a navigator', () => {
-    render(<StaticScreenStatusBar />);
+  it('keeps the dark icons outside a navigator', async () => {
+    await render(<StaticScreenStatusBar />);
 
     expect(mockStatusBar).toHaveBeenLastCalledWith({ style: 'dark' });
   });

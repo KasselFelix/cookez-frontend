@@ -15,13 +15,13 @@ describe('CommentComposer session token', () => {
       json: async () => ({ result: true, comment: { _id: 'c1', message: 'Great dish' } }),
     });
     const onClose = jest.fn();
-    const screen = renderWithProviders(<CommentComposer recipeId="r1" onClose={onClose} />, {
+    const screen = await renderWithProviders(<CommentComposer recipeId="r1" onClose={onClose} />, {
       preloadedState: { user },
       withNavigation: false,
     });
 
-    fireEvent.changeText(screen.getByLabelText('Comment text input'), 'Great dish');
-    fireEvent.press(screen.getByLabelText('Post comment'));
+    await fireEvent.changeText(screen.getByLabelText('Comment text input'), 'Great dish');
+    await fireEvent.press(screen.getByLabelText('Post comment'));
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     const [url, init] = global.fetch.mock.calls[0];

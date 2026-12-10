@@ -45,14 +45,14 @@ describe('AddRecipeScreen publish', () => {
       { result: true, url: 'https://res.cloudinary.com/x.jpg', id: STORED_ID, picture: STORED_ID },
       { result: true },
     ]);
-    renderWithProviders(<AddRecipeScreen navigation={nav} />, {
+    await renderWithProviders(<AddRecipeScreen navigation={nav} />, {
       withNavigation: false,
       preloadedState: { user: makeUserState(), picture: { value: 'file:///photo.jpg' } },
     });
 
-    fireEvent.changeText(screen.getByPlaceholderText('name*'), ' Tarte?#/Tatin ');
+    await fireEvent.changeText(screen.getByPlaceholderText('name*'), ' Tarte?#/Tatin ');
     // MyButton runs its action when the release animation ends.
-    fireEvent(screen.getByRole('button', { name: 'Add Recipe' }), 'pressOut');
+    await fireEvent(screen.getByRole('button', { name: 'Add Recipe' }), 'pressOut');
 
     await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(2));
     const [[uploadUrl, uploadInit], [addUrl, addInit]] = global.fetch.mock.calls;
@@ -87,9 +87,9 @@ describe('AddRecipeScreen pickers', () => {
     global.alert = originalAlert;
   });
 
-  const pick = (field, option) => {
-    fireEvent.press(screen.getByRole('button', { name: field }));
-    fireEvent.press(screen.getByRole('button', { name: option }));
+  const pick = async (field, option) => {
+    await fireEvent.press(screen.getByRole('button', { name: field }));
+    await fireEvent.press(screen.getByRole('button', { name: option }));
   };
 
   it('fills servings, difficulty and unit, then adds an ingredient and publishes them', async () => {
@@ -97,18 +97,18 @@ describe('AddRecipeScreen pickers', () => {
       { result: true, url: 'https://res.cloudinary.com/x.jpg', id: STORED_ID, picture: STORED_ID },
       { result: true },
     ]);
-    renderWithProviders(<AddRecipeScreen navigation={nav} />, {
+    await renderWithProviders(<AddRecipeScreen navigation={nav} />, {
       withNavigation: false,
       preloadedState: { user: makeUserState(), picture: { value: 'file:///photo.jpg' } },
     });
 
-    fireEvent.changeText(screen.getByPlaceholderText('name*'), 'Tarte Tatin');
+    await fireEvent.changeText(screen.getByPlaceholderText('name*'), 'Tarte Tatin');
     // Nothing chosen yet: the "0" placeholder is not announced as a value.
     expect(
       screen.getByRole('button', { name: 'Servings' }).props.accessibilityValue?.text,
     ).toBeUndefined();
-    pick('Servings', '4');
-    pick('Difficulty', '2');
+    await pick('Servings', '4');
+    await pick('Difficulty', '2');
     expect(screen.getByRole('button', { name: 'Servings' })).toHaveAccessibilityValue({
       text: '4',
     });
@@ -116,13 +116,13 @@ describe('AddRecipeScreen pickers', () => {
       text: '2',
     });
 
-    fireEvent.changeText(screen.getByPlaceholderText('Qty'), '200');
-    pick('Unit', 'g');
-    fireEvent.changeText(screen.getByPlaceholderText('Ingredient*'), 'flour');
-    fireEvent.press(screen.getByText('Add ingredient'));
+    await fireEvent.changeText(screen.getByPlaceholderText('Qty'), '200');
+    await pick('Unit', 'g');
+    await fireEvent.changeText(screen.getByPlaceholderText('Ingredient*'), 'flour');
+    await fireEvent.press(screen.getByText('Add ingredient'));
     expect(screen.getByText('ingredients added: 1')).toBeTruthy();
 
-    fireEvent(screen.getByRole('button', { name: 'Add Recipe' }), 'pressOut');
+    await fireEvent(screen.getByRole('button', { name: 'Add Recipe' }), 'pressOut');
     await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(2));
     const body = JSON.parse(global.fetch.mock.calls[1][1].body);
     expect(body.servings).toBe(4);
@@ -132,17 +132,17 @@ describe('AddRecipeScreen pickers', () => {
     ]);
   }, 15000);
 
-  it('offers a count of pieces as a unit', () => {
-    renderWithProviders(<AddRecipeScreen navigation={nav} />, {
+  it('offers a count of pieces as a unit', async () => {
+    await renderWithProviders(<AddRecipeScreen navigation={nav} />, {
       withNavigation: false,
       preloadedState: { user: makeUserState(), picture: { value: null } },
     });
 
-    fireEvent.changeText(screen.getByPlaceholderText('Qty'), '3');
-    pick('Unit', 'unit');
+    await fireEvent.changeText(screen.getByPlaceholderText('Qty'), '3');
+    await pick('Unit', 'unit');
     expect(screen.getByRole('button', { name: 'Unit' })).toHaveAccessibilityValue({ text: 'unit' });
-    fireEvent.changeText(screen.getByPlaceholderText('Ingredient*'), 'egg');
-    fireEvent.press(screen.getByText('Add ingredient'));
+    await fireEvent.changeText(screen.getByPlaceholderText('Ingredient*'), 'egg');
+    await fireEvent.press(screen.getByText('Add ingredient'));
     expect(screen.getByText('ingredients added: 1')).toBeTruthy();
   }, 15000);
 });
@@ -154,9 +154,9 @@ describe('AddRecipeScreen pickers', () => {
 describe('AddRecipeScreen above the floating tab bar', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it('keeps the tab bar space on iOS', () => {
+  it('keeps the tab bar space on iOS', async () => {
     jest.replaceProperty(Platform, 'OS', 'ios');
-    renderWithProviders(<AddRecipeScreen navigation={nav} />, {
+    await renderWithProviders(<AddRecipeScreen navigation={nav} />, {
       withNavigation: false,
       preloadedState: { user: makeUserState(), picture: { value: null } },
     });
@@ -192,9 +192,9 @@ describe('AddRecipeScreen photo buttons', () => {
   ])(
     '"%s" opens its picker and shows the photo',
     async (label, launcher, uri) => {
-      renderForm();
-      fireEvent.changeText(screen.getByPlaceholderText('name*'), 'Tarte Tatin');
-      fireEvent.press(screen.getByRole('button', { name: label }));
+      await renderForm();
+      await fireEvent.changeText(screen.getByPlaceholderText('name*'), 'Tarte Tatin');
+      await fireEvent.press(screen.getByRole('button', { name: label }));
 
       await waitFor(() => expect(launcher).toHaveBeenCalledTimes(1));
       const photo = await screen.findByLabelText('photo');
@@ -205,9 +205,9 @@ describe('AddRecipeScreen photo buttons', () => {
 
   it('tells the user when the picker fails, without an unhandled rejection', async () => {
     ImagePicker.launchCameraAsync.mockRejectedValueOnce(new Error('camera busy'));
-    renderForm();
-    fireEvent.changeText(screen.getByPlaceholderText('name*'), 'Tarte Tatin');
-    fireEvent.press(screen.getByRole('button', { name: 'Take a photo of the recipe' }));
+    await renderForm();
+    await fireEvent.changeText(screen.getByPlaceholderText('name*'), 'Tarte Tatin');
+    await fireEvent.press(screen.getByRole('button', { name: 'Take a photo of the recipe' }));
 
     expect(await screen.findByTestId('toast')).toHaveTextContent(
       'The photo could not be opened. Try again.',
@@ -217,9 +217,9 @@ describe('AddRecipeScreen photo buttons', () => {
   }, 15000);
 
   it('asks for the recipe name before opening a picker', async () => {
-    renderForm();
-    fireEvent.press(screen.getByRole('button', { name: 'Choose a photo from the gallery' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Take a photo of the recipe' }));
+    await renderForm();
+    await fireEvent.press(screen.getByRole('button', { name: 'Choose a photo from the gallery' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Take a photo of the recipe' }));
 
     // Under the photo buttons, where the user just touched.
     expect(screen.getByTestId('addRecipe-photo-message')).toHaveTextContent(
@@ -230,14 +230,14 @@ describe('AddRecipeScreen photo buttons', () => {
     expect(ImagePicker.launchCameraAsync).not.toHaveBeenCalled();
 
     // Typing the name clears it.
-    fireEvent.changeText(screen.getByPlaceholderText('name*'), 'Tarte Tatin');
+    await fireEvent.changeText(screen.getByPlaceholderText('name*'), 'Tarte Tatin');
     expect(screen.queryByTestId('addRecipe-photo-message')).toBeNull();
   }, 15000);
 
-  it('tells the user under the photo buttons when publishing without a photo', () => {
-    renderForm();
-    fireEvent.changeText(screen.getByPlaceholderText('name*'), 'Tarte Tatin');
-    fireEvent(screen.getByRole('button', { name: 'Add Recipe' }), 'pressOut');
+  it('tells the user under the photo buttons when publishing without a photo', async () => {
+    await renderForm();
+    await fireEvent.changeText(screen.getByPlaceholderText('name*'), 'Tarte Tatin');
+    await fireEvent(screen.getByRole('button', { name: 'Add Recipe' }), 'pressOut');
 
     return waitFor(() =>
       expect(screen.getByTestId('addRecipe-photo-message')).toHaveTextContent(
@@ -258,18 +258,18 @@ describe('AddRecipeScreen publish failures', () => {
     global.alert = originalAlert;
   });
 
-  const publish = () => {
-    renderWithProviders(<AddRecipeScreen navigation={nav} />, {
+  const publish = async () => {
+    await renderWithProviders(<AddRecipeScreen navigation={nav} />, {
       withNavigation: false,
       preloadedState: { user: makeUserState(), picture: { value: 'file:///photo.jpg' } },
     });
-    fireEvent.changeText(screen.getByPlaceholderText('name*'), 'Tarte Tatin');
-    fireEvent(screen.getByRole('button', { name: 'Add Recipe' }), 'pressOut');
+    await fireEvent.changeText(screen.getByPlaceholderText('name*'), 'Tarte Tatin');
+    await fireEvent(screen.getByRole('button', { name: 'Add Recipe' }), 'pressOut');
   };
 
   it('shows a refused upload, and sends no recipe', async () => {
     mockFetchSequence([{ result: false, error: 'Image too large' }]);
-    publish();
+    await publish();
 
     const toast = await screen.findByTestId('toast');
     expect(toast).toHaveTextContent(/The recipe was not published/);
@@ -285,7 +285,7 @@ describe('AddRecipeScreen publish failures', () => {
         init: { status: 429, ok: false },
       },
     ]);
-    publish();
+    await publish();
 
     expect(await screen.findByTestId('toast')).toHaveTextContent(
       /Upload service limit reached for today/,
@@ -298,7 +298,7 @@ describe('AddRecipeScreen publish failures', () => {
       { result: true, picture: STORED_ID },
       { result: false, error: 'Missing ingredients' },
     ]);
-    publish();
+    await publish();
 
     expect(await screen.findByTestId('toast')).toHaveTextContent(/Missing ingredients/);
   }, 15000);
@@ -306,7 +306,7 @@ describe('AddRecipeScreen publish failures', () => {
   it('shows a network error', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     global.fetch.mockImplementation(() => Promise.reject(new Error('Network request failed')));
-    publish();
+    await publish();
 
     expect(await screen.findByTestId('toast')).toHaveTextContent(/Network error/);
     jest.restoreAllMocks();
@@ -316,8 +316,8 @@ describe('AddRecipeScreen publish failures', () => {
 // Every text of the screen goes through useT(), unit labels too;
 // the unit values sent to the backend do not change.
 describe('AddRecipeScreen in French', () => {
-  it('translates the form and the unit labels', () => {
-    renderWithProviders(<AddRecipeScreen navigation={nav} />, {
+  it('translates the form and the unit labels', async () => {
+    await renderWithProviders(<AddRecipeScreen navigation={nav} />, {
       withNavigation: false,
       preloadedState: {
         user: makeUserState(),
@@ -331,8 +331,8 @@ describe('AddRecipeScreen in French', () => {
     expect(screen.getByText("Ajouter l'ingrédient")).toBeTruthy();
     expect(screen.getByText('ingrédients ajoutés : 0')).toBeTruthy();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Unité' }));
-    fireEvent.press(screen.getByRole('button', { name: 'c. à s.' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Unité' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'c. à s.' }));
     expect(screen.getByRole('button', { name: 'Unité' })).toHaveAccessibilityValue({
       text: 'c. à s.',
     });
@@ -353,12 +353,12 @@ describe('AddRecipeScreen, a response that is not JSON', () => {
         status: 502,
         json: () => Promise.reject(new SyntaxError('Unexpected token <')),
       });
-    renderWithProviders(<AddRecipeScreen navigation={nav} />, {
+    await renderWithProviders(<AddRecipeScreen navigation={nav} />, {
       withNavigation: false,
       preloadedState: { user: makeUserState(), picture: { value: 'file:///photo.jpg' } },
     });
-    fireEvent.changeText(screen.getByPlaceholderText('name*'), 'Tarte Tatin');
-    fireEvent(screen.getByRole('button', { name: 'Add Recipe' }), 'pressOut');
+    await fireEvent.changeText(screen.getByPlaceholderText('name*'), 'Tarte Tatin');
+    await fireEvent(screen.getByRole('button', { name: 'Add Recipe' }), 'pressOut');
 
     const toast = await screen.findByTestId('toast');
     expect(toast).toHaveTextContent(/Something went wrong/);

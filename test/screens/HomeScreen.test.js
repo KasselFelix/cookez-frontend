@@ -17,17 +17,17 @@ describe('HomeScreen TEST button', () => {
     global.__DEV__ = originalDev;
   });
 
-  it('is not rendered in production builds (__DEV__ false)', () => {
+  it('is not rendered in production builds (__DEV__ false)', async () => {
     global.__DEV__ = false;
-    renderScreen();
+    await renderScreen();
     expect(screen.queryByText('TEST')).toBeNull();
     expect(screen.getByText('SNAP')).toBeTruthy();
     expect(screen.getByText('CONNECT')).toBeTruthy();
   });
 
-  it('is rendered in development builds (__DEV__ true)', () => {
+  it('is rendered in development builds (__DEV__ true)', async () => {
     global.__DEV__ = true;
-    renderScreen();
+    await renderScreen();
     expect(screen.getByText('TEST')).toBeTruthy();
   });
 });
@@ -46,8 +46,8 @@ describe('HomeScreen when signed in', () => {
 
   it('CONNECT resets the stack to the Dashboard tab', async () => {
     const navigation = { navigate: jest.fn(), reset: jest.fn() };
-    renderSignedIn(navigation);
-    release('home-connect');
+    await renderSignedIn(navigation);
+    await release('home-connect');
     await waitFor(() =>
       expect(navigation.reset).toHaveBeenCalledWith({
         index: 0,
@@ -59,8 +59,8 @@ describe('HomeScreen when signed in', () => {
 
   it('SNAP resets the stack to the Scan tab', async () => {
     const navigation = { navigate: jest.fn(), reset: jest.fn() };
-    renderSignedIn(navigation);
-    release('home-snap');
+    await renderSignedIn(navigation);
+    await release('home-snap');
     await waitFor(() => expect(navigation.reset).toHaveBeenCalledTimes(1));
     expect(navigation.reset.mock.calls[0][0].routes).toEqual([
       { name: 'TabNavigator', params: { screen: 'Kickoff' } },
@@ -69,13 +69,13 @@ describe('HomeScreen when signed in', () => {
 
   it('signed out, SNAP and CONNECT still push over HomeScreen', async () => {
     const navigation = { navigate: jest.fn(), reset: jest.fn() };
-    renderWithProviders(<HomeScreen navigation={navigation} />, {
+    await renderWithProviders(<HomeScreen navigation={navigation} />, {
       preloadedState: { user: makeLoggedOutUserState() },
       withNavigation: false,
     });
-    release('home-snap');
+    await release('home-snap');
     await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('Kickoff'));
-    release('home-connect');
+    await release('home-connect');
     await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('Login'));
     expect(navigation.reset).not.toHaveBeenCalled();
   });

@@ -12,13 +12,16 @@ const profileCalls = () =>
   global.fetch.mock.calls.filter(([url]) => String(url).includes('/users/profile'));
 
 async function openModal() {
-  renderWithProviders(<SettingsScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() }} />, {
-    preloadedState: {
-      user: makeUserState({ settings: { allergy: ['soy', 'kiwi'] } }),
+  await renderWithProviders(
+    <SettingsScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() }} />,
+    {
+      preloadedState: {
+        user: makeUserState({ settings: { allergy: ['soy', 'kiwi'] } }),
+      },
     },
-  });
+  );
   await act(async () => {
-    fireEvent.press(screen.getByText('Allergies'));
+    await fireEvent.press(screen.getByText('Allergies'));
   });
 }
 
@@ -43,10 +46,13 @@ describe('SettingsScreen, allergies modal', () => {
 
   it('saves the chips and the free text in one list', async () => {
     await openModal();
-    fireEvent.press(screen.getAllByRole('checkbox', { checked: false })[0]);
-    fireEvent.changeText(screen.getByLabelText(/Other allergies|Autres allergies/), 'kiwi, ananas');
+    await fireEvent.press(screen.getAllByRole('checkbox', { checked: false })[0]);
+    await fireEvent.changeText(
+      screen.getByLabelText(/Other allergies|Autres allergies/),
+      'kiwi, ananas',
+    );
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: /^(Save|Enregistrer)$/ }));
+      await fireEvent.press(screen.getByRole('button', { name: /^(Save|Enregistrer)$/ }));
     });
 
     await waitFor(() => expect(profileCalls()).toHaveLength(1));
@@ -60,14 +66,14 @@ describe('SettingsScreen, allergies modal', () => {
     }));
     await openModal();
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: /^(Save|Enregistrer)$/ }));
+      await fireEvent.press(screen.getByRole('button', { name: /^(Save|Enregistrer)$/ }));
     });
 
     const warning = await screen.findByTestId('settings-modal-message');
     expect(warning).toHaveTextContent(/kiwi/);
     // Saved: only Close is left, and the modal is still there.
     expect(screen.queryByRole('button', { name: /^(Save|Enregistrer)$/ })).toBeNull();
-    fireEvent.press(screen.getByRole('button', { name: /^(Close|Fermer)$/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /^(Close|Fermer)$/ }));
     expect(screen.queryByTestId('settings-modal-message')).toBeNull();
     expect(screen.queryByLabelText(/Other allergies|Autres allergies/)).toBeNull();
   });
@@ -75,7 +81,7 @@ describe('SettingsScreen, allergies modal', () => {
   it('closes the modal when every term is known', async () => {
     await openModal();
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: /^(Save|Enregistrer)$/ }));
+      await fireEvent.press(screen.getByRole('button', { name: /^(Save|Enregistrer)$/ }));
     });
 
     await waitFor(() => expect(profileCalls()).toHaveLength(1));
@@ -89,29 +95,32 @@ describe('SettingsScreen, allergies modal', () => {
     });
     await openModal();
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: /^(Save|Enregistrer)$/ }));
+      await fireEvent.press(screen.getByRole('button', { name: /^(Save|Enregistrer)$/ }));
     });
 
     expect(await screen.findByText('Network error. Please try again.')).toBeTruthy();
-    fireEvent.changeText(screen.getByLabelText(/Other allergies|Autres allergies/), 'kiwi, mango');
+    await fireEvent.changeText(
+      screen.getByLabelText(/Other allergies|Autres allergies/),
+      'kiwi, mango',
+    );
     expect(screen.queryByTestId('settings-modal-message')).toBeNull();
   });
 });
 
 describe('SettingsScreen, rows not built yet', () => {
   it('shows "Coming soon" in a toast, closed by touch', async () => {
-    renderWithProviders(
+    await renderWithProviders(
       <SettingsScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() }} />,
       {
         preloadedState: { user: makeUserState() },
       },
     );
     await act(async () => {
-      fireEvent.press(screen.getByText('Security & password'));
+      await fireEvent.press(screen.getByText('Security & password'));
     });
 
     expect(screen.getByTestId('toast')).toHaveTextContent('Coming soon');
-    fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByTestId('toast')).toBeNull();
   });
 });

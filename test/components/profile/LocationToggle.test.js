@@ -30,9 +30,9 @@ describe('LocationToggle', () => {
 
   it('shows an info toast when location services are off', async () => {
     Location.hasServicesEnabledAsync.mockResolvedValue(false);
-    render();
+    await render();
 
-    fireEvent(screen.getByRole('switch'), 'valueChange', true);
+    await fireEvent(screen.getByRole('switch'), 'valueChange', true);
 
     expect(await screen.findByText('Location services off')).toBeTruthy();
     expect(screen.getByTestId('toast')).toBeTruthy();
@@ -42,18 +42,18 @@ describe('LocationToggle', () => {
     Location.hasServicesEnabledAsync.mockResolvedValue(true);
     Location.requestForegroundPermissionsAsync.mockResolvedValue({ status: 'denied' });
     mockFetchJsonAlways({ result: true, updated: { location: { consent: false } } });
-    render();
+    await render();
 
-    fireEvent(screen.getByRole('switch'), 'valueChange', true);
+    await fireEvent(screen.getByRole('switch'), 'valueChange', true);
 
     expect(await screen.findByText('Permission denied')).toBeTruthy();
   });
 
   it('shows an error toast when saving fails', async () => {
     mockFetchError();
-    render(true);
+    await render(true);
 
-    fireEvent(screen.getByRole('switch'), 'valueChange', false);
+    await fireEvent(screen.getByRole('switch'), 'valueChange', false);
 
     expect(await screen.findByText('Network error. Please try again.')).toBeTruthy();
   });
@@ -66,9 +66,9 @@ describe('LocationToggle', () => {
     ['Internal server error', 500, 'Your changes could not be saved. Please try again.', null],
   ])('translates the refusal "%s" in its error toast', async (error, status, text, title) => {
     mockFetchJsonAlways({ result: false, error }, { status, ok: false });
-    render(true);
+    await render(true);
 
-    fireEvent(screen.getByRole('switch'), 'valueChange', false);
+    await fireEvent(screen.getByRole('switch'), 'valueChange', false);
 
     expect(await screen.findByText(text)).toBeTruthy();
     expect(screen.queryByText(error)).toBeNull();
@@ -81,9 +81,9 @@ describe('LocationToggle', () => {
 describe('LocationToggle, saved', () => {
   it('sends consent=false by PUT /users/profile and stores the diff', async () => {
     mockFetchJsonAlways({ result: true, updated: { location: { consent: false } } });
-    const { store } = render(true);
+    const { store } = await render(true);
 
-    fireEvent(screen.getByRole('switch'), 'valueChange', false);
+    await fireEvent(screen.getByRole('switch'), 'valueChange', false);
 
     await waitFor(() => expect(store.getState().user.value.location.consent).toBe(false));
     const [url, init] = global.fetch.mock.calls[0];
@@ -101,9 +101,9 @@ describe('LocationToggle, saved', () => {
     });
     const location = { consent: true, coords: { lat: 48.8566, lng: 2.3522 } };
     mockFetchJsonAlways({ result: true, updated: { location } });
-    const { store } = render(false);
+    const { store } = await render(false);
 
-    fireEvent(screen.getByRole('switch'), 'valueChange', true);
+    await fireEvent(screen.getByRole('switch'), 'valueChange', true);
 
     await waitFor(() => expect(store.getState().user.value.location.consent).toBe(true));
     expect(store.getState().user.value.location.coords).toEqual({ lat: 48.8566, lng: 2.3522 });
@@ -124,9 +124,9 @@ describe('LocationToggle, refused permission and failed save', () => {
     Location.hasServicesEnabledAsync.mockResolvedValue(true);
     Location.requestForegroundPermissionsAsync.mockResolvedValue({ status: 'denied' });
     mockFetchError();
-    render();
+    await render();
 
-    fireEvent(screen.getByRole('switch'), 'valueChange', true);
+    await fireEvent(screen.getByRole('switch'), 'valueChange', true);
 
     expect(await screen.findByText('Network error. Please try again.')).toBeTruthy();
     expect(screen.queryByText('Permission denied')).toBeNull();

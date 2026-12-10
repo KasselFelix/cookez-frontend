@@ -3,9 +3,9 @@
 // action (a tap during a fade-out) cannot happen under Jest. Hold them:
 //
 //   holdAnimations();
-//   fireEvent.press(close);      // the fade-out starts and stays running
+//   await fireEvent.press(close); // the fade-out starts and stays running
 //   ...                          // act while it runs
-//   act(() => finishAnimations()); // the end callbacks run now
+//   await act(() => finishAnimations()); // the end callbacks run now
 //
 // The hold is cleared after each test.
 

@@ -10,11 +10,11 @@ const cheddar = { data: { display_name: 'Cheddar cheese', toConfirm: true }, qua
 
 describe('ConfirmPill', () => {
   it('confirms the ingredient when tapped', async () => {
-    const { store } = renderWithProviders(<ConfirmPill name="Cheddar cheese" />, {
+    const { store } = await renderWithProviders(<ConfirmPill name="Cheddar cheese" />, {
       withNavigation: false,
       preloadedState: { ingredient: { value: [cheddar] } },
     });
-    fireEvent.press(await screen.findByLabelText('Confirm Cheddar cheese'));
+    await fireEvent.press(await screen.findByLabelText('Confirm Cheddar cheese'));
     expect(store.getState().ingredient.value[0].data.toConfirm).toBe(false);
   });
 });

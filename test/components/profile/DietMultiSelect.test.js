@@ -14,7 +14,7 @@ describe('DietMultiSelect', () => {
       updated: { dietRestrictions: [], settings: { diet: '' } },
     });
     const onClose = jest.fn();
-    renderWithProviders(<DietMultiSelect visible onClose={onClose} />, {
+    await renderWithProviders(<DietMultiSelect visible onClose={onClose} />, {
       withNavigation: false,
       preloadedState: {
         locale: { value: { lang: 'en' } },
@@ -29,8 +29,8 @@ describe('DietMultiSelect', () => {
       },
     });
 
-    fireEvent.press(await screen.findByLabelText('Gluten free'));
-    fireEvent.press(screen.getByText('Save'));
+    await fireEvent.press(await screen.findByLabelText('Gluten free'));
+    await fireEvent.press(screen.getByText('Save'));
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     const [, init] = global.fetch.mock.calls.find(([url]) =>
@@ -44,7 +44,7 @@ describe('DietMultiSelect errors', () => {
   it('shows a failed save inside the modal, translated, and keeps it open', async () => {
     mockFetchJsonAlways({ result: false, error: 'Invalid token' });
     const onClose = jest.fn();
-    renderWithProviders(<DietMultiSelect visible onClose={onClose} />, {
+    await renderWithProviders(<DietMultiSelect visible onClose={onClose} />, {
       withNavigation: false,
       preloadedState: {
         locale: { value: { lang: 'en' } },
@@ -52,8 +52,8 @@ describe('DietMultiSelect errors', () => {
       },
     });
 
-    fireEvent.press(await screen.findByLabelText('Gluten free'));
-    fireEvent.press(screen.getByText('Save'));
+    await fireEvent.press(await screen.findByLabelText('Gluten free'));
+    await fireEvent.press(screen.getByText('Save'));
 
     expect(
       await screen.findByText('Your session has expired. Sign in again to save your changes.'),
@@ -62,7 +62,7 @@ describe('DietMultiSelect errors', () => {
     expect(onClose).not.toHaveBeenCalled();
 
     // The next choice clears it.
-    fireEvent.press(screen.getByLabelText('Gluten free'));
+    await fireEvent.press(screen.getByLabelText('Gluten free'));
     expect(screen.queryByTestId('diet-error')).toBeNull();
   });
 });
