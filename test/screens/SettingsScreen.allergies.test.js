@@ -60,16 +60,41 @@ describe('SettingsScreen, allergies modal', () => {
     expect(body.settings.allergy).toEqual(['soy', 'gluten', 'kiwi', 'ananas']);
   });
 
-  it('warns about unknown terms inside the modal, which stays open until Close', async () => {
+  async function saveWith(answer) {
     global.fetch = jest.fn(async () => ({
-      json: async () => ({ result: true, updated: {}, unrecognizedAllergies: ['kiwi'] }),
+      json: async () => ({ result: true, updated: {}, ...answer }),
     }));
     await openModal();
     await act(async () => {
       await fireEvent.press(screen.getByRole('button', { name: /^(Save|Enregistrer)$/ }));
     });
+    return screen.findByTestId('settings-modal-message');
+  }
 
-    const warning = await screen.findByTestId('settings-modal-message');
+  it('says which terms hide recipes, without calling them unknown', async () => {
+    const notice = await saveWith({ matchedAllergies: ['kiwi'], unrecognizedAllergies: [] });
+    expect(notice).toHaveTextContent(/Allergies saved/);
+    expect(notice).toHaveTextContent(/Recipes that contain kiwi will be hidden/);
+    expect(notice).not.toHaveTextContent(/Unrecognized|No ingredient/);
+    // Saved: only Close is left, until the user has read it.
+    expect(screen.queryByRole('button', { name: /^(Save|Enregistrer)$/ })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: /^(Close|Fermer)$/ }));
+    expect(screen.queryByTestId('settings-modal-message')).toBeNull();
+  });
+
+  it('warns about the terms no ingredient carries, beside the ones that hide recipes', async () => {
+    const warning = await saveWith({
+      matchedAllergies: ['kiwi', 'ananas'],
+      unrecognizedAllergies: ['fraise'],
+    });
+    expect(warning).toHaveTextContent(/Unrecognized terms/);
+    expect(warning).toHaveTextContent(/No ingredient has this name: fraise\./);
+    expect(warning).toHaveTextContent(/Recipes that contain kiwi, ananas will be hidden/);
+  });
+
+  it('warns about unknown terms inside the modal, which stays open until Close', async () => {
+    // An API that predates matchedAllergies sends the unknown terms alone.
+    const warning = await saveWith({ unrecognizedAllergies: ['kiwi'] });
     expect(warning).toHaveTextContent(/kiwi/);
     // Saved: only Close is left, and the modal is still there.
     expect(screen.queryByRole('button', { name: /^(Save|Enregistrer)$/ })).toBeNull();

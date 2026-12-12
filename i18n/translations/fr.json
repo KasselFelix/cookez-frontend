@@ -283,7 +283,9 @@
       "allergiesLabel": "Autres allergies (séparées par des virgules)",
       "allergiesPlaceholder": "ex : kiwi, ananas",
       "allergiesUnknownTitle": "Termes non reconnus",
-      "allergiesUnknownMessage": "Nous ne connaissons pas : {{terms}}. Les recettes qui citent ces mots seront masquées, mais un produit qui en contient sous un autre nom restera visible. Vérifiez toujours les ingrédients."
+      "allergiesUnknownMessage": "Aucun ingrédient ne porte ce nom : {{terms}}. Les ingrédients des recettes sont en anglais : ces mots ne masqueront presque aucune recette. Essayez le nom anglais de l'ingrédient, et vérifiez toujours les ingrédients.",
+      "allergiesMatchedTitle": "Allergies enregistrées",
+      "allergiesMatchedMessage": "Les recettes qui contiennent {{terms}} seront masquées. Un produit qui en contient sous un autre nom restera visible : vérifiez toujours les ingrédients."
     },
     "allergens": {
       "gluten": "Gluten",

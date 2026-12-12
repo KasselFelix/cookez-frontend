@@ -174,14 +174,9 @@ export default function SettingsScreen({ navigation }) {
         // Backend now returns `{ result, updated }` with only the changed
         // fields (post-normalisation), so we can dispatch it as-is.
         if (data.updated) dispatch(updateUserInStore(data.updated));
-        if (modalKind === 'allergies' && data.unrecognizedAllergies?.length > 0) {
-          setModalMessage({
-            type: 'warning',
-            title: t('settings.modals.allergiesUnknownTitle'),
-            text: t('settings.modals.allergiesUnknownMessage', {
-              terms: data.unrecognizedAllergies.join(', '),
-            }),
-          });
+        const notice = modalKind === 'allergies' ? allergyNotice(data, t) : null;
+        if (notice) {
+          setModalMessage(notice);
         } else {
           closeModal();
         }
@@ -590,8 +585,8 @@ function SectionHeader({ children, css }) {
 function EditModal({ schemaKind, draft, setDraft, message, isSaving, onSave, onClose, css, t }) {
   const schema = useMemo(() => buildSchema(schemaKind, t), [schemaKind, t]);
   if (!schema) return null;
-  // Saved, with a warning to read: only "Close" is left.
-  const savedWithWarning = message?.type === 'warning';
+  // Saved, with a notice to read: only "Close" is left.
+  const savedWithNotice = message?.type === 'warning' || message?.type === 'info';
 
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
@@ -690,7 +685,7 @@ function EditModal({ schemaKind, draft, setDraft, message, isSaving, onSave, onC
             style={{ marginTop: css.spacing.sm, marginBottom: css.spacing.sm }}
           />
           <View style={[styles.modalActions, { marginTop: css.spacing.sm }]}>
-            {savedWithWarning ? (
+            {savedWithNotice ? (
               <ModalButton primary label={t('common.close')} onPress={onClose} css={css} />
             ) : (
               <>
@@ -755,6 +750,31 @@ function ModalButton({
       </Text>
     </TouchableOpacity>
   );
+}
+
+// What a saved allergy list does with its free terms, the ones outside the 14
+// allergens: a term an ingredient of the catalog carries hides its recipes; a
+// term no ingredient carries hides almost nothing (the catalog is in English),
+// which deserves a warning. Null when the list holds no free term.
+function allergyNotice(data, t) {
+  const matched = data.matchedAllergies ?? [];
+  const unknown = data.unrecognizedAllergies ?? [];
+  const matchedText =
+    matched.length > 0
+      ? t('settings.modals.allergiesMatchedMessage', { terms: matched.join(', ') })
+      : null;
+  if (unknown.length > 0) {
+    const unknownText = t('settings.modals.allergiesUnknownMessage', { terms: unknown.join(', ') });
+    return {
+      type: 'warning',
+      title: t('settings.modals.allergiesUnknownTitle'),
+      text: matchedText ? `${unknownText}\n\n${matchedText}` : unknownText,
+    };
+  }
+  if (matchedText) {
+    return { type: 'info', title: t('settings.modals.allergiesMatchedTitle'), text: matchedText };
+  }
+  return null;
 }
 
 // Schema factory keeps i18n keys close to the modal definitions.
