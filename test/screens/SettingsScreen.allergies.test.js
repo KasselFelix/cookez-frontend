@@ -164,6 +164,21 @@ describe('SettingsScreen, allergies modal', () => {
     });
   });
 
+  it('lets no ScrollView above the modal take the first tap to dismiss the keyboard', async () => {
+    // A <Modal> stays a child of its parent in the React tree: a ScrollView
+    // above it with the default keyboardShouldPersistTaps ate the tap on
+    // "Save" or on a suggestion while the keyboard was open.
+    await openModal();
+    const blocking = [];
+    for (let node = screen.getByTestId('settings-modal-save'); node; node = node.parent) {
+      const persist = node.props?.keyboardShouldPersistTaps;
+      if (node.type === 'RCTScrollView' && persist !== 'handled' && persist !== 'always') {
+        blocking.push(persist ?? 'never');
+      }
+    }
+    expect(blocking).toEqual([]);
+  });
+
   it('shows a failed save inside the modal, cleared by the next edit', async () => {
     global.fetch = jest.fn(async () => {
       throw new Error('Network request failed');

@@ -21,7 +21,6 @@ import {
   Alert,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   ScrollView,
   Share,
   StyleSheet,
@@ -328,211 +327,228 @@ export default function SettingsScreen({ navigation }) {
   const dangerIconColor = css.palette.error;
 
   return (
-    <ProfileScreenContainer
-      header={
-        <View
-          style={[
-            styles.header,
-            {
-              backgroundColor: css.palette.surfaceCard,
-              borderBottomColor: css.palette.neutral200,
-              paddingVertical: css.spacing.cardGap,
-              paddingHorizontal: css.spacing.cardGap,
-            },
-          ]}
-        >
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            accessibilityRole="button"
-            accessibilityLabel={t('common.back')}
-            hitSlop={8}
-            style={styles.backBtn}
-          >
-            <ChevronLeft size={22} color={iconColor} />
-          </TouchableOpacity>
-          <Text
+    <>
+      <ProfileScreenContainer
+        header={
+          <View
             style={[
-              styles.headerTitle,
+              styles.header,
               {
-                fontFamily: css.typography.fontHeading,
-                fontSize: css.typography.h4Size,
-                lineHeight: css.typography.h4Line,
-                color: css.palette.neutral900,
+                backgroundColor: css.palette.surfaceCard,
+                borderBottomColor: css.palette.neutral200,
+                paddingVertical: css.spacing.cardGap,
+                paddingHorizontal: css.spacing.cardGap,
               },
             ]}
           >
-            {t('settings.title')}
+            <TouchableOpacity
+              onPress={() => navigation.goBack()}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.back')}
+              hitSlop={8}
+              style={styles.backBtn}
+            >
+              <ChevronLeft size={22} color={iconColor} />
+            </TouchableOpacity>
+            <Text
+              style={[
+                styles.headerTitle,
+                {
+                  fontFamily: css.typography.fontHeading,
+                  fontSize: css.typography.h4Size,
+                  lineHeight: css.typography.h4Line,
+                  color: css.palette.neutral900,
+                },
+              ]}
+            >
+              {t('settings.title')}
+            </Text>
+            <View style={styles.headerSpacer} />
+          </View>
+        }
+      >
+        <SectionHeader css={css}>{t('settings.sections.account')}</SectionHeader>
+        <SettingsRow
+          icon={<UserIcon size={ICON_SIZE} color={iconColor} />}
+          label={t('settings.account.personal')}
+          onPress={() => openModal('personal')}
+          testID="settings-personal"
+        />
+        <SettingsRow
+          icon={<Lock size={ICON_SIZE} color={iconColor} />}
+          label={t('settings.account.security')}
+          value={t('common.comingSoon')}
+          onPress={() => showToast({ type: 'info', message: t('common.comingSoon') })}
+        />
+
+        <SectionHeader css={css}>{t('settings.sections.culinary')}</SectionHeader>
+        <SettingsRow
+          icon={<Flame size={ICON_SIZE} color={iconColor} />}
+          label={t('settings.culinary.nutritionalGoal')}
+          value={t(goalLabelKey)}
+          onPress={() => setGoalPickerVisible(true)}
+        />
+        <SettingsRow
+          icon={<Leaf size={ICON_SIZE} color={iconColor} />}
+          label={t('settings.culinary.diets')}
+          value={dietSummary}
+          onPress={() => setDietPickerVisible(true)}
+        />
+        <SettingsRow
+          icon={<Flag size={ICON_SIZE} color={iconColor} />}
+          label={t('settings.culinary.allergies')}
+          value={String(allergyCount)}
+          onPress={() => openModal('allergies')}
+        />
+        <SettingsRow
+          icon={<Users size={ICON_SIZE} color={iconColor} />}
+          label={t('settings.culinary.household')}
+          value={`${householdValue}`}
+          onPress={() => openModal('household')}
+        />
+
+        <ExpandableSettingsRow
+          icon={<ThumbsUp size={ICON_SIZE} color={iconColor} />}
+          label={t('settings.preferredTags.title')}
+          value={preferredTags.length}
+          expanded={openSection === 'preferred'}
+          onToggle={() => toggleSection('preferred')}
+        >
+          <TagPreferencesEditor
+            variant="preferred"
+            value={preferredTags}
+            onChange={(v) => debouncedSave({ preferredTags: v })}
+          />
+        </ExpandableSettingsRow>
+        <ExpandableSettingsRow
+          icon={<ThumbsDown size={ICON_SIZE} color={iconColor} />}
+          label={t('settings.excludedTags.title')}
+          value={excludedTags.length}
+          expanded={openSection === 'excludedTags'}
+          onToggle={() => toggleSection('excludedTags')}
+        >
+          <TagPreferencesEditor
+            variant="excluded"
+            value={excludedTags}
+            onChange={(v) => debouncedSave({ excludedTags: v })}
+          />
+        </ExpandableSettingsRow>
+        <ExpandableSettingsRow
+          icon={<Ban size={ICON_SIZE} color={iconColor} />}
+          label={t('settings.excludedIngredients.title')}
+          value={excludedIngredients.length}
+          expanded={openSection === 'excludedIngredients'}
+          onToggle={() => toggleSection('excludedIngredients')}
+        >
+          <ExcludedIngredientsEditor
+            value={excludedIngredients}
+            onChange={(v) => debouncedSave({ excludedIngredients: v })}
+          />
+        </ExpandableSettingsRow>
+
+        <SectionHeader css={css}>{t('settings.sections.appPreferences')}</SectionHeader>
+        <SettingsRow
+          icon={<Globe size={ICON_SIZE} color={iconColor} />}
+          label={t('settings.appPrefs.language')}
+          value={languageLabel}
+          onPress={() => setLanguageSheetVisible(true)}
+        />
+        <SettingsRow
+          icon={<Palette size={ICON_SIZE} color={iconColor} />}
+          label={t('settings.appPrefs.theme')}
+          value={themeLabel}
+          onPress={() => setThemeSheetVisible(true)}
+        />
+        <View
+          style={[
+            styles.toggleRow,
+            {
+              backgroundColor: css.palette.surfaceCard,
+              borderBottomColor: css.palette.neutral200,
+              paddingVertical: 14,
+              paddingHorizontal: 16,
+            },
+          ]}
+        >
+          <View style={styles.toggleIcon}>
+            <MapPin size={ICON_SIZE} color={iconColor} />
+          </View>
+          <Text
+            style={{
+              flex: 1,
+              fontFamily: css.typography.fontUI,
+              fontSize: css.typography.bodySmSize,
+              color: css.palette.neutral900,
+            }}
+          >
+            {t('settings.appPrefs.location')}
           </Text>
-          <View style={styles.headerSpacer} />
+          <Text
+            style={{
+              fontFamily: css.typography.fontUI,
+              fontSize: css.typography.h6Size,
+              color: css.palette.neutral500,
+              marginRight: 8,
+            }}
+          >
+            {locationConsent
+              ? t('settings.appPrefs.locationOn')
+              : t('settings.appPrefs.locationOff')}
+          </Text>
+          <LocationToggle />
         </View>
-      }
-    >
-      <SectionHeader css={css}>{t('settings.sections.account')}</SectionHeader>
-      <SettingsRow
-        icon={<UserIcon size={ICON_SIZE} color={iconColor} />}
-        label={t('settings.account.personal')}
-        onPress={() => openModal('personal')}
-        testID="settings-personal"
-      />
-      <SettingsRow
-        icon={<Lock size={ICON_SIZE} color={iconColor} />}
-        label={t('settings.account.security')}
-        value={t('common.comingSoon')}
-        onPress={() => showToast({ type: 'info', message: t('common.comingSoon') })}
-      />
-
-      <SectionHeader css={css}>{t('settings.sections.culinary')}</SectionHeader>
-      <SettingsRow
-        icon={<Flame size={ICON_SIZE} color={iconColor} />}
-        label={t('settings.culinary.nutritionalGoal')}
-        value={t(goalLabelKey)}
-        onPress={() => setGoalPickerVisible(true)}
-      />
-      <SettingsRow
-        icon={<Leaf size={ICON_SIZE} color={iconColor} />}
-        label={t('settings.culinary.diets')}
-        value={dietSummary}
-        onPress={() => setDietPickerVisible(true)}
-      />
-      <SettingsRow
-        icon={<Flag size={ICON_SIZE} color={iconColor} />}
-        label={t('settings.culinary.allergies')}
-        value={String(allergyCount)}
-        onPress={() => openModal('allergies')}
-      />
-      <SettingsRow
-        icon={<Users size={ICON_SIZE} color={iconColor} />}
-        label={t('settings.culinary.household')}
-        value={`${householdValue}`}
-        onPress={() => openModal('household')}
-      />
-
-      <ExpandableSettingsRow
-        icon={<ThumbsUp size={ICON_SIZE} color={iconColor} />}
-        label={t('settings.preferredTags.title')}
-        value={preferredTags.length}
-        expanded={openSection === 'preferred'}
-        onToggle={() => toggleSection('preferred')}
-      >
-        <TagPreferencesEditor
-          variant="preferred"
-          value={preferredTags}
-          onChange={(v) => debouncedSave({ preferredTags: v })}
+        <SettingsRow
+          icon={<Bell size={ICON_SIZE} color={iconColor} />}
+          label={t('settings.appPrefs.notifications')}
+          value={t('common.comingSoon')}
+          onPress={() => showToast({ type: 'info', message: t('common.comingSoon') })}
         />
-      </ExpandableSettingsRow>
-      <ExpandableSettingsRow
-        icon={<ThumbsDown size={ICON_SIZE} color={iconColor} />}
-        label={t('settings.excludedTags.title')}
-        value={excludedTags.length}
-        expanded={openSection === 'excludedTags'}
-        onToggle={() => toggleSection('excludedTags')}
-      >
-        <TagPreferencesEditor
-          variant="excluded"
-          value={excludedTags}
-          onChange={(v) => debouncedSave({ excludedTags: v })}
+
+        <SectionHeader css={css}>{t('settings.sections.social')}</SectionHeader>
+        <SettingsRow
+          icon={<Users size={ICON_SIZE} color={iconColor} />}
+          label={t('settings.socialSection.invite')}
+          onPress={handleInvite}
         />
-      </ExpandableSettingsRow>
-      <ExpandableSettingsRow
-        icon={<Ban size={ICON_SIZE} color={iconColor} />}
-        label={t('settings.excludedIngredients.title')}
-        value={excludedIngredients.length}
-        expanded={openSection === 'excludedIngredients'}
-        onToggle={() => toggleSection('excludedIngredients')}
-      >
-        <ExcludedIngredientsEditor
-          value={excludedIngredients}
-          onChange={(v) => debouncedSave({ excludedIngredients: v })}
+
+        <SectionHeader css={css}>{t('settings.sections.about')}</SectionHeader>
+        <SettingsRow
+          icon={<Info size={ICON_SIZE} color={iconColor} />}
+          label={t('settings.about.version')}
+          value={t('settings.about.appVersion')}
+          onPress={() => showToast({ type: 'info', message: t('common.comingSoon') })}
         />
-      </ExpandableSettingsRow>
 
-      <SectionHeader css={css}>{t('settings.sections.appPreferences')}</SectionHeader>
-      <SettingsRow
-        icon={<Globe size={ICON_SIZE} color={iconColor} />}
-        label={t('settings.appPrefs.language')}
-        value={languageLabel}
-        onPress={() => setLanguageSheetVisible(true)}
-      />
-      <SettingsRow
-        icon={<Palette size={ICON_SIZE} color={iconColor} />}
-        label={t('settings.appPrefs.theme')}
-        value={themeLabel}
-        onPress={() => setThemeSheetVisible(true)}
-      />
-      <View
-        style={[
-          styles.toggleRow,
-          {
-            backgroundColor: css.palette.surfaceCard,
-            borderBottomColor: css.palette.neutral200,
-            paddingVertical: 14,
-            paddingHorizontal: 16,
-          },
-        ]}
-      >
-        <View style={styles.toggleIcon}>
-          <MapPin size={ICON_SIZE} color={iconColor} />
-        </View>
-        <Text
-          style={{
-            flex: 1,
-            fontFamily: css.typography.fontUI,
-            fontSize: css.typography.bodySmSize,
-            color: css.palette.neutral900,
-          }}
-        >
-          {t('settings.appPrefs.location')}
-        </Text>
-        <Text
-          style={{
-            fontFamily: css.typography.fontUI,
-            fontSize: css.typography.h6Size,
-            color: css.palette.neutral500,
-            marginRight: 8,
-          }}
-        >
-          {locationConsent ? t('settings.appPrefs.locationOn') : t('settings.appPrefs.locationOff')}
-        </Text>
-        <LocationToggle />
-      </View>
-      <SettingsRow
-        icon={<Bell size={ICON_SIZE} color={iconColor} />}
-        label={t('settings.appPrefs.notifications')}
-        value={t('common.comingSoon')}
-        onPress={() => showToast({ type: 'info', message: t('common.comingSoon') })}
-      />
+        <SectionHeader css={css}>{t('settings.sections.danger')}</SectionHeader>
+        <SettingsRow
+          icon={<LogOut size={ICON_SIZE} color={dangerIconColor} />}
+          label={t('settings.danger.logout')}
+          danger
+          onPress={confirmLogout}
+        />
+        <SettingsRow
+          icon={<Trash2 size={ICON_SIZE} color={dangerIconColor} />}
+          label={t('settings.danger.delete')}
+          danger
+          onPress={confirmDelete}
+        />
 
-      <SectionHeader css={css}>{t('settings.sections.social')}</SectionHeader>
-      <SettingsRow
-        icon={<Users size={ICON_SIZE} color={iconColor} />}
-        label={t('settings.socialSection.invite')}
-        onPress={handleInvite}
-      />
+        <View style={[styles.bottomPadding, { height: css.spacing.lg }]} />
 
-      <SectionHeader css={css}>{t('settings.sections.about')}</SectionHeader>
-      <SettingsRow
-        icon={<Info size={ICON_SIZE} color={iconColor} />}
-        label={t('settings.about.version')}
-        value={t('settings.about.appVersion')}
-        onPress={() => showToast({ type: 'info', message: t('common.comingSoon') })}
-      />
-
-      <SectionHeader css={css}>{t('settings.sections.danger')}</SectionHeader>
-      <SettingsRow
-        icon={<LogOut size={ICON_SIZE} color={dangerIconColor} />}
-        label={t('settings.danger.logout')}
-        danger
-        onPress={confirmLogout}
-      />
-      <SettingsRow
-        icon={<Trash2 size={ICON_SIZE} color={dangerIconColor} />}
-        label={t('settings.danger.delete')}
-        danger
-        onPress={confirmDelete}
-      />
-
-      <View style={[styles.bottomPadding, { height: css.spacing.lg }]} />
-
+        <ThemePickerSheet visible={themeSheetVisible} onClose={() => setThemeSheetVisible(false)} />
+        <LanguagePickerSheet
+          visible={languageSheetVisible}
+          onClose={() => setLanguageSheetVisible(false)}
+        />
+        <DietMultiSelect visible={dietPickerVisible} onClose={() => setDietPickerVisible(false)} />
+        <NutritionalGoalPicker
+          visible={goalPickerVisible}
+          onClose={() => setGoalPickerVisible(false)}
+        />
+      </ProfileScreenContainer>
+      {/* Outside the container's ScrollView: a <Modal> stays its child in the
+          React tree, and that ScrollView would take the first tap to dismiss
+          the keyboard, so "Save" or a suggestion needed two taps. */}
       {modalKind ? (
         <EditModal
           schemaKind={modalKind}
@@ -546,18 +562,7 @@ export default function SettingsScreen({ navigation }) {
           t={t}
         />
       ) : null}
-
-      <ThemePickerSheet visible={themeSheetVisible} onClose={() => setThemeSheetVisible(false)} />
-      <LanguagePickerSheet
-        visible={languageSheetVisible}
-        onClose={() => setLanguageSheetVisible(false)}
-      />
-      <DietMultiSelect visible={dietPickerVisible} onClose={() => setDietPickerVisible(false)} />
-      <NutritionalGoalPicker
-        visible={goalPickerVisible}
-        onClose={() => setGoalPickerVisible(false)}
-      />
-    </ProfileScreenContainer>
+    </>
   );
 }
 
@@ -593,7 +598,7 @@ function EditModal({ schemaKind, draft, setDraft, message, isSaving, onSave, onC
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <KeyboardAvoidingView
         style={[styles.modalOverlay, { backgroundColor: css.palette.overlayDark }]}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
       >
         <View
           style={[
