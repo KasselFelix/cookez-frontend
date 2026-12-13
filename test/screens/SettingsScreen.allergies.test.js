@@ -147,6 +147,19 @@ describe('SettingsScreen, allergies modal', () => {
       expect(screen.queryByTestId('allergy-suggestions')).toBeNull();
     });
 
+    it('scrolls the suggestions into view as they appear', async () => {
+      const { ScrollView } = require('react-native');
+      const scrollToEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd');
+      await openModal();
+      await fireEvent.changeText(field(), 'kiwi, ana');
+      const suggestions = await screen.findByTestId('allergy-suggestions');
+      expect(scrollToEnd).not.toHaveBeenCalled();
+
+      await fireEvent(suggestions, 'layout', { nativeEvent: { layout: { height: 120 } } });
+      expect(scrollToEnd).toHaveBeenCalledWith({ animated: true });
+      scrollToEnd.mockRestore();
+    });
+
     it('says when no ingredient carries the term', async () => {
       await openModal();
       await fireEvent.changeText(field(), 'fraise');

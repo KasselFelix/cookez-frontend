@@ -18,10 +18,12 @@ const MIN_TERM_LENGTH = 2;
 const MAX_SUGGESTIONS = 5;
 
 /**
- * @param {{ text?: string, onPick: (name: string) => void }} props
- *   `text` is the comma-separated free text; `onPick` gets the picked name.
+ * @param {{ text?: string, onPick: (name: string) => void, onShown?: () => void }} props
+ *   `text` is the comma-separated free text; `onPick` gets the picked name;
+ *   `onShown` runs once the suggestions or the caption are laid out (and again
+ *   when their size changes), so the parent can scroll them into view.
  */
-export default function AllergyTermSuggestions({ text = '', onPick }) {
+export default function AllergyTermSuggestions({ text = '', onPick, onShown }) {
   const css = useTheme();
   const t = useT();
   const token = useSelector((state) => state.user.value?.token);
@@ -59,14 +61,14 @@ export default function AllergyTermSuggestions({ text = '', onPick }) {
 
   if (answer.names.length === 0) {
     return (
-      <Text testID="allergy-suggestions-none" style={captionStyle}>
+      <Text testID="allergy-suggestions-none" style={captionStyle} onLayout={onShown}>
         {t('settings.modals.allergySuggestionsNone', { term })}
       </Text>
     );
   }
 
   return (
-    <View testID="allergy-suggestions">
+    <View testID="allergy-suggestions" onLayout={onShown}>
       <Text style={captionStyle}>{t('settings.modals.allergySuggestionsTitle')}</Text>
       <View style={styles.wrap} accessibilityRole="list">
         {answer.names.map((name) => (

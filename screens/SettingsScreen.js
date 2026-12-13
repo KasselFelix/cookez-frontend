@@ -16,7 +16,7 @@
 // `user.settings.diet` (single string). Saving always writes the new
 // `dietRestrictions` array via the new PUT /users/profile endpoint.
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -590,6 +590,10 @@ function SectionHeader({ children, css }) {
 
 function EditModal({ schemaKind, draft, setDraft, message, isSaving, onSave, onClose, css, t }) {
   const schema = useMemo(() => buildSchema(schemaKind, t), [schemaKind, t]);
+  // The allergy suggestions sit at the bottom of the scroll area, under the
+  // keyboard once it opens: scroll them into view as they appear.
+  const scrollRef = useRef(null);
+  const showSuggestions = () => scrollRef.current?.scrollToEnd({ animated: true });
   if (!schema) return null;
   // Saved, with a notice to read: only "Close" is left.
   const savedWithNotice = message?.type === 'warning' || message?.type === 'info';
@@ -626,6 +630,7 @@ function EditModal({ schemaKind, draft, setDraft, message, isSaving, onSave, onC
             {schema.title}
           </Text>
           <ScrollView
+            ref={scrollRef}
             style={styles.modalScroll}
             contentContainerStyle={[styles.modalScrollContent, { paddingBottom: css.spacing.sm }]}
             keyboardShouldPersistTaps="handled"
@@ -682,6 +687,7 @@ function EditModal({ schemaKind, draft, setDraft, message, isSaving, onSave, onC
                   <View style={{ marginTop: css.spacing.xs }}>
                     <AllergyTermSuggestions
                       text={draft.allergy}
+                      onShown={showSuggestions}
                       onPick={(name) =>
                         setDraft((d) => ({
                           ...d,
