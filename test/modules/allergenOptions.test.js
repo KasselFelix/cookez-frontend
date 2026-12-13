@@ -1,4 +1,10 @@
-import { ALLERGEN_KEYS, joinAllergies, splitAllergies } from '../../modules/allergenOptions';
+import {
+  ALLERGEN_KEYS,
+  joinAllergies,
+  lastAllergyTerm,
+  replaceLastAllergyTerm,
+  splitAllergies,
+} from '../../modules/allergenOptions';
 import en from '../../i18n/translations/en.json';
 import fr from '../../i18n/translations/fr.json';
 
@@ -30,5 +36,18 @@ describe('allergenOptions', () => {
     const stored = ['peanuts', 'arachides', 'crustacés'];
     const { keys, other } = splitAllergies(stored);
     expect(joinAllergies(keys, other).sort()).toEqual([...stored].sort());
+  });
+
+  it('reads the term being typed, after the last comma', () => {
+    expect(lastAllergyTerm('kiwi, ana')).toBe('ana');
+    expect(lastAllergyTerm(' ana ')).toBe('ana');
+    expect(lastAllergyTerm('kiwi, ')).toBe('');
+    expect(lastAllergyTerm(undefined)).toBe('');
+  });
+
+  it('replaces the term being typed with the picked name and opens the next one', () => {
+    expect(replaceLastAllergyTerm('kiwi,  ana', 'pineapple')).toBe('kiwi, pineapple, ');
+    expect(replaceLastAllergyTerm('ana', 'pineapple')).toBe('pineapple, ');
+    expect(replaceLastAllergyTerm(undefined, 'pineapple')).toBe('pineapple, ');
   });
 });

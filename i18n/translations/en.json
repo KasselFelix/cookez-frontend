@@ -284,6 +284,9 @@
       "allergiesPlaceholder": "e.g. kiwi, pineapple",
       "allergiesUnknownTitle": "Unrecognized terms",
       "allergiesUnknownMessage": "No ingredient has this name: {{terms}}. These words will hide almost no recipe: check the spelling or try another name, and always check the ingredients.",
+      "allergySuggestionsTitle": "Recipe ingredients:",
+      "allergySuggestionsNone": "No recipe ingredient is named \"{{term}}\". Check the spelling or try another name.",
+      "allergySuggestionA11y": "Choose {{name}}",
       "allergiesMatchedTitle": "Allergies saved",
       "allergiesMatchedMessage": "Recipes that contain {{terms}} will be hidden. A product that contains them under another name stays visible: always check the ingredients."
     },

@@ -114,6 +114,56 @@ describe('SettingsScreen, allergies modal', () => {
     expect(screen.queryByLabelText(/Other allergies|Autres allergies/)).toBeNull();
   });
 
+  describe('suggestions for the term being typed', () => {
+    const catalog = { ana: ['pineapple', 'pineapple juice'], kiwi: ['kiwi', 'frozen kiwi'] };
+
+    beforeEach(() => {
+      global.fetch = jest.fn(async (url) => {
+        const match = String(url).match(/\/ingredients\/search\?q=([^&]*)/);
+        const names = match ? (catalog[decodeURIComponent(match[1])] ?? []) : [];
+        return {
+          ok: true,
+          status: 200,
+          json: async () =>
+            match
+              ? { result: true, ingredients: names.map((name, i) => ({ _id: `id${i}`, name })) }
+              : { result: true, updated: {} },
+        };
+      });
+    });
+
+    const field = () => screen.getByLabelText(/Other allergies|Autres allergies/);
+
+    it('suggests the catalog names an alias stands for, and picks one', async () => {
+      await openModal();
+      await fireEvent.changeText(field(), 'kiwi, ana');
+
+      expect(await screen.findByTestId('allergy-suggestions')).toBeTruthy();
+      const searches = global.fetch.mock.calls.filter(([url]) => String(url).includes('search'));
+      expect(searches.map(([url]) => url)).toEqual([expect.stringContaining('q=ana&')]);
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Choose pineapple' }));
+      expect(field().props.value).toBe('kiwi, pineapple, ');
+      expect(screen.queryByTestId('allergy-suggestions')).toBeNull();
+    });
+
+    it('says when no ingredient carries the term', async () => {
+      await openModal();
+      await fireEvent.changeText(field(), 'fraise');
+      expect(await screen.findByTestId('allergy-suggestions-none')).toHaveTextContent(/fraise/);
+    });
+
+    it('suggests nothing for a term that already is an ingredient name', async () => {
+      await openModal();
+      await fireEvent.changeText(field(), 'kiwi');
+      await waitFor(() =>
+        expect(global.fetch.mock.calls.some(([url]) => String(url).includes('q=kiwi'))).toBe(true),
+      );
+      expect(screen.queryByTestId('allergy-suggestions')).toBeNull();
+      expect(screen.queryByTestId('allergy-suggestions-none')).toBeNull();
+    });
+  });
+
   it('shows a failed save inside the modal, cleared by the next edit', async () => {
     global.fetch = jest.fn(async () => {
       throw new Error('Network request failed');

@@ -37,6 +37,30 @@ export function splitAllergies(allergy = []) {
  * @param {string} [other] comma-separated terms
  * @returns {string[]}
  */
+/**
+ * The term being typed in the free text: the one after the last comma.
+ * @param {string} [other] comma-separated terms
+ * @returns {string}
+ */
+export function lastAllergyTerm(other = '') {
+  return (other ?? '').split(',').pop().trim();
+}
+
+/**
+ * Replace the term being typed with a picked name, and open the next term.
+ * @param {string} [other] comma-separated terms
+ * @param {string} name
+ * @returns {string}
+ */
+export function replaceLastAllergyTerm(other = '', name) {
+  const done = (other ?? '')
+    .split(',')
+    .slice(0, -1)
+    .map((term) => term.trim())
+    .filter(Boolean);
+  return [...done, name].join(', ') + ', ';
+}
+
 export function joinAllergies(keys = [], other = '') {
   const terms = other
     .split(',')

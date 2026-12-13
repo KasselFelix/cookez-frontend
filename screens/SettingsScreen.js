@@ -52,7 +52,7 @@ import {
 } from 'lucide-react-native';
 import { useDispatch, useSelector } from 'react-redux';
 
-import { joinAllergies, splitAllergies } from '../modules/allergenOptions';
+import { joinAllergies, replaceLastAllergyTerm, splitAllergies } from '../modules/allergenOptions';
 import { patchUserSettings, putUserProfile } from '../modules/recipesApi';
 import { profileErrorKey } from '../modules/profileErrors';
 import { clearCache as clearRecipeCache } from '../modules/recipeCache';
@@ -76,6 +76,7 @@ import ProfileScreenContainer from '../components/profile/ProfileScreenContainer
 import SettingsRow from '../components/profile/SettingsRow';
 import ThemePickerSheet from '../components/profile/ThemePickerSheet';
 import AllergenChips from '../components/settings/AllergenChips';
+import AllergyTermSuggestions from '../components/settings/AllergyTermSuggestions';
 import ExcludedIngredientsEditor from '../components/settings/ExcludedIngredientsEditor';
 import TagPreferencesEditor from '../components/settings/TagPreferencesEditor';
 import { useTheme, useThemeControls } from '../contexts/ThemeProvider';
@@ -672,6 +673,19 @@ function EditModal({ schemaKind, draft, setDraft, message, isSaving, onSave, onC
                   onChangeText={(v) => setDraft((d) => ({ ...d, [key]: v }))}
                   {...rest}
                 />
+                {key === 'allergy' ? (
+                  <View style={{ marginTop: css.spacing.xs }}>
+                    <AllergyTermSuggestions
+                      text={draft.allergy}
+                      onPick={(name) =>
+                        setDraft((d) => ({
+                          ...d,
+                          allergy: replaceLastAllergyTerm(d.allergy, name),
+                        }))
+                      }
+                    />
+                  </View>
+                ) : null}
               </View>
             ))}
           </ScrollView>
