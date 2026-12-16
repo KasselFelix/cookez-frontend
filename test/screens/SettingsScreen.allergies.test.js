@@ -166,6 +166,24 @@ describe('SettingsScreen, allergies modal', () => {
       expect(await screen.findByTestId('allergy-suggestions-none')).toHaveTextContent(/fraise/);
     });
 
+    it('never calls a term unknown when the search fails', async () => {
+      global.fetch.mockImplementation(async (url) =>
+        String(url).includes('/ingredients/search')
+          ? { ok: false, status: 502, json: async () => ({ result: false }) }
+          : { ok: true, status: 200, json: async () => ({ result: true, updated: {} }) },
+      );
+      await openModal();
+      await fireEvent.changeText(field(), 'peanut');
+      await waitFor(() =>
+        expect(global.fetch.mock.calls.some(([url]) => String(url).includes('q=peanut'))).toBe(
+          true,
+        ),
+      );
+      await act(async () => {});
+      expect(screen.queryByTestId('allergy-suggestions-none')).toBeNull();
+      expect(screen.queryByTestId('allergy-suggestions')).toBeNull();
+    });
+
     it('suggests nothing for a term that already is an ingredient name', async () => {
       await openModal();
       await fireEvent.changeText(field(), 'kiwi');

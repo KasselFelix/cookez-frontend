@@ -37,8 +37,13 @@ export default function AllergyTermSuggestions({ text = '', onPick, onShown }) {
     const timer = setTimeout(async () => {
       const { ok, data } = await searchIngredients(token, term);
       if (stale) return;
-      const names =
-        ok && Array.isArray(data?.ingredients) ? data.ingredients.map((i) => i.name) : [];
+      // A failed search (offline, server error) says nothing of the term: no
+      // suggestion, and never "no ingredient has this name".
+      if (!ok || !Array.isArray(data?.ingredients)) {
+        setAnswer({ term, names: null });
+        return;
+      }
+      const names = data.ingredients.map((i) => i.name);
       setAnswer({ term, names: [...new Set(names)].slice(0, MAX_SUGGESTIONS) });
     }, SEARCH_DEBOUNCE_MS);
     return () => {
@@ -47,7 +52,7 @@ export default function AllergyTermSuggestions({ text = '', onPick, onShown }) {
     };
   }, [term, token]);
 
-  if (term.length < MIN_TERM_LENGTH || answer.term !== term) return null;
+  if (term.length < MIN_TERM_LENGTH || answer.term !== term || !answer.names) return null;
   // The term already is an ingredient name: nothing to suggest.
   if (answer.names.some((name) => name.toLowerCase() === term.toLowerCase())) return null;
 
