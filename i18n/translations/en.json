@@ -260,7 +260,7 @@
     },
     "about": {
       "version": "Version",
-      "appVersion": "v2.0.0"
+      "appVersion": "v{{version}}"
     },
     "danger": {
       "logout": "Log out",

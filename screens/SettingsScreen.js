@@ -30,6 +30,7 @@ import {
   View,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
 import {
   Ban,
   Bell,
@@ -92,6 +93,9 @@ export default function SettingsScreen({ navigation }) {
   const user = useSelector((state) => state.user.value);
   const localeMode = useSelector((state) => state?.locale?.value?.lang ?? 'system');
   const { themeKey } = useThemeControls();
+  // `version` from app.json, as shipped by the running build or update. Expo Go
+  // gives the project's config too, where the native app version would be Expo Go's.
+  const appVersion = Constants.expoConfig?.version;
 
   const [modalKind, setModalKind] = useState(null);
   const [draft, setDraft] = useState({});
@@ -515,7 +519,7 @@ export default function SettingsScreen({ navigation }) {
         <SettingsRow
           icon={<Info size={ICON_SIZE} color={iconColor} />}
           label={t('settings.about.version')}
-          value={t('settings.about.appVersion')}
+          value={appVersion ? t('settings.about.appVersion', { version: appVersion }) : undefined}
           onPress={() => showToast({ type: 'info', message: t('common.comingSoon') })}
         />
 
