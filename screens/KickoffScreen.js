@@ -564,19 +564,29 @@ export default function KickoffScreen({ navigation }) {
             <View style={styles.buttonsCameraContainer}>
               <TouchableOpacity
                 onPress={() => setType(type === 'back' ? 'front' : 'back')}
+                testID="kickoff-camera-flip"
+                accessibilityRole="button"
+                accessibilityLabel={t('kickoff.camera.flipA11y')}
                 style={styles.buttonsCamera}
               >
-                <FontAwesome name="rotate-right" size={25} color={css.palette.white} />
+                <FontAwesome name="rotate-right" size={25} color={css.flow.cameraButtonIcon} />
               </TouchableOpacity>
 
               <TouchableOpacity
                 onPress={() => setFlashMode(flashMode === 'off' ? 'on' : 'off')}
+                testID="kickoff-camera-flash"
+                accessibilityRole="button"
+                accessibilityLabel={
+                  flashMode === 'off'
+                    ? t('kickoff.camera.flashOnA11y')
+                    : t('kickoff.camera.flashOffA11y')
+                }
                 style={styles.buttonsCamera}
               >
                 <FontAwesome
                   name="flash"
                   size={25}
-                  color={flashMode === 'off' ? css.palette.white : '#e8be4b'}
+                  color={flashMode === 'off' ? css.flow.cameraButtonIcon : css.flow.flashOn}
                 />
               </TouchableOpacity>
             </View>
@@ -825,11 +835,11 @@ const makeStyles = (css) =>
     },
 
     buttonsCamera: {
-      width: 44,
-      height: 44,
+      width: 48,
+      height: 48,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: 'rgba(0, 0, 0, 0.2)',
+      backgroundColor: css.flow.cameraButtonBg,
       borderRadius: css.radius.pill,
     },
 

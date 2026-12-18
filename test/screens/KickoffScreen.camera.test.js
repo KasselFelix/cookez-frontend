@@ -1,10 +1,12 @@
 // Camera permission on Kickoff: the system asks by itself only the first
 // time; after a refusal the camera frame says why and offers to allow it,
 // or to open the settings once the refusal is final, while the search and
-// the home button stay available.
+// the home button stay available. The flip and flash buttons over the
+// preview are named for screen readers.
 import React from 'react';
-import { AppState, Linking } from 'react-native';
+import { AppState, Linking, StyleSheet } from 'react-native';
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { THEMES } from '../../styles/themes';
 import { renderWithProviders } from '../helpers/renderWithProviders';
 import { makeLoggedOutUserState } from '../factories/user';
 import AuthGateProvider from '../../contexts/AuthGateProvider';
@@ -24,6 +26,17 @@ jest.mock('expo-camera', () => {
 
 const DENIED = { granted: false, status: 'denied', canAskAgain: true };
 const DENIED_FOR_GOOD = { granted: false, status: 'denied', canAskAgain: false };
+
+// Color of the glyph a FontAwesome icon renders inside a button.
+const iconColor = (node) => {
+  const color = StyleSheet.flatten(node.props?.style)?.color;
+  if (color) return color;
+  for (const child of node.children ?? []) {
+    const found = typeof child === 'object' ? iconColor(child) : undefined;
+    if (found) return found;
+  }
+  return undefined;
+};
 
 const renderKickoff = () =>
   renderWithProviders(
@@ -86,6 +99,19 @@ describe('KickoffScreen camera permission', () => {
     expect(openSettings).toHaveBeenCalledTimes(1);
     expect(mockRequestPermission).not.toHaveBeenCalled();
     openSettings.mockRestore();
+  });
+
+  it('names the flip and flash buttons, 48 wide, the lit flash in the theme amber', async () => {
+    mockPermission = { granted: true, status: 'granted', canAskAgain: true };
+    await renderKickoff();
+    const flip = screen.getByRole('button', { name: 'Switch camera' });
+    expect(StyleSheet.flatten(flip.props.style)).toMatchObject({ width: 48, height: 48 });
+
+    const flash = screen.getByRole('button', { name: 'Turn the flash on' });
+    expect(StyleSheet.flatten(flash.props.style)).toMatchObject({ width: 48, height: 48 });
+    await fireEvent.press(flash);
+    const lit = screen.getByRole('button', { name: 'Turn the flash off' });
+    expect(iconColor(lit)).toBe(THEMES.light.flow.flashOn);
   });
 
   it('reads the permission again when the app comes back from the settings', async () => {

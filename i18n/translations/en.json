@@ -464,7 +464,10 @@
     "camera": {
       "denied": "Allow the camera to recognise your ingredients from a photo. You can also add them with the search.",
       "allow": "Allow the camera",
-      "openSettings": "Open settings"
+      "openSettings": "Open settings",
+      "flipA11y": "Switch camera",
+      "flashOnA11y": "Turn the flash on",
+      "flashOffA11y": "Turn the flash off"
     }
   },
   "recap": {

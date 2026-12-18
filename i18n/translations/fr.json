@@ -464,7 +464,10 @@
     "camera": {
       "denied": "Autorisez l'appareil photo pour reconnaître vos ingrédients sur une photo. Vous pouvez aussi les ajouter par la recherche.",
       "allow": "Autoriser l'appareil photo",
-      "openSettings": "Ouvrir les réglages"
+      "openSettings": "Ouvrir les réglages",
+      "flipA11y": "Changer de caméra",
+      "flashOnA11y": "Allumer le flash",
+      "flashOffA11y": "Éteindre le flash"
     }
   },
   "recap": {
