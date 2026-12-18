@@ -1,6 +1,7 @@
 // The user previews their own profile as others see it (PublicProfileScreen)
-// from the Profile top bar and from Settings, next to Personal info. In the
-// preview, "Edit profile" leads back to Settings without stacking a second one.
+// from the Profile top bar and from Settings, next to Personal info. The
+// preview is the same screen others see, Follow button included, which only
+// explains the preview: no follow request for one's own profile.
 import React from 'react';
 import { fireEvent, screen } from '@testing-library/react-native';
 
@@ -25,7 +26,6 @@ const answer = (url) => {
 
 const makeNavigation = () => ({
   navigate: jest.fn(),
-  popTo: jest.fn(),
   goBack: jest.fn(),
   reset: jest.fn(),
   setParams: jest.fn(),
@@ -69,16 +69,24 @@ describe('own profile preview', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('PublicProfile', { username: 'chef' });
   });
 
-  it('goes back to Settings from the preview instead of stacking another one', async () => {
-    const navigation = makeNavigation();
-    await renderScreen(
-      <PublicProfileScreen navigation={navigation} route={{ params: { username: 'chef' } }} />,
-      'en',
-    );
+  it.each([
+    ['fr', 'Suivre', 'Aperçu : votre profil tel que les autres le voient.'],
+    ['en', 'Follow', 'Preview: your profile as others see it.'],
+  ])(
+    'shows the Follow button others see, which only explains the preview, in %s',
+    async (lang, follow, notice) => {
+      const navigation = makeNavigation();
+      await renderScreen(
+        <PublicProfileScreen navigation={navigation} route={{ params: { username: 'chef' } }} />,
+        lang,
+      );
+      const callsBefore = global.fetch.mock.calls.length;
 
-    await fireEvent.press(await screen.findByLabelText('Edit profile'));
+      await fireEvent.press(await screen.findByRole('button', { name: follow }));
 
-    expect(navigation.popTo).toHaveBeenCalledWith('Settings');
-    expect(navigation.navigate).not.toHaveBeenCalled();
-  });
+      expect(await screen.findByText(notice)).toBeTruthy();
+      expect(global.fetch.mock.calls.slice(callsBefore).map(([url]) => url)).toEqual([]);
+      expect(navigation.navigate).not.toHaveBeenCalled();
+    },
+  );
 });

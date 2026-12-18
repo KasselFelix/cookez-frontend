@@ -218,7 +218,13 @@ export default function PublicProfileScreen({ navigation, route }) {
   }, [fetchProfile, fetchRecipes]);
 
   const handleFollow = async () => {
-    if (!currentUser?.token || !username || isSelf) return;
+    // Own profile = the preview from Profile or Settings: it shows the same
+    // Follow button as everyone else sees, which only explains the preview.
+    if (isSelf) {
+      showToast({ type: 'info', message: t('publicProfile.previewNotice') });
+      return;
+    }
+    if (!currentUser?.token || !username) return;
     const next = !isFollowing;
     dispatch(setFollowOptimistic({ username, value: next }));
     try {
@@ -384,71 +390,36 @@ export default function PublicProfileScreen({ navigation, route }) {
           subtitleOverride={subtitle}
           showChips={false}
         />
-        {isSelf ? (
-          <TouchableOpacity
-            style={[
-              styles.followBtn,
-              {
-                backgroundColor: css.palette.neutral900,
-                borderRadius: css.radius.pill,
-                marginTop: css.spacing.cardGap,
-                paddingHorizontal: css.spacing.xl,
-                paddingVertical: css.spacing.sm,
-              },
-            ]}
-            // Own profile = the preview opened from Settings or the Profile tab.
-            // popTo returns to Settings when it is below, else replaces the
-            // preview with it; navigate would stack a second Settings.
-            onPress={() => navigation.popTo('Settings')}
-            accessibilityRole="button"
-            accessibilityLabel={t('publicProfile.editProfile')}
+        <TouchableOpacity
+          style={[
+            styles.followBtn,
+            {
+              backgroundColor: isFollowing ? 'transparent' : css.palette.neutral900,
+              borderRadius: css.radius.pill,
+              marginTop: css.spacing.cardGap,
+              paddingHorizontal: css.spacing.xl,
+              paddingVertical: css.spacing.sm,
+              borderWidth: isFollowing ? 1.5 : 0,
+              borderColor: css.palette.neutral900,
+            },
+          ]}
+          onPress={handleFollow}
+          accessibilityRole="button"
+          accessibilityState={{ selected: isFollowing }}
+          accessibilityLabel={isFollowing ? t('publicProfile.unfollow') : t('publicProfile.follow')}
+        >
+          <Text
+            style={{
+              fontFamily: css.typography.fontUI,
+              color: isFollowing ? css.palette.neutral900 : css.palette.white,
+              fontWeight: '600',
+              fontSize: css.typography.h6Size,
+              lineHeight: css.typography.h6Line,
+            }}
           >
-            <Text
-              style={{
-                fontFamily: css.typography.fontUI,
-                color: css.palette.white,
-                fontWeight: '600',
-                fontSize: css.typography.h6Size,
-                lineHeight: css.typography.h6Line,
-              }}
-            >
-              {t('publicProfile.editProfile')}
-            </Text>
-          </TouchableOpacity>
-        ) : (
-          <TouchableOpacity
-            style={[
-              styles.followBtn,
-              {
-                backgroundColor: isFollowing ? 'transparent' : css.palette.neutral900,
-                borderRadius: css.radius.pill,
-                marginTop: css.spacing.cardGap,
-                paddingHorizontal: css.spacing.xl,
-                paddingVertical: css.spacing.sm,
-                borderWidth: isFollowing ? 1.5 : 0,
-                borderColor: css.palette.neutral900,
-              },
-            ]}
-            onPress={handleFollow}
-            accessibilityRole="button"
-            accessibilityState={{ selected: isFollowing }}
-            accessibilityLabel={
-              isFollowing ? t('publicProfile.unfollow') : t('publicProfile.follow')
-            }
-          >
-            <Text
-              style={{
-                fontFamily: css.typography.fontUI,
-                color: isFollowing ? css.palette.neutral900 : css.palette.white,
-                fontWeight: '600',
-                fontSize: css.typography.h6Size,
-                lineHeight: css.typography.h6Line,
-              }}
-            >
-              {isFollowing ? t('publicProfile.unfollow') : t('publicProfile.follow')}
-            </Text>
-          </TouchableOpacity>
-        )}
+            {isFollowing ? t('publicProfile.unfollow') : t('publicProfile.follow')}
+          </Text>
+        </TouchableOpacity>
 
         <Text
           style={[
