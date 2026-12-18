@@ -2,7 +2,7 @@
 //
 // Additions on top of the first refactor:
 //   - Bell button → Notifications stack screen, with an unread badge.
-//   - Share button → native Share API with the public profile URL.
+//   - Share button → native Share API with the install link and username.
 //   - Badges tab fetches /users/me/badges (6 entries, only
 //     `first_recipe` is real for now; others render dimmed).
 //   - ProfileImpactStats card under stats (placeholder + (beta) label).
@@ -36,6 +36,7 @@ import {
   Bell,
   Bookmark,
   Clock,
+  Eye,
   LayoutGrid,
   Package,
   Settings as SettingsIcon,
@@ -52,6 +53,7 @@ import RecipeImage from '../components/recipe/RecipeImage';
 import { addPantryItem, getPantry, removePantryItem, updatePantryItem } from '../modules/pantryApi';
 import { putUserProfile } from '../modules/recipesApi';
 import { profileErrorKey } from '../modules/profileErrors';
+import { profileShareMessage } from '../modules/shareLinks';
 import {
   addItem,
   removeItem,
@@ -450,7 +452,7 @@ export default function ProfileScreen({ navigation, route }) {
   const handleShare = async () => {
     try {
       await Share.share({
-        message: t('profile.shareMessage', { username: user.username }),
+        message: profileShareMessage(t, user.username),
       });
     } catch {
       // User-cancelled share is not an error worth surfacing.
@@ -648,6 +650,14 @@ export default function ProfileScreen({ navigation, route }) {
         @{user.username}
       </Text>
       <View style={styles.topBarActions}>
+        <TopBarButton
+          label={t('profile.topBarPreview')}
+          onPress={() => navigation.navigate('PublicProfile', { username: user.username })}
+          testID="profile-preview"
+          css={css}
+        >
+          <Eye size={25} color={css.palette.neutral900} />
+        </TopBarButton>
         <TopBarButton label={t('profile.topBarShare')} onPress={handleShare} css={css}>
           <Share2 size={25} color={css.palette.neutral900} />
         </TopBarButton>

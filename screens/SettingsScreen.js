@@ -35,6 +35,7 @@ import {
   Ban,
   Bell,
   ChevronLeft,
+  Eye,
   Flag,
   Flame,
   Globe,
@@ -56,6 +57,7 @@ import { joinAllergies, replaceLastAllergyTerm, splitAllergies } from '../module
 import { patchUserSettings, putUserProfile } from '../modules/recipesApi';
 import { profileErrorKey } from '../modules/profileErrors';
 import { clearCache as clearRecipeCache } from '../modules/recipeCache';
+import { inviteMessage } from '../modules/shareLinks';
 import { exitToHome } from '../modules/sessionNavigation';
 import { setComments } from '../reducers/comment';
 import { clearIngredients } from '../reducers/ingredient';
@@ -299,7 +301,7 @@ export default function SettingsScreen({ navigation }) {
 
   const handleInvite = async () => {
     try {
-      await Share.share({ message: t('settings.socialSection.shareLink') });
+      await Share.share({ message: inviteMessage(t) });
     } catch {
       // Cancel is silent.
     }
@@ -377,6 +379,12 @@ export default function SettingsScreen({ navigation }) {
           label={t('settings.account.personal')}
           onPress={() => openModal('personal')}
           testID="settings-personal"
+        />
+        <SettingsRow
+          icon={<Eye size={ICON_SIZE} color={iconColor} />}
+          label={t('settings.account.publicProfile')}
+          onPress={() => navigation.navigate('PublicProfile', { username: user.username })}
+          testID="settings-public-profile"
         />
         <SettingsRow
           icon={<Lock size={ICON_SIZE} color={iconColor} />}

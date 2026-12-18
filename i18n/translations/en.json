@@ -96,6 +96,7 @@
     }
   },
   "profile": {
+    "topBarPreview": "View my public profile",
     "topBarShare": "Share profile",
     "topBarNotifications": "Notifications",
     "topBarSettings": "Settings",
@@ -181,7 +182,7 @@
     "avatarModalTitle": "Select your avatar",
     "avatarModalDismiss": "Dismiss avatar picker",
     "avatarChoose": "Choose {{name}}",
-    "shareMessage": "Discover {{username}} on Cookez: https://cookez.app/u/{{username}}",
+    "shareMessage": "Check out {{username}}'s profile on Cookez (Android): {{url}}",
     "impactStats": {
       "title": "Impact stats (beta)",
       "seasonal": "Seasonal this month",
@@ -238,6 +239,7 @@
     },
     "account": {
       "personal": "Personal info",
+      "publicProfile": "View my public profile",
       "security": "Security & password"
     },
     "culinary": {
@@ -256,7 +258,7 @@
     },
     "socialSection": {
       "invite": "Invite friends",
-      "shareLink": "Try Cookez with me: https://cookez.app/install"
+      "shareLink": "Try Cookez with me (Android): {{url}}"
     },
     "about": {
       "version": "Version",
@@ -386,7 +388,7 @@
     "headerMore": "More options",
     "follow": "Follow",
     "unfollow": "Following",
-    "editProfile": "Edit profile",
+    "previewNotice": "Preview: your profile as others see it.",
     "stats": {
       "recipes": "Recipes",
       "followers": "Followers",
