@@ -38,13 +38,15 @@ const iconColor = (node) => {
   return undefined;
 };
 
+const navigation = { navigate: jest.fn() };
+const kickoff = () => (
+  <AuthGateProvider>
+    <KickoffScreen navigation={navigation} />
+  </AuthGateProvider>
+);
+
 const renderKickoff = () =>
-  renderWithProviders(
-    <AuthGateProvider>
-      <KickoffScreen navigation={{ navigate: jest.fn() }} />
-    </AuthGateProvider>,
-    { preloadedState: { user: makeLoggedOutUserState() } },
-  );
+  renderWithProviders(kickoff(), { preloadedState: { user: makeLoggedOutUserState() } });
 
 beforeEach(() => {
   global.fetch = jest.fn(() => new Promise(() => {}));
@@ -56,6 +58,16 @@ describe('KickoffScreen camera permission', () => {
   it('asks the system by itself the first time', async () => {
     mockPermission = { granted: false, status: 'undetermined', canAskAgain: true };
     await renderKickoff();
+    expect(mockRequestPermission).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks only once even if a later read still says undetermined', async () => {
+    // The system dialog sends the app to the background; read on its
+    // return, the permission can still be undetermined just after a refusal.
+    mockPermission = { granted: false, status: 'undetermined', canAskAgain: true };
+    const { rerender } = await renderKickoff();
+    mockPermission = { granted: false, status: 'undetermined', canAskAgain: true };
+    await rerender(kickoff());
     expect(mockRequestPermission).toHaveBeenCalledTimes(1);
   });
 

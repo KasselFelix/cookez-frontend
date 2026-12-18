@@ -114,9 +114,14 @@ export default function KickoffScreen({ navigation }) {
   // The system asks by itself only the first time; after a refusal the
   // camera frame offers to allow it, or to open the settings once the
   // refusal is final. Coming back from the settings reads it again.
+  // Once per visit: the system dialog sends the app to the background, and
+  // the read on its return can still say "undetermined" right after a
+  // refusal, which would ask a second time.
   const [permission, requestPermission, getPermission] = useCameraPermissions();
+  const askedRef = useRef(false);
   useEffect(() => {
-    if (permission?.status === 'undetermined') {
+    if (permission?.status === 'undetermined' && !askedRef.current) {
+      askedRef.current = true;
       requestPermission();
     }
   }, [permission, requestPermission]);
