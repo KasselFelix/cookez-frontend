@@ -28,6 +28,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { Provider, useDispatch } from 'react-redux';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import addressIp from './modules/addressIp';
+import { installDevWarningFilter } from './modules/devWarnings';
 import { fetchSessionUser } from './modules/session';
 import { setupI18n } from './i18n';
 import { ThemeProvider } from './contexts/ThemeProvider';
@@ -77,6 +78,11 @@ SplashScreen.preventAutoHideAsync();
 // of the screen, tab bar included. Fatal errors still show their full-screen overlay.
 if (__DEV__ && process.env.EXPO_PUBLIC_E2E === '1') {
   LogBox.ignoreAllLogs(true);
+}
+
+// Library warnings Cookez cannot fix (list and reasons in modules/devWarnings.js).
+if (__DEV__) {
+  installDevWarningFilter();
 }
 
 const Tab = createBottomTabNavigator();
