@@ -36,6 +36,7 @@ import {
   Bell,
   Bookmark,
   Clock,
+  Eye,
   LayoutGrid,
   Package,
   Settings as SettingsIcon,
@@ -649,6 +650,14 @@ export default function ProfileScreen({ navigation, route }) {
         @{user.username}
       </Text>
       <View style={styles.topBarActions}>
+        <TopBarButton
+          label={t('profile.topBarPreview')}
+          onPress={() => navigation.navigate('PublicProfile', { username: user.username })}
+          testID="profile-preview"
+          css={css}
+        >
+          <Eye size={25} color={css.palette.neutral900} />
+        </TopBarButton>
         <TopBarButton label={t('profile.topBarShare')} onPress={handleShare} css={css}>
           <Share2 size={25} color={css.palette.neutral900} />
         </TopBarButton>

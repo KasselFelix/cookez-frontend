@@ -35,6 +35,7 @@ import {
   Ban,
   Bell,
   ChevronLeft,
+  Eye,
   Flag,
   Flame,
   Globe,
@@ -378,6 +379,12 @@ export default function SettingsScreen({ navigation }) {
           label={t('settings.account.personal')}
           onPress={() => openModal('personal')}
           testID="settings-personal"
+        />
+        <SettingsRow
+          icon={<Eye size={ICON_SIZE} color={iconColor} />}
+          label={t('settings.account.publicProfile')}
+          onPress={() => navigation.navigate('PublicProfile', { username: user.username })}
+          testID="settings-public-profile"
         />
         <SettingsRow
           icon={<Lock size={ICON_SIZE} color={iconColor} />}

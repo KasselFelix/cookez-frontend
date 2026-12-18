@@ -396,7 +396,10 @@ export default function PublicProfileScreen({ navigation, route }) {
                 paddingVertical: css.spacing.sm,
               },
             ]}
-            onPress={() => navigation.navigate('Settings')}
+            // Own profile = the preview opened from Settings or the Profile tab.
+            // popTo returns to Settings when it is below, else replaces the
+            // preview with it; navigate would stack a second Settings.
+            onPress={() => navigation.popTo('Settings')}
             accessibilityRole="button"
             accessibilityLabel={t('publicProfile.editProfile')}
           >

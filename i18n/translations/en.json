@@ -96,6 +96,7 @@
     }
   },
   "profile": {
+    "topBarPreview": "View my public profile",
     "topBarShare": "Share profile",
     "topBarNotifications": "Notifications",
     "topBarSettings": "Settings",
@@ -238,6 +239,7 @@
     },
     "account": {
       "personal": "Personal info",
+      "publicProfile": "View my public profile",
       "security": "Security & password"
     },
     "culinary": {
