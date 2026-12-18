@@ -484,7 +484,7 @@ export default function KickoffScreen({ navigation }) {
         hitSlop={10}
         style={styles.backButton}
       >
-        <FontAwesome name="home" size={22} color={css.palette.black} />
+        <FontAwesome name="home" size={22} color={css.flow.actionIcon} />
       </TouchableOpacity>
       <Modal
         visible={modalVisible}
@@ -659,6 +659,7 @@ export default function KickoffScreen({ navigation }) {
           <MyButton
             dataFlow={() => handleBtn()}
             testID="kickoff-next"
+            disabled={totalSlots === 0}
             text={nextText}
             textColor={css.flow.actionText}
             icon={{
@@ -850,11 +851,13 @@ const makeStyles = (css) =>
       position: 'absolute',
       top: Platform.OS === 'ios' ? 78 : 52,
       left: 12,
-      width: 44,
-      height: 44,
+      width: 48,
+      height: 48,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: css.palette.white,
+      // Same grey/teal (dark) or green/amber (light) disc as + and below,
+      // instead of a white disc glaring on the dark theme.
+      backgroundColor: css.flow.actionBg,
       borderRadius: css.radius.pill,
       zIndex: 10,
     },
@@ -983,8 +986,10 @@ const makeStyles = (css) =>
       zIndex: 3,
     },
 
+    // The word stays readable (4.5:1, flow.label) while the frame and the
+    // icon of an empty slot keep the faint placeholder ink.
     text: {
-      color: css.flow.placeholder,
+      color: css.flow.label,
     },
 
     containerButtonBottom: {

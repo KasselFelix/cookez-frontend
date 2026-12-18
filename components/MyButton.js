@@ -7,7 +7,8 @@ import buttonStyles from '../styles/Button';
 // `icon` is an optional `{ name, size?, color?, position? }` object that
 // renders a FontAwesome glyph alongside the text. `position: 'left' | 'right'`
 // (default left). `accessibilityLabel` falls back to `text` for screen readers
-// when the visible label is an icon only.
+// when the visible label is an icon only. `disabled` dims the button and
+// tells screen readers it does nothing yet.
 export default function MyButton({
   dataFlow,
   text,
@@ -16,6 +17,7 @@ export default function MyButton({
   accessibilityLabel,
   textColor,
   testID,
+  disabled = false,
 }) {
   const scaleAnim = useRef(new Animated.Value(0)).current;
 
@@ -48,9 +50,11 @@ export default function MyButton({
   const hasText = text !== undefined && text !== null && text !== '';
 
   return (
-    <View style={buttonStyles.buttonContainer}>
+    <View style={[buttonStyles.buttonContainer, disabled && styles.disabled]}>
       <TouchableOpacity
         testID={testID}
+        disabled={disabled}
+        accessibilityState={{ disabled }}
         style={buttonType}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
@@ -96,5 +100,9 @@ const styles = StyleSheet.create({
   },
   text: {
     // override zIndex via flow above; keep text alignment in line with icon
+  },
+  // Same dimming as the disabled steppers of Recap.
+  disabled: {
+    opacity: 0.4,
   },
 });
