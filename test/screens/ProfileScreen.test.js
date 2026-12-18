@@ -1,0 +1,249 @@
+// ProfileScreen as the user sees it: top bar, tabs, badges and the pantry
+// inventory. These tests pin the screen's behaviour so it can be split into
+// components and hooks without any visible change.
+import React from 'react';
+import { Share } from 'react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+
+import ProfileScreen from '../../screens/ProfileScreen';
+import { makeUserState } from '../factories/user';
+import { makeResponse } from '../mocks/api';
+import { renderWithProviders } from '../helpers/renderWithProviders';
+
+const TOKEN = 'a'.repeat(32);
+
+const item = (id, name, extra = {}) => ({
+  _id: id,
+  ingredient: { name, quantity: 100 },
+  quantity: 50,
+  storageLocation: 'fridge',
+  daysUntilExpiry: 10,
+  ...extra,
+});
+
+const PANTRY = [
+  item('p1', 'Tomato'),
+  item('p2', 'Rice', { storageLocation: 'pantry', quantity: 10 }),
+  item('p3', 'Milk', { daysUntilExpiry: -1 }),
+  item('p4', 'Butter', { daysUntilExpiry: 1 }),
+];
+
+const SERVER_BADGES = [
+  { key: 'first_recipe', label: 'First recipe', unlocked: true },
+  { key: 'top_chef', label: 'Top chef', unlocked: false },
+];
+
+function answers({ unread = 0, badges = SERVER_BADGES, pantry = PANTRY, deleteOk = true } = {}) {
+  return (url, init = {}) => {
+    const u = String(url);
+    if (u.includes('/notifications')) return makeResponse({ result: true, unread });
+    if (u.includes('/badges')) {
+      if (badges === null) return Promise.reject(new Error('offline'));
+      return makeResponse({ result: true, badges });
+    }
+    if (u.includes('/inventory/') && init.method === 'DELETE') {
+      return deleteOk
+        ? makeResponse({ result: true })
+        : makeResponse({ result: false, error: 'Server down' }, { status: 500, ok: false });
+    }
+    return makeResponse({ result: true, items: pantry });
+  };
+}
+
+const makeNavigation = () => ({ navigate: jest.fn(), setParams: jest.fn() });
+
+async function renderProfile({ route, user = {}, ...opts } = {}) {
+  global.fetch.mockImplementation(answers(opts));
+  const navigation = makeNavigation();
+  const utils = await renderWithProviders(<ProfileScreen navigation={navigation} route={route} />, {
+    preloadedState: {
+      user: makeUserState({ username: 'chef', token: TOKEN, ...user }),
+      locale: { value: { lang: 'en' } },
+    },
+  });
+  return { navigation, ...utils };
+}
+
+describe('ProfileScreen, top bar', () => {
+  it('shows the username and the unread count from /notifications', async () => {
+    await renderProfile({ unread: 3 });
+
+    expect(screen.getByText('@chef')).toBeTruthy();
+    expect(await screen.findByText('3')).toBeTruthy();
+    const call = global.fetch.mock.calls.find(([url]) => url.includes('/notifications'));
+    expect(call[0]).toBe('https://api.invalid/notifications?limit=1');
+    expect(call[1].headers.Authorization).toBe(`Bearer ${TOKEN}`);
+  });
+
+  it('caps the unread count at 9+', async () => {
+    await renderProfile({ unread: 12 });
+    expect(await screen.findByText('9+')).toBeTruthy();
+  });
+
+  it('opens Notifications and Settings', async () => {
+    const { navigation } = await renderProfile();
+
+    await fireEvent.press(screen.getByLabelText('Notifications'));
+    await fireEvent.press(screen.getByLabelText('Settings'));
+
+    expect(navigation.navigate).toHaveBeenCalledWith('Notifications');
+    expect(navigation.navigate).toHaveBeenCalledWith('Settings');
+  });
+
+  it('shares the install link and the username', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    await renderProfile();
+
+    await fireEvent.press(screen.getByLabelText('Share profile'));
+
+    expect(share).toHaveBeenCalledTimes(1);
+    expect(share.mock.calls[0][0].message).toContain('chef');
+    share.mockRestore();
+  });
+});
+
+describe('ProfileScreen, recipe tabs', () => {
+  it('lists the user recipes, then the favorites', async () => {
+    await renderProfile({
+      user: {
+        recipes: [{ _id: 'r1', name: 'Ratatouille', preparationTime: 40, votes: [] }],
+        favorites: [{ _id: 'f1', name: 'Crepes', votes: [{ note: 4 }, { note: 5 }] }],
+      },
+    });
+
+    expect(screen.getByText('Ratatouille')).toBeTruthy();
+    expect(screen.getByText('40 min')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Favorites' }));
+
+    expect(screen.getByText('Crepes')).toBeTruthy();
+    expect(screen.getByText('4.5')).toBeTruthy();
+    expect(screen.queryByText('Ratatouille')).toBeNull();
+  });
+
+  it('opens a recipe from its tile', async () => {
+    const recipe = { _id: 'r1', name: 'Ratatouille', preparationTime: 40, votes: [] };
+    const { navigation } = await renderProfile({ user: { recipes: [recipe] } });
+
+    await fireEvent.press(screen.getByText('Ratatouille'));
+
+    expect(navigation.navigate).toHaveBeenCalledWith(
+      'Recipe',
+      expect.objectContaining({ recipe: expect.objectContaining({ _id: 'r1' }) }),
+    );
+  });
+
+  it('says when there is no recipe and no favorite', async () => {
+    await renderProfile({ user: { recipes: [], favorites: [] } });
+
+    expect(screen.getByText('No recipes yet.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Favorites' }));
+    expect(screen.getByText('No favorites yet.')).toBeTruthy();
+  });
+});
+
+describe('ProfileScreen, badges tab', () => {
+  it('shows the badges the server returns', async () => {
+    await renderProfile();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Badges' }));
+
+    expect((await screen.findAllByLabelText('First recipe')).length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText('Top chef').length).toBeGreaterThan(0);
+    expect(screen.queryAllByLabelText('Top rated')).toHaveLength(0);
+  });
+
+  it('falls back to the six known badges when the server cannot be reached', async () => {
+    await renderProfile({ badges: null });
+    await fireEvent.press(screen.getByRole('tab', { name: 'Badges' }));
+
+    const labels = ['First recipe', '10 cooked', 'Seasonal', 'Top chef', '50 recipes', 'Top rated'];
+    for (const label of labels) {
+      expect(screen.getAllByLabelText(label).length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('ProfileScreen, inventory tab', () => {
+  it('opens on the inventory when a notification asks for it', async () => {
+    const { navigation } = await renderProfile({ route: { params: { initialTab: 'inventory' } } });
+
+    expect(await screen.findByText('Tomato')).toBeTruthy();
+    expect(navigation.setParams).toHaveBeenCalledWith({ initialTab: undefined });
+  });
+
+  it('ignores an unknown tab in the params', async () => {
+    const { navigation } = await renderProfile({ route: { params: { initialTab: 'nope' } } });
+
+    expect(screen.getByRole('tab', { name: 'Recipes' }).props.accessibilityState).toEqual({
+      selected: true,
+    });
+    expect(navigation.setParams).not.toHaveBeenCalled();
+  });
+
+  it('loads the pantry and sums it up', async () => {
+    const { store } = await renderProfile();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Inventory' }));
+
+    expect(await screen.findByText('Tomato')).toBeTruthy();
+    expect(store.getState().pantry.value.items).toHaveLength(4);
+    // 4 items, 1 low (Rice: 10 of 100), 1 expiring soon (Butter), 1 expired (Milk).
+    expect(screen.getByLabelText('Total : 4')).toBeTruthy();
+    expect(screen.getByLabelText('Low stock : 1')).toBeTruthy();
+    expect(screen.getByLabelText('Expiring soon : 1')).toBeTruthy();
+    expect(screen.getByLabelText('Expired : 1')).toBeTruthy();
+  });
+
+  it('filters the pantry by name and by storage', async () => {
+    await renderProfile();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Inventory' }));
+    await screen.findByText('Tomato');
+
+    await fireEvent.changeText(screen.getByLabelText('Search inventory items'), '  RI ');
+    await waitFor(() => expect(screen.queryByText('Tomato')).toBeNull());
+    expect(screen.getByText('Rice')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByLabelText('Search inventory items'), '');
+    await screen.findByText('Tomato');
+    // The add sheet, mounted at the screen root, has its own storage chips.
+    const pantryChip = () => screen.getAllByRole('button', { name: 'Pantry' })[0];
+    await fireEvent.press(pantryChip());
+    expect(screen.queryByText('Tomato')).toBeNull();
+    expect(screen.getByText('Rice')).toBeTruthy();
+
+    // Pressing the active chip again shows every item.
+    await fireEvent.press(pantryChip());
+    expect(screen.getByText('Tomato')).toBeTruthy();
+  });
+
+  it('shows the empty state of an empty pantry', async () => {
+    await renderProfile({ pantry: [] });
+    await fireEvent.press(screen.getByRole('tab', { name: 'Inventory' }));
+
+    expect(await screen.findByText('Your pantry is empty')).toBeTruthy();
+  });
+
+  it('removes an item at once and puts it back when the server refuses', async () => {
+    const { store } = await renderProfile({ deleteOk: false });
+    await fireEvent.press(screen.getByRole('tab', { name: 'Inventory' }));
+    await screen.findByText('Tomato');
+
+    await fireEvent.press(screen.getByLabelText('Delete Tomato'));
+
+    expect(await screen.findByText('Could not delete this item.')).toBeTruthy();
+    const names = store.getState().pantry.value.items.map((it) => it.ingredient.name);
+    expect(names).toContain('Tomato');
+    const del = global.fetch.mock.calls.find(([, init]) => init?.method === 'DELETE');
+    expect(del[0]).toBe('https://api.invalid/inventory/p1');
+  });
+
+  it('removes an item for good when the server accepts', async () => {
+    const { store } = await renderProfile();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Inventory' }));
+    await screen.findByText('Tomato');
+
+    await fireEvent.press(screen.getByLabelText('Delete Tomato'));
+
+    await waitFor(() => expect(screen.queryByText('Tomato')).toBeNull());
+    expect(store.getState().pantry.value.items).toHaveLength(3);
+  });
+});
