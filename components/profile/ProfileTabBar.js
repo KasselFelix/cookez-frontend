@@ -61,6 +61,7 @@ export default function ProfileTabBar({ tabs, activeTab, onChange }) {
         return (
           <Pressable
             key={key}
+            testID={`profile-tab-${key}`}
             onPress={() => onChange(key)}
             accessibilityRole="tab"
             accessibilityState={{ selected: isActive }}
