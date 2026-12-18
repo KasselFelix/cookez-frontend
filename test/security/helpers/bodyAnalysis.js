@@ -406,7 +406,66 @@ function analyze(sources) {
     return { refs: component.scope.getBinding(value.node.name).referencePaths, problems: [] };
   };
 
-  // Calls of a function, through aliases and JSX props.
+  // The object a function returns, `return { … }` or `() => ({ … })`: the
+  // function, or null for any other object.
+  const returningFunction = (object) => {
+    const parent = object.parentPath;
+    if (parent.isReturnStatement()) return parent.getFunctionParent();
+    if (parent.isArrowFunctionExpression() && object.key === 'body') return parent;
+    return null;
+  };
+
+  // Uses of the `key` member of what the calls of a hook return:
+  // `const x = useX(); x.key` or `const { key } = useX()`.
+  const returnedUses = (hook, key, depth) => {
+    const { calls, problems } = callsOf(hook, depth);
+    const refs = [];
+    for (const call of calls) {
+      const holder = call.parentPath;
+      if (!holder.isVariableDeclarator() || call.key !== 'init') {
+        problems.push(
+          `${loc(call)}: hook result not held in a variable, ${key} cannot be followed`,
+        );
+        continue;
+      }
+      const id = holder.get('id');
+      if (id.isIdentifier()) {
+        for (const use of holder.scope.getBinding(id.node.name).referencePaths) {
+          if (isMember(use.parentPath) && use.key === 'object') {
+            const member = propName(use.parentPath);
+            if (member === key) refs.push(use.parentPath);
+            else if (member === null)
+              problems.push(`${loc(use)}: computed access to a hook result`);
+          } else
+            problems.push(`${loc(use)}: hook result used as a whole, ${key} cannot be followed`);
+        }
+        continue;
+      }
+      if (!id.isObjectPattern()) {
+        problems.push(`${loc(id)}: hook result pattern cannot be followed`);
+        continue;
+      }
+      const property = id
+        .get('properties')
+        .find((p) => p.isObjectProperty() && keyName(p.node) === key);
+      if (!property) {
+        if (id.get('properties').some((p) => p.isRestElement())) {
+          problems.push(`${loc(id)}: ${key} may go through ...rest`);
+        }
+        continue;
+      }
+      let value = property.get('value');
+      if (value.isAssignmentPattern()) value = value.get('left');
+      if (!value.isIdentifier()) {
+        problems.push(`${loc(value)}: ${key} pattern cannot be followed`);
+        continue;
+      }
+      refs.push(...holder.scope.getBinding(value.node.name).referencePaths);
+    }
+    return { refs, problems };
+  };
+
+  // Calls of a function, through aliases, JSX props and hook results.
   const callsOfRefs = (refs, depth, seen) => {
     const calls = [];
     const problems = [];
@@ -438,6 +497,13 @@ function analyze(sources) {
         parent.get('id').isIdentifier()
       ) {
         next = usesOf(parent.scope.getBinding(parent.node.id.name));
+      } else if (
+        parent.isObjectProperty() &&
+        r.key === 'value' &&
+        keyName(parent.node) !== null &&
+        returningFunction(parent.parentPath)
+      ) {
+        next = returnedUses(returningFunction(parent.parentPath), keyName(parent.node), depth + 1);
       }
       if (!next) {
         problems.push(`${loc(r)}: function used as a value, its calls cannot be followed`);

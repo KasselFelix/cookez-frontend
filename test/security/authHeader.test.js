@@ -116,6 +116,44 @@ describe('the analysis behind the guard', () => {
     ]);
   });
 
+  // The Profile inventory: a hook returns its submit action, which the screen
+  // hands to the add sheet as `inventory.submit`.
+  it('follows a function a hook returns, by member and by destructuring', () => {
+    const sources = {
+      'modules/api.js': wrapper,
+      'hooks/useItems.js':
+        "import { add } from '../modules/api';\nexport default function useItems(t) {\n  const submit = (payload) => add(t, payload);\n  return { submit, count: 1 };\n}\n",
+      'components/Sheet.js':
+        "export default function Sheet({ onSubmit }) {\n  onSubmit({ username: 'b' });\n}\n",
+      'screens/P.js':
+        "import useItems from '../hooks/useItems';\nimport Sheet from '../components/Sheet';\nexport default function P() {\n  const items = useItems('t');\n  items.submit({ username: 'a' });\n  return <Sheet onSubmit={items.submit} count={items.count} />;\n}\n",
+      'screens/Q.js':
+        "import useItems from '../hooks/useItems';\nexport default function Q() {\n  const { submit: send } = useItems('t');\n  send({ username: 'c' });\n}\n",
+    };
+    expect(usernamesIn(sources).sort()).toEqual([
+      'components/Sheet.js:2: username',
+      'screens/P.js:5: username',
+      'screens/Q.js:4: username',
+    ]);
+    expect(problemsIn(sources)).toEqual([]);
+  });
+
+  it('reports a hook result it cannot follow', () => {
+    const sources = {
+      'modules/api.js': wrapper,
+      'hooks/useItems.js':
+        "import { add } from '../modules/api';\nexport const useItems = (t) => ({ submit: (payload) => add(t, payload) });\nexport function useMore(t) {\n  const submit = (payload) => add(t, payload);\n  return { submit };\n}\n",
+      'screens/P.js':
+        "import { useItems, useMore } from '../hooks/useItems';\nexport default function P() {\n  const items = useMore('t');\n  keep(items);\n  useMore('t').submit({ q: 1 });\n  const { ...rest } = useMore('t');\n  return [useItems, rest];\n}\n",
+    };
+    expect(problemsIn(sources).sort()).toEqual([
+      'hooks/useItems.js:2: unnamed function, its calls cannot be followed',
+      'screens/P.js:4: hook result used as a whole, submit cannot be followed',
+      'screens/P.js:5: hook result not held in a variable, submit cannot be followed',
+      'screens/P.js:6: submit may go through ...rest',
+    ]);
+  });
+
   // Security review of the cookez-frontend#25 ship: `{ location: payload }`
   // left the guard green with a username in `payload`.
   it('follows a value held in a variable inside a body: parameter or constant', () => {
