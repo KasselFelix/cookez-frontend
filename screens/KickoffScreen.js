@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  AppState,
   StyleSheet,
   TouchableOpacity,
   ScrollView,
@@ -40,6 +41,7 @@ import MyButton from '../components/MyButton';
 import InventoryGrid from '../components/kickoff/InventoryGrid';
 import PantryHero from '../components/kickoff/PantryHero';
 import SelectedChips from '../components/kickoff/SelectedChips';
+import CameraPermissionPanel from '../components/kickoff/CameraPermissionPanel';
 import buttonStyles from '../styles/Button';
 import { useTheme } from '../contexts/ThemeProvider';
 import useT from '../i18n/useT';
@@ -51,7 +53,6 @@ const SEARCH_DEBOUNCE_MS = 250;
 
 export default function KickoffScreen({ navigation }) {
   //camera
-  const [hasPermission, setHasPermission] = useState(false);
   const [type, setType] = useState('back'); // 'back' ou 'front'
   const [flashMode, setFlashMode] = useState('off'); // 'off', 'on', 'auto', ou 'torch'
   // About 1024 px on the long side: the vision model shrinks a
@@ -110,12 +111,23 @@ export default function KickoffScreen({ navigation }) {
     }).start();
   };
 
-  const [permission, requestPermission] = useCameraPermissions();
+  // The system asks by itself only the first time; after a refusal the
+  // camera frame offers to allow it, or to open the settings once the
+  // refusal is final. Coming back from the settings reads it again.
+  const [permission, requestPermission, getPermission] = useCameraPermissions();
   useEffect(() => {
-    if (!permission || permission.status !== 'granted') {
+    if (permission?.status === 'undetermined') {
       requestPermission();
     }
-  }, [permission]);
+  }, [permission, requestPermission]);
+  const cameraGranted = Boolean(permission?.granted);
+  useEffect(() => {
+    if (cameraGranted) return undefined;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') getPermission();
+    });
+    return () => subscription.remove();
+  }, [cameraGranted, getPermission]);
 
   // Hydratation du pantry au mount. Sans ce fetch, la grille
   // "Cook from your pantry" reste invisible tant que l'utilisateur n'a
@@ -276,7 +288,7 @@ export default function KickoffScreen({ navigation }) {
     t(`kickoff.scan.${status === 'pending' ? 'analyzing' : status}`);
 
   //CAMERA
-  if (!permission || !permission.granted || !isFocused) {
+  if (!permission || !isFocused) {
     return (
       <View style={styles.container}>
         <View style={styles.cameraContainer}></View>
@@ -539,33 +551,39 @@ export default function KickoffScreen({ navigation }) {
         </KeyboardAvoidingView>
       </Modal>
       <View style={[styles.cameraContainer, showGrid && styles.cameraContainerCompact]}>
-        <CameraView
-          facing={type}
-          flash={flashMode}
-          ref={cameraRef}
-          pictureSize={pictureSize}
-          onCameraReady={handleCameraReady}
-          style={StyleSheet.absoluteFillObject}
-        />
-        <View style={styles.buttonsCameraContainer}>
-          <TouchableOpacity
-            onPress={() => setType(type === 'back' ? 'front' : 'back')}
-            style={styles.buttonsCamera}
-          >
-            <FontAwesome name="rotate-right" size={25} color={css.palette.white} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={() => setFlashMode(flashMode === 'off' ? 'on' : 'off')}
-            style={styles.buttonsCamera}
-          >
-            <FontAwesome
-              name="flash"
-              size={25}
-              color={flashMode === 'off' ? css.palette.white : '#e8be4b'}
+        {cameraGranted ? (
+          <>
+            <CameraView
+              facing={type}
+              flash={flashMode}
+              ref={cameraRef}
+              pictureSize={pictureSize}
+              onCameraReady={handleCameraReady}
+              style={StyleSheet.absoluteFillObject}
             />
-          </TouchableOpacity>
-        </View>
+            <View style={styles.buttonsCameraContainer}>
+              <TouchableOpacity
+                onPress={() => setType(type === 'back' ? 'front' : 'back')}
+                style={styles.buttonsCamera}
+              >
+                <FontAwesome name="rotate-right" size={25} color={css.palette.white} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => setFlashMode(flashMode === 'off' ? 'on' : 'off')}
+                style={styles.buttonsCamera}
+              >
+                <FontAwesome
+                  name="flash"
+                  size={25}
+                  color={flashMode === 'off' ? css.palette.white : '#e8be4b'}
+                />
+              </TouchableOpacity>
+            </View>
+          </>
+        ) : (
+          <CameraPermissionPanel canAskAgain={permission.canAskAgain} onAllow={requestPermission} />
+        )}
       </View>
       <UnmatchedChips
         names={unmatched}
@@ -649,16 +667,18 @@ export default function KickoffScreen({ navigation }) {
         </View>
       </View>
 
-      <View style={styles.snapContainer}>
-        <TouchableOpacity
-          onPress={takePicture}
-          testID="kickoff-snap"
-          accessibilityRole="button"
-          accessibilityLabel={t('kickoff.scan.snapA11y')}
-        >
-          <FontAwesome name="circle-thin" size={95} color={css.flow.shutterRing} />
-        </TouchableOpacity>
-      </View>
+      {cameraGranted && (
+        <View style={styles.snapContainer}>
+          <TouchableOpacity
+            onPress={takePicture}
+            testID="kickoff-snap"
+            accessibilityRole="button"
+            accessibilityLabel={t('kickoff.scan.snapA11y')}
+          >
+            <FontAwesome name="circle-thin" size={95} color={css.flow.shutterRing} />
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 }

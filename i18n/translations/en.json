@@ -460,7 +460,12 @@
       "photoA11y": "Photo {{index}}: {{status}}",
       "snapA11y": "Take a photo"
     },
-    "photoFailed": "The photo could not be taken. Try again."
+    "photoFailed": "The photo could not be taken. Try again.",
+    "camera": {
+      "denied": "Allow the camera to recognise your ingredients from a photo. You can also add them with the search.",
+      "allow": "Allow the camera",
+      "openSettings": "Open settings"
+    }
   },
   "recap": {
     "ingredient": "Ingredient",

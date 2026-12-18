@@ -1,0 +1,105 @@
+// Camera permission on Kickoff: the system asks by itself only the first
+// time; after a refusal the camera frame says why and offers to allow it,
+// or to open the settings once the refusal is final, while the search and
+// the home button stay available.
+import React from 'react';
+import { AppState, Linking } from 'react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { renderWithProviders } from '../helpers/renderWithProviders';
+import { makeLoggedOutUserState } from '../factories/user';
+import AuthGateProvider from '../../contexts/AuthGateProvider';
+import KickoffScreen from '../../screens/KickoffScreen';
+
+let mockPermission;
+const mockRequestPermission = jest.fn();
+const mockGetPermission = jest.fn();
+
+jest.mock('expo-camera', () => {
+  const { View } = require('react-native');
+  return {
+    CameraView: () => <View testID="camera" />,
+    useCameraPermissions: () => [mockPermission, mockRequestPermission, mockGetPermission],
+  };
+});
+
+const DENIED = { granted: false, status: 'denied', canAskAgain: true };
+const DENIED_FOR_GOOD = { granted: false, status: 'denied', canAskAgain: false };
+
+const renderKickoff = () =>
+  renderWithProviders(
+    <AuthGateProvider>
+      <KickoffScreen navigation={{ navigate: jest.fn() }} />
+    </AuthGateProvider>,
+    { preloadedState: { user: makeLoggedOutUserState() } },
+  );
+
+beforeEach(() => {
+  global.fetch = jest.fn(() => new Promise(() => {}));
+  mockRequestPermission.mockClear();
+  mockGetPermission.mockClear();
+});
+
+describe('KickoffScreen camera permission', () => {
+  it('asks the system by itself the first time', async () => {
+    mockPermission = { granted: false, status: 'undetermined', canAskAgain: true };
+    await renderKickoff();
+    expect(mockRequestPermission).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the camera and the shutter once allowed', async () => {
+    mockPermission = { granted: true, status: 'granted', canAskAgain: true };
+    await renderKickoff();
+    expect(screen.getByTestId('camera')).toBeTruthy();
+    expect(screen.getByTestId('kickoff-snap')).toBeTruthy();
+    expect(screen.queryByTestId('kickoff-camera-denied')).toBeNull();
+    expect(mockRequestPermission).not.toHaveBeenCalled();
+  });
+
+  it('after a refusal, explains and offers to allow the camera, without asking by itself', async () => {
+    mockPermission = DENIED;
+    await renderKickoff();
+    expect(mockRequestPermission).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(
+        'Allow the camera to recognise your ingredients from a photo. You can also add them with the search.',
+      ),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Allow the camera' }));
+    expect(mockRequestPermission).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the home button and the search, without camera, shutter or camera buttons', async () => {
+    mockPermission = DENIED;
+    await renderKickoff();
+    expect(screen.queryByTestId('camera')).toBeNull();
+    expect(screen.queryByTestId('kickoff-snap')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Home' })).toBeTruthy();
+    expect(screen.getByTestId('kickoff-add-ingredient')).toBeTruthy();
+  });
+
+  it('opens the settings once the refusal is final', async () => {
+    mockPermission = DENIED_FOR_GOOD;
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+    await renderKickoff();
+    expect(screen.queryByRole('button', { name: 'Allow the camera' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Open settings' }));
+    expect(openSettings).toHaveBeenCalledTimes(1);
+    expect(mockRequestPermission).not.toHaveBeenCalled();
+    openSettings.mockRestore();
+  });
+
+  it('reads the permission again when the app comes back from the settings', async () => {
+    mockPermission = DENIED_FOR_GOOD;
+    const listeners = [];
+    const addListener = jest
+      .spyOn(AppState, 'addEventListener')
+      .mockImplementation((type, listener) => {
+        if (type === 'change') listeners.push(listener);
+        return { remove: jest.fn() };
+      });
+    await renderKickoff();
+    await act(async () => listeners.forEach((listener) => listener('active')));
+    expect(mockGetPermission).toHaveBeenCalled();
+    addListener.mockRestore();
+  });
+});
