@@ -56,6 +56,7 @@ import { joinAllergies, replaceLastAllergyTerm, splitAllergies } from '../module
 import { patchUserSettings, putUserProfile } from '../modules/recipesApi';
 import { profileErrorKey } from '../modules/profileErrors';
 import { clearCache as clearRecipeCache } from '../modules/recipeCache';
+import { inviteMessage } from '../modules/shareLinks';
 import { exitToHome } from '../modules/sessionNavigation';
 import { setComments } from '../reducers/comment';
 import { clearIngredients } from '../reducers/ingredient';
@@ -299,7 +300,7 @@ export default function SettingsScreen({ navigation }) {
 
   const handleInvite = async () => {
     try {
-      await Share.share({ message: t('settings.socialSection.shareLink') });
+      await Share.share({ message: inviteMessage(t) });
     } catch {
       // Cancel is silent.
     }

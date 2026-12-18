@@ -181,7 +181,7 @@
     "avatarModalTitle": "Select your avatar",
     "avatarModalDismiss": "Dismiss avatar picker",
     "avatarChoose": "Choose {{name}}",
-    "shareMessage": "Discover {{username}} on Cookez: https://cookez.app/u/{{username}}",
+    "shareMessage": "Check out {{username}}'s profile on Cookez (Android): {{url}}",
     "impactStats": {
       "title": "Impact stats (beta)",
       "seasonal": "Seasonal this month",
@@ -256,7 +256,7 @@
     },
     "socialSection": {
       "invite": "Invite friends",
-      "shareLink": "Try Cookez with me: https://cookez.app/install"
+      "shareLink": "Try Cookez with me (Android): {{url}}"
     },
     "about": {
       "version": "Version",

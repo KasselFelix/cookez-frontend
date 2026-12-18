@@ -2,7 +2,7 @@
 //
 // Additions on top of the first refactor:
 //   - Bell button → Notifications stack screen, with an unread badge.
-//   - Share button → native Share API with the public profile URL.
+//   - Share button → native Share API with the install link and username.
 //   - Badges tab fetches /users/me/badges (6 entries, only
 //     `first_recipe` is real for now; others render dimmed).
 //   - ProfileImpactStats card under stats (placeholder + (beta) label).
@@ -52,6 +52,7 @@ import RecipeImage from '../components/recipe/RecipeImage';
 import { addPantryItem, getPantry, removePantryItem, updatePantryItem } from '../modules/pantryApi';
 import { putUserProfile } from '../modules/recipesApi';
 import { profileErrorKey } from '../modules/profileErrors';
+import { profileShareMessage } from '../modules/shareLinks';
 import {
   addItem,
   removeItem,
@@ -450,7 +451,7 @@ export default function ProfileScreen({ navigation, route }) {
   const handleShare = async () => {
     try {
       await Share.share({
-        message: t('profile.shareMessage', { username: user.username }),
+        message: profileShareMessage(t, user.username),
       });
     } catch {
       // User-cancelled share is not an error worth surfacing.
