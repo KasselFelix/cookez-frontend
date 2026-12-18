@@ -55,7 +55,7 @@ export default function MyButton({
         testID={testID}
         disabled={disabled}
         accessibilityState={{ disabled }}
-        style={buttonType}
+        style={[buttonType, disabled && styles.flat]}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
         activeOpacity={1}
@@ -104,5 +104,11 @@ const styles = StyleSheet.create({
   // Same dimming as the disabled steppers of Recap.
   disabled: {
     opacity: 0.4,
+  },
+  // A dimmed button lets its Android elevation show through as a darker
+  // inner box: no shadow while disabled.
+  flat: {
+    elevation: 0,
+    shadowOpacity: 0,
   },
 });

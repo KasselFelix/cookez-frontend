@@ -53,6 +53,8 @@ describe('KickoffScreen actions', () => {
     await renderKickoff();
     const next = screen.getByRole('button', { name: 'Next' });
     expect(next.props.accessibilityState).toMatchObject({ disabled: true });
+    // Dimmed, its Android shadow would show through as an inner box.
+    expect(StyleSheet.flatten(next.props.style)).toMatchObject({ elevation: 0 });
     await fireEvent.press(next);
     await fireEvent(next, 'pressOut');
     // Longer than the 200 ms release animation that would run the action.
