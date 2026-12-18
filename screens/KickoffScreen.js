@@ -671,7 +671,7 @@ export default function KickoffScreen({ navigation }) {
               name: 'angle-double-right',
               size: 24,
               position: 'right',
-              color: css.flow.actionIcon,
+              color: totalSlots === 0 ? css.flow.actionIconDisabled : css.flow.actionIcon,
             }}
             accessibilityLabel={nextA11y}
             buttonType={[

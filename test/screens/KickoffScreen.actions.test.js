@@ -32,10 +32,11 @@ const renderKickoff = (ingredients = []) =>
     },
   );
 
-// Color of the glyph a FontAwesome icon renders inside a button.
+// Color of the glyph a FontAwesome icon renders inside a button, found by
+// its icon font (the button may also hold a count or carry a text color).
 const iconColor = (node) => {
-  const color = StyleSheet.flatten(node.props?.style)?.color;
-  if (color) return color;
+  const style = StyleSheet.flatten(node.props?.style);
+  if (/FontAwesome/.test(style?.fontFamily ?? '')) return style.color;
   for (const child of node.children ?? []) {
     const found = typeof child === 'object' ? iconColor(child) : undefined;
     if (found) return found;
@@ -53,8 +54,9 @@ describe('KickoffScreen actions', () => {
     await renderKickoff();
     const next = screen.getByRole('button', { name: 'Next' });
     expect(next.props.accessibilityState).toMatchObject({ disabled: true });
-    // Dimmed, its Android shadow would show through as an inner box.
-    expect(StyleSheet.flatten(next.props.style)).toMatchObject({ elevation: 0 });
+    // The button keeps its background; only its icon turns off.
+    expect(StyleSheet.flatten(next.props.style).backgroundColor).toBe(THEMES.light.flow.actionBg);
+    expect(iconColor(next)).toBe(THEMES.light.flow.actionIconDisabled);
     await fireEvent.press(next);
     await fireEvent(next, 'pressOut');
     // Longer than the 200 ms release animation that would run the action.
@@ -66,6 +68,7 @@ describe('KickoffScreen actions', () => {
     await renderKickoff([tomato]);
     const next = screen.getByRole('button', { name: 'Next (1)' });
     expect(next.props.accessibilityState).toMatchObject({ disabled: false });
+    expect(iconColor(next)).toBe(THEMES.light.flow.actionIcon);
     // MyButton runs its action when the release animation ends.
     await fireEvent(next, 'pressOut');
     await waitFor(() => expect(navigation.navigate).toHaveBeenCalledWith('Recap'));

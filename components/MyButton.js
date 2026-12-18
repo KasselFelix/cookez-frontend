@@ -7,8 +7,10 @@ import buttonStyles from '../styles/Button';
 // `icon` is an optional `{ name, size?, color?, position? }` object that
 // renders a FontAwesome glyph alongside the text. `position: 'left' | 'right'`
 // (default left). `accessibilityLabel` falls back to `text` for screen readers
-// when the visible label is an icon only. `disabled` dims the button and
-// tells screen readers it does nothing yet.
+// when the visible label is an icon only. `disabled` ignores presses and
+// tells screen readers the button does nothing yet; the caller shows it
+// through the icon or text color (a whole-button fade vanished on dark
+// backgrounds).
 export default function MyButton({
   dataFlow,
   text,
@@ -50,12 +52,12 @@ export default function MyButton({
   const hasText = text !== undefined && text !== null && text !== '';
 
   return (
-    <View style={[buttonStyles.buttonContainer, disabled && styles.disabled]}>
+    <View style={buttonStyles.buttonContainer}>
       <TouchableOpacity
         testID={testID}
         disabled={disabled}
         accessibilityState={{ disabled }}
-        style={[buttonType, disabled && styles.flat]}
+        style={buttonType}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
         activeOpacity={1}
@@ -100,15 +102,5 @@ const styles = StyleSheet.create({
   },
   text: {
     // override zIndex via flow above; keep text alignment in line with icon
-  },
-  // Same dimming as the disabled steppers of Recap.
-  disabled: {
-    opacity: 0.4,
-  },
-  // A dimmed button lets its Android elevation show through as a darker
-  // inner box: no shadow while disabled.
-  flat: {
-    elevation: 0,
-    shadowOpacity: 0,
   },
 });

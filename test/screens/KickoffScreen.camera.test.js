@@ -27,10 +27,11 @@ jest.mock('expo-camera', () => {
 const DENIED = { granted: false, status: 'denied', canAskAgain: true };
 const DENIED_FOR_GOOD = { granted: false, status: 'denied', canAskAgain: false };
 
-// Color of the glyph a FontAwesome icon renders inside a button.
+// Color of the glyph a FontAwesome icon renders inside a button, found by
+// its icon font (the button may also hold a count or carry a text color).
 const iconColor = (node) => {
-  const color = StyleSheet.flatten(node.props?.style)?.color;
-  if (color) return color;
+  const style = StyleSheet.flatten(node.props?.style);
+  if (/FontAwesome/.test(style?.fontFamily ?? '')) return style.color;
   for (const child of node.children ?? []) {
     const found = typeof child === 'object' ? iconColor(child) : undefined;
     if (found) return found;
