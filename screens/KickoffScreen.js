@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  AppState,
   StyleSheet,
   TouchableOpacity,
   ScrollView,
@@ -40,6 +41,7 @@ import MyButton from '../components/MyButton';
 import InventoryGrid from '../components/kickoff/InventoryGrid';
 import PantryHero from '../components/kickoff/PantryHero';
 import SelectedChips from '../components/kickoff/SelectedChips';
+import CameraPermissionPanel from '../components/kickoff/CameraPermissionPanel';
 import buttonStyles from '../styles/Button';
 import { useTheme } from '../contexts/ThemeProvider';
 import useT from '../i18n/useT';
@@ -51,7 +53,6 @@ const SEARCH_DEBOUNCE_MS = 250;
 
 export default function KickoffScreen({ navigation }) {
   //camera
-  const [hasPermission, setHasPermission] = useState(false);
   const [type, setType] = useState('back'); // 'back' ou 'front'
   const [flashMode, setFlashMode] = useState('off'); // 'off', 'on', 'auto', ou 'torch'
   // About 1024 px on the long side: the vision model shrinks a
@@ -110,12 +111,28 @@ export default function KickoffScreen({ navigation }) {
     }).start();
   };
 
-  const [permission, requestPermission] = useCameraPermissions();
+  // The system asks by itself only the first time; after a refusal the
+  // camera frame offers to allow it, or to open the settings once the
+  // refusal is final. Coming back from the settings reads it again.
+  // Once per visit: the system dialog sends the app to the background, and
+  // the read on its return can still say "undetermined" right after a
+  // refusal, which would ask a second time.
+  const [permission, requestPermission, getPermission] = useCameraPermissions();
+  const askedRef = useRef(false);
   useEffect(() => {
-    if (!permission || permission.status !== 'granted') {
+    if (permission?.status === 'undetermined' && !askedRef.current) {
+      askedRef.current = true;
       requestPermission();
     }
-  }, [permission]);
+  }, [permission, requestPermission]);
+  const cameraGranted = Boolean(permission?.granted);
+  useEffect(() => {
+    if (cameraGranted) return undefined;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') getPermission();
+    });
+    return () => subscription.remove();
+  }, [cameraGranted, getPermission]);
 
   // Hydratation du pantry au mount. Sans ce fetch, la grille
   // "Cook from your pantry" reste invisible tant que l'utilisateur n'a
@@ -276,7 +293,7 @@ export default function KickoffScreen({ navigation }) {
     t(`kickoff.scan.${status === 'pending' ? 'analyzing' : status}`);
 
   //CAMERA
-  if (!permission || !permission.granted || !isFocused) {
+  if (!permission || !isFocused) {
     return (
       <View style={styles.container}>
         <View style={styles.cameraContainer}></View>
@@ -472,7 +489,7 @@ export default function KickoffScreen({ navigation }) {
         hitSlop={10}
         style={styles.backButton}
       >
-        <FontAwesome name="home" size={22} color={css.palette.black} />
+        <FontAwesome name="home" size={22} color={css.flow.actionIcon} />
       </TouchableOpacity>
       <Modal
         visible={modalVisible}
@@ -539,33 +556,49 @@ export default function KickoffScreen({ navigation }) {
         </KeyboardAvoidingView>
       </Modal>
       <View style={[styles.cameraContainer, showGrid && styles.cameraContainerCompact]}>
-        <CameraView
-          facing={type}
-          flash={flashMode}
-          ref={cameraRef}
-          pictureSize={pictureSize}
-          onCameraReady={handleCameraReady}
-          style={StyleSheet.absoluteFillObject}
-        />
-        <View style={styles.buttonsCameraContainer}>
-          <TouchableOpacity
-            onPress={() => setType(type === 'back' ? 'front' : 'back')}
-            style={styles.buttonsCamera}
-          >
-            <FontAwesome name="rotate-right" size={25} color={css.palette.white} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={() => setFlashMode(flashMode === 'off' ? 'on' : 'off')}
-            style={styles.buttonsCamera}
-          >
-            <FontAwesome
-              name="flash"
-              size={25}
-              color={flashMode === 'off' ? css.palette.white : '#e8be4b'}
+        {cameraGranted ? (
+          <>
+            <CameraView
+              facing={type}
+              flash={flashMode}
+              ref={cameraRef}
+              pictureSize={pictureSize}
+              onCameraReady={handleCameraReady}
+              style={StyleSheet.absoluteFillObject}
             />
-          </TouchableOpacity>
-        </View>
+            <View style={styles.buttonsCameraContainer}>
+              <TouchableOpacity
+                onPress={() => setType(type === 'back' ? 'front' : 'back')}
+                testID="kickoff-camera-flip"
+                accessibilityRole="button"
+                accessibilityLabel={t('kickoff.camera.flipA11y')}
+                style={styles.buttonsCamera}
+              >
+                <FontAwesome name="rotate-right" size={25} color={css.flow.cameraButtonIcon} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => setFlashMode(flashMode === 'off' ? 'on' : 'off')}
+                testID="kickoff-camera-flash"
+                accessibilityRole="button"
+                accessibilityLabel={
+                  flashMode === 'off'
+                    ? t('kickoff.camera.flashOnA11y')
+                    : t('kickoff.camera.flashOffA11y')
+                }
+                style={styles.buttonsCamera}
+              >
+                <FontAwesome
+                  name="flash"
+                  size={25}
+                  color={flashMode === 'off' ? css.flow.cameraButtonIcon : css.flow.flashOn}
+                />
+              </TouchableOpacity>
+            </View>
+          </>
+        ) : (
+          <CameraPermissionPanel canAskAgain={permission.canAskAgain} onAllow={requestPermission} />
+        )}
       </View>
       <UnmatchedChips
         names={unmatched}
@@ -631,13 +664,14 @@ export default function KickoffScreen({ navigation }) {
           <MyButton
             dataFlow={() => handleBtn()}
             testID="kickoff-next"
+            disabled={totalSlots === 0}
             text={nextText}
             textColor={css.flow.actionText}
             icon={{
               name: 'angle-double-right',
               size: 24,
               position: 'right',
-              color: css.flow.actionIcon,
+              color: totalSlots === 0 ? css.flow.actionIconDisabled : css.flow.actionIcon,
             }}
             accessibilityLabel={nextA11y}
             buttonType={[
@@ -649,16 +683,18 @@ export default function KickoffScreen({ navigation }) {
         </View>
       </View>
 
-      <View style={styles.snapContainer}>
-        <TouchableOpacity
-          onPress={takePicture}
-          testID="kickoff-snap"
-          accessibilityRole="button"
-          accessibilityLabel={t('kickoff.scan.snapA11y')}
-        >
-          <FontAwesome name="circle-thin" size={95} color={css.flow.shutterRing} />
-        </TouchableOpacity>
-      </View>
+      {cameraGranted && (
+        <View style={styles.snapContainer}>
+          <TouchableOpacity
+            onPress={takePicture}
+            testID="kickoff-snap"
+            accessibilityRole="button"
+            accessibilityLabel={t('kickoff.scan.snapA11y')}
+          >
+            <FontAwesome name="circle-thin" size={95} color={css.flow.shutterRing} />
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 }
@@ -805,11 +841,11 @@ const makeStyles = (css) =>
     },
 
     buttonsCamera: {
-      width: 44,
-      height: 44,
+      width: 48,
+      height: 48,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: 'rgba(0, 0, 0, 0.2)',
+      backgroundColor: css.flow.cameraButtonBg,
       borderRadius: css.radius.pill,
     },
 
@@ -820,11 +856,13 @@ const makeStyles = (css) =>
       position: 'absolute',
       top: Platform.OS === 'ios' ? 78 : 52,
       left: 12,
-      width: 44,
-      height: 44,
+      width: 48,
+      height: 48,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: css.palette.white,
+      // Same grey/teal (dark) or green/amber (light) disc as + and below,
+      // instead of a white disc glaring on the dark theme.
+      backgroundColor: css.flow.actionBg,
       borderRadius: css.radius.pill,
       zIndex: 10,
     },
@@ -953,8 +991,10 @@ const makeStyles = (css) =>
       zIndex: 3,
     },
 
+    // The word stays readable (4.5:1, flow.label) while the frame and the
+    // icon of an empty slot keep the faint placeholder ink.
     text: {
-      color: css.flow.placeholder,
+      color: css.flow.label,
     },
 
     containerButtonBottom: {

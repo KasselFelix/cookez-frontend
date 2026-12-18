@@ -7,7 +7,10 @@ import buttonStyles from '../styles/Button';
 // `icon` is an optional `{ name, size?, color?, position? }` object that
 // renders a FontAwesome glyph alongside the text. `position: 'left' | 'right'`
 // (default left). `accessibilityLabel` falls back to `text` for screen readers
-// when the visible label is an icon only.
+// when the visible label is an icon only. `disabled` ignores presses and
+// tells screen readers the button does nothing yet; the caller shows it
+// through the icon or text color (a whole-button fade vanished on dark
+// backgrounds).
 export default function MyButton({
   dataFlow,
   text,
@@ -16,6 +19,7 @@ export default function MyButton({
   accessibilityLabel,
   textColor,
   testID,
+  disabled = false,
 }) {
   const scaleAnim = useRef(new Animated.Value(0)).current;
 
@@ -51,6 +55,8 @@ export default function MyButton({
     <View style={buttonStyles.buttonContainer}>
       <TouchableOpacity
         testID={testID}
+        disabled={disabled}
+        accessibilityState={{ disabled }}
         style={buttonType}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}

@@ -355,9 +355,17 @@ const flow = {
   actionBg: palette.primary800, // + / » / Recipes / Recap header buttons
   actionIcon: palette.accent500,
   actionText: palette.white, // count next to » on Kickoff
+  // Icon of a disabled + / » button. The button keeps its background, which
+  // is dark in every theme, so a faded white reads as "off" in all of them.
+  actionIconDisabled: 'rgba(255,255,255,0.35)',
   clearIcon: palette.error, // "clear all" cross in the Recap header
   shutterBg: palette.primary800, // Kickoff shutter, same family as the actions
   shutterRing: palette.white,
+  // Flip and flash buttons over the camera preview: the photo sets the
+  // background in every theme, so these stay the same in all of them.
+  cameraButtonBg: 'rgba(0,0,0,0.2)',
+  cameraButtonIcon: palette.white,
+  flashOn: palette.accent500, // amber flash icon while the flash is on
   confirmBg: palette.warningBg, // "To confirm" pill over a photo
   confirmBorder: palette.warning,
   confirmText: palette.black,
