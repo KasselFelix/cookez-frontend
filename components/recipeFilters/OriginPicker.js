@@ -1,7 +1,8 @@
 // OriginPicker — searchable bottom-sheet, MULTI-select, flag emoji per row.
 //
 // Source of truth for the list: `modules/countries.js` (static ISO list with
-// EN + FR names). Always shows the full world so users can discover cuisines
+// EN + FR names, plus the catalogue's regions such as Cajun, under a globe).
+// Always shows the full world so users can discover cuisines
 // we don't yet have recipes for. Empty-result handling happens downstream
 // (ResultScreen).
 //
@@ -44,12 +45,7 @@ import { useSelector } from 'react-redux';
 import { useTheme } from '../../contexts/ThemeProvider';
 import { resolveLocale } from '../../i18n';
 import useT from '../../i18n/useT';
-import {
-  COUNTRIES,
-  flagEmoji,
-  flagForOriginName,
-  localizedCountryName,
-} from '../../modules/countries';
+import { ORIGINS, flagForOriginName, localizedCountryName } from '../../modules/countries';
 
 // Use SCREEN height (not window) so dimensions account for the Android system
 // nav bar / gesture area. Combined with statusBarTranslucent on the Modal
@@ -243,7 +239,7 @@ export default function OriginPicker({ value, onChange }) {
   ).current;
 
   const filtered = useMemo(() => {
-    const sorted = [...COUNTRIES].sort((a, b) => {
+    const sorted = [...ORIGINS].sort((a, b) => {
       const aName = isFrench ? a.nameFr : a.name;
       const bName = isFrench ? b.nameFr : b.name;
       return aName.localeCompare(bName, lang);
@@ -434,7 +430,7 @@ export default function OriginPicker({ value, onChange }) {
 
                   <FlatList
                     data={filtered}
-                    keyExtractor={(item) => item.code}
+                    keyExtractor={(item) => item.name}
                     // `"always"` lets every tap reach the row's `onPress` even
                     // when the keyboard is up, AND keeps the keyboard open
                     // across selections — exactly the desired UX. Earlier
@@ -470,7 +466,7 @@ export default function OriginPicker({ value, onChange }) {
                             },
                           ]}
                         >
-                          <Text style={styles.flag}>{flagEmoji(item.code)}</Text>
+                          <Text style={styles.flag}>{flagForOriginName(item.name)}</Text>
                           <Text
                             style={{
                               flex: 1,

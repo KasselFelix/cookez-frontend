@@ -508,7 +508,7 @@
         "label": "Origin",
         "title": "Choose origin",
         "placeholder": "All origins",
-        "searchPlaceholder": "Search countries…",
+        "searchPlaceholder": "Search countries or regions…",
         "clear": "All origins (clear)"
       },
       "tags": {

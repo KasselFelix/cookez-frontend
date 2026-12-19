@@ -508,7 +508,7 @@
         "label": "Origine",
         "title": "Choisir l'origine",
         "placeholder": "Toutes les origines",
-        "searchPlaceholder": "Rechercher un pays…",
+        "searchPlaceholder": "Rechercher un pays ou une région…",
         "clear": "Toutes les origines (effacer)"
       },
       "tags": {

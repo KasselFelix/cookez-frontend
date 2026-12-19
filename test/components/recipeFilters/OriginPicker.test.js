@@ -49,3 +49,22 @@ describe('OriginPicker language', () => {
     expect(names).toEqual(['Afghanistan', 'Afrique du Sud', 'Albanie', 'Algérie']);
   });
 });
+
+describe('OriginPicker regions', () => {
+  it('offers a region under its French name and sends its stored value', async () => {
+    const onChange = jest.fn();
+    await renderWithProviders(<OriginPicker value={[]} onChange={onChange} />, {
+      preloadedState: { locale: { value: { lang: 'fr' } } },
+      withNavigation: false,
+    });
+    await fireEvent.press(screen.getByLabelText('Origine'));
+    await fireEvent.changeText(screen.getByLabelText(/Rechercher/), 'médit');
+    await fireEvent.press(screen.getByText('Méditerranée'));
+    expect(onChange).toHaveBeenCalledWith(['Mediterranean']);
+  });
+
+  it('shows a picked region with a globe and its translated name', async () => {
+    await renderPicker({ value: ['Caribbean'], lang: 'fr' });
+    expect(screen.getByLabelText('Origine').props.accessibilityValue.text).toBe('🌍 Caraïbes');
+  });
+});
