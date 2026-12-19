@@ -6,6 +6,7 @@ import { Clock, Star } from 'lucide-react-native';
 
 import RecipeImage from '../recipe/RecipeImage';
 import { useTheme } from '../../contexts/ThemeProvider';
+import useT from '../../i18n/useT';
 import { resolveRecipeImageSource } from '../../modules/recipeImage';
 
 const averageNote = (votes) =>
@@ -18,6 +19,8 @@ const averageNote = (votes) =>
  */
 export default function ProfileRecipeTile({ item, onPress }) {
   const css = useTheme();
+  const t = useT();
+  const title = item?.name || t('profile.untitledRecipe');
   const metaText = {
     fontFamily: css.typography.fontUI,
     fontSize: css.typography.h6Size,
@@ -50,6 +53,8 @@ export default function ProfileRecipeTile({ item, onPress }) {
           },
         ]}
         onPress={() => onPress(item)}
+        accessibilityRole="button"
+        accessibilityLabel={title}
       >
         <RecipeImage
           source={resolveRecipeImageSource(item)}
@@ -70,7 +75,7 @@ export default function ProfileRecipeTile({ item, onPress }) {
             ]}
             numberOfLines={2}
           >
-            {item?.name || 'Untitled'}
+            {title}
           </Text>
           <View style={styles.metaRow}>
             <Clock size={12} color={css.palette.neutral500} />

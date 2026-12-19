@@ -1,83 +1,76 @@
-// InventorySummaryRow — 2x2 grid of mini-cards summarizing pantry health.
+// InventorySummaryRow — one line that sums up the pantry: the item count,
+// then what needs attention (expiring soon, expired), each behind a dot of
+// its colour. A count at 0 is left out, so a healthy pantry reads "4 items".
 //
-// 4 cards in a single row clipped the French labels (BIENT… / PÉRIM… /
-// STOCK…) at 360pt viewports. The 2x2 grid gives each card ~155pt of
-// inner width — enough to fit the longest label uncropped while letting
-// the orange + red pair land together on the second row, which doubles
-// as a visual "needs attention" cluster.
-//
-// Each card reuses MonoStat. MonoStat exposes a `valueColor` prop so we can
-// tint the two attention cells (expiringSoon = accent500, expired = error)
-// without forking the component or doing theme cloning.
+// It replaced a 2x2 grid of shadowed cards that took a screen band for four
+// numbers. The colour sits on the dot, not on the text: amber text on the
+// cream surfaces would fall under 4.5:1.
 
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../../contexts/ThemeProvider';
 import useT from '../../i18n/useT';
-import MonoStat from '../profile/MonoStat';
 
+const DOT_SIZE = 8;
+
+/**
+ * @param {{ summary?: { total?: number, expiringSoon?: number, expired?: number } }} props
+ */
 export default function InventorySummaryRow({ summary }) {
   const css = useTheme();
   const t = useT();
 
-  const safeSummary = {
-    total: summary?.total ?? 0,
-    expiringSoon: summary?.expiringSoon ?? 0,
-    expired: summary?.expired ?? 0,
-    lowStock: summary?.lowStock ?? 0,
+  const total = summary?.total ?? 0;
+  const expiringSoon = summary?.expiringSoon ?? 0;
+  const expired = summary?.expired ?? 0;
+
+  const segments = [
+    { key: 'total', text: t('profile.inventory.summary.items', { count: total }) },
+    expiringSoon > 0 && {
+      key: 'expiringSoon',
+      text: t('profile.inventory.summary.expiringSoon', { count: expiringSoon }),
+      dot: css.palette.accent500,
+    },
+    expired > 0 && {
+      key: 'expired',
+      text: t('profile.inventory.summary.expired', { count: expired }),
+      dot: css.palette.error,
+    },
+  ].filter(Boolean);
+
+  const textStyle = {
+    fontFamily: css.typography.fontUI,
+    fontSize: css.typography.bodySmSize,
+    lineHeight: css.typography.bodySmLine,
   };
 
-  const cardStyle = [
-    styles.card,
-    css.shadow.sm,
-    {
-      backgroundColor: css.palette.surfaceCard,
-      borderRadius: css.radius.md,
-      padding: css.spacing.md,
-    },
-  ];
-
-  // One entry per card. The order is deliberate: top row is informational
-  // baseline, bottom row groups the two attention-demanding cells.
-  const cards = [
-    {
-      key: 'total',
-      value: safeSummary.total,
-      label: t('profile.inventory.summary.total'),
-    },
-    {
-      key: 'low_stock',
-      value: safeSummary.lowStock,
-      label: t('profile.inventory.summary.low_stock'),
-    },
-    {
-      key: 'expiring_soon',
-      value: safeSummary.expiringSoon,
-      label: t('profile.inventory.summary.expiring_soon'),
-      valueColor: css.palette.accent500,
-    },
-    {
-      key: 'expired',
-      value: safeSummary.expired,
-      label: t('profile.inventory.summary.expired'),
-      valueColor: css.palette.error,
-    },
-  ];
-
   return (
-    <View style={[styles.grid, { gap: css.spacing.sm, paddingHorizontal: css.spacing.md }]}>
-      {cards.map((c) => (
-        <View
-          key={c.key}
-          style={cardStyle}
-          accessibilityRole="text"
-          // Per-card label so screen readers announce each cell distinctly,
-          // e.g. "Bientôt périmés : 2". Without this, the parent View used
-          // to swallow all four cards into a single "Total" announcement.
-          accessibilityLabel={`${c.label} : ${c.value}`}
-        >
-          <MonoStat value={c.value} label={c.label} valueColor={c.valueColor} />
+    <View
+      testID="inventory-summary"
+      accessible
+      accessibilityRole="summary"
+      accessibilityLabel={segments.map((s) => s.text).join(', ')}
+      style={[
+        styles.row,
+        { paddingHorizontal: css.spacing.md, columnGap: css.spacing.md, rowGap: css.spacing.xs },
+      ]}
+    >
+      {segments.map((s) => (
+        <View key={s.key} style={[styles.segment, { gap: css.spacing.xs }]}>
+          {s.dot ? (
+            <View style={[styles.dot, { backgroundColor: s.dot, borderRadius: css.radius.pill }]} />
+          ) : null}
+          <Text
+            style={[
+              textStyle,
+              s.dot
+                ? { color: css.palette.neutral700 }
+                : { color: css.palette.neutral900, fontWeight: '600' },
+            ]}
+          >
+            {s.text}
+          </Text>
         </View>
       ))}
     </View>
@@ -85,15 +78,18 @@ export default function InventorySummaryRow({ summary }) {
 }
 
 const styles = StyleSheet.create({
-  grid: {
+  row: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-  },
-  card: {
-    // 48% so two cards fit per row with the css.spacing.sm gap between them.
-    flexBasis: '48%',
-    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  segment: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  dot: {
+    width: DOT_SIZE,
+    height: DOT_SIZE,
   },
 });

@@ -28,9 +28,11 @@ const PANTRY = [
   item('p4', 'Butter', { daysUntilExpiry: 1 }),
 ];
 
+// The back in production still lists placeholder badges next to the one it
+// computes, under French labels.
 const SERVER_BADGES = [
-  { key: 'first_recipe', label: 'First recipe', unlocked: true },
-  { key: 'top_chef', label: 'Top chef', unlocked: false },
+  { key: 'first_recipe', label: 'Premier dépôt', unlocked: true },
+  { key: 'pastry_expert', label: 'Expert pâtisserie', unlocked: false },
 ];
 
 function answers({ unread = 0, badges = SERVER_BADGES, pantry = PANTRY, deleteOk = true } = {}) {
@@ -114,7 +116,7 @@ describe('ProfileScreen, recipe tabs', () => {
     expect(screen.getByText('Ratatouille')).toBeTruthy();
     expect(screen.getByText('40 min')).toBeTruthy();
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'Favorites' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Favorites, 1' }));
 
     expect(screen.getByText('Crepes')).toBeTruthy();
     expect(screen.getByText('4.5')).toBeTruthy();
@@ -137,29 +139,63 @@ describe('ProfileScreen, recipe tabs', () => {
     await renderProfile({ user: { recipes: [], favorites: [] } });
 
     expect(screen.getByText('No recipes yet.')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Favorites' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Favorites, 0' }));
     expect(screen.getByText('No favorites yet.')).toBeTruthy();
+  });
+
+  // The stats block (recipes, favorites, a cooked count fixed at 0, badges)
+  // took a band of the screen: the two real counts moved to their tab labels.
+  it('counts the recipes and the favorites on their tabs, with no stats block', async () => {
+    await renderProfile({
+      user: {
+        recipes: [
+          { _id: 'r1', name: 'Ratatouille', votes: [] },
+          { _id: 'r2', name: 'Pistou', votes: [] },
+        ],
+        favorites: [{ _id: 'f1', name: 'Crepes', votes: [] }],
+      },
+    });
+
+    expect(screen.getByRole('tab', { name: 'Recipes, 2' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Favorites, 1' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Inventory' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Badges' })).toBeTruthy();
+    expect(screen.queryByText('Cooked')).toBeNull();
+    expect(screen.queryByRole('summary')).toBeNull();
   });
 });
 
 describe('ProfileScreen, badges tab', () => {
-  it('shows the badges the server returns', async () => {
+  it('shows the badges the app knows, under their translated title', async () => {
     await renderProfile();
     await fireEvent.press(screen.getByRole('tab', { name: 'Badges' }));
 
-    expect((await screen.findAllByLabelText('First recipe')).length).toBeGreaterThan(0);
-    expect(screen.getAllByLabelText('Top chef').length).toBeGreaterThan(0);
-    expect(screen.queryAllByLabelText('Top rated')).toHaveLength(0);
+    expect(await screen.findByLabelText('Number One')).toBeTruthy();
+    expect(screen.getByText('Number One')).toBeTruthy();
+    // Neither the server's French label nor its placeholder badges.
+    expect(screen.queryByLabelText('Premier dépôt')).toBeNull();
+    expect(screen.queryByText(/pâtisserie/)).toBeNull();
   });
 
-  it('falls back to the six known badges when the server cannot be reached', async () => {
+  it('says a badge is locked to a screen reader', async () => {
+    await renderProfile({ badges: [{ key: 'first_recipe', label: 'Numéro 1', unlocked: false }] });
+    await fireEvent.press(screen.getByRole('tab', { name: 'Badges' }));
+
+    expect(await screen.findByLabelText('Number One, locked')).toBeTruthy();
+  });
+
+  it('falls back to the known badges, locked, when the server cannot be reached', async () => {
     await renderProfile({ badges: null });
     await fireEvent.press(screen.getByRole('tab', { name: 'Badges' }));
 
-    const labels = ['First recipe', '10 cooked', 'Seasonal', 'Top chef', '50 recipes', 'Top rated'];
-    for (const label of labels) {
-      expect(screen.getAllByLabelText(label).length).toBeGreaterThan(0);
-    }
+    expect(screen.getByLabelText('Number One, locked')).toBeTruthy();
+  });
+
+  it('names a recipe without a title', async () => {
+    await renderProfile({ user: { recipes: [{ _id: 'r1', votes: [] }] } });
+
+    expect(screen.getByText('Untitled recipe')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Untitled recipe' })).toBeTruthy();
   });
 });
 
@@ -174,7 +210,7 @@ describe('ProfileScreen, inventory tab', () => {
   it('ignores an unknown tab in the params', async () => {
     const { navigation } = await renderProfile({ route: { params: { initialTab: 'nope' } } });
 
-    expect(screen.getByRole('tab', { name: 'Recipes' }).props.accessibilityState).toEqual({
+    expect(screen.getByRole('tab', { name: /^Recipes/ }).props.accessibilityState).toEqual({
       selected: true,
     });
     expect(navigation.setParams).not.toHaveBeenCalled();
@@ -186,11 +222,22 @@ describe('ProfileScreen, inventory tab', () => {
 
     expect(await screen.findByText('Tomato')).toBeTruthy();
     expect(store.getState().pantry.value.items).toHaveLength(4);
-    // 4 items, 1 low (Rice: 10 of 100), 1 expiring soon (Butter), 1 expired (Milk).
-    expect(screen.getByLabelText('Total : 4')).toBeTruthy();
-    expect(screen.getByLabelText('Low stock : 1')).toBeTruthy();
-    expect(screen.getByLabelText('Expiring soon : 1')).toBeTruthy();
-    expect(screen.getByLabelText('Expired : 1')).toBeTruthy();
+    // 4 items, 1 expiring soon (Butter), 1 expired (Milk), on one line: the
+    // low-stock count is gone (almost no ingredient has a reference quantity).
+    expect(screen.getByRole('summary')).toHaveAccessibleName('4 items, 1 expiring soon, 1 expired');
+    expect(screen.queryByText(/low stock/i)).toBeNull();
+    // One day, not "1 days".
+    expect(screen.getByText('Expires in 1 day')).toBeTruthy();
+    expect(screen.getAllByText('Expires in 10 days')).toHaveLength(2);
+  });
+
+  it('leaves the counts at 0 out of the summary', async () => {
+    await renderProfile({ pantry: [item('p1', 'Tomato')] });
+    await fireEvent.press(screen.getByRole('tab', { name: 'Inventory' }));
+    await screen.findByText('Tomato');
+
+    expect(screen.getByRole('summary')).toHaveAccessibleName('1 item');
+    expect(screen.queryByText(/expir(ing|ed)/i)).toBeNull();
   });
 
   it('filters the pantry by name and by storage', async () => {

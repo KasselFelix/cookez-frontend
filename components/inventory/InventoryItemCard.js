@@ -32,30 +32,30 @@ export default function InventoryItemCard({ item, onEdit, onDelete }) {
   const days = resolveDaysUntilExpiry(item);
   const photoUrl = item.ingredient.photoUrl;
 
-  // Build expiry label + colour AND a leading icon. The icon doubles as a
-  // colourblind-safe channel: red vs orange become near-identical under
-  // protanopia/deuteranopia, but AlertOctagon vs AlertTriangle stay
-  // distinguishable by shape alone.
-  let expiryColor = null;
+  // Build the expiry label AND, when the date is close or past, a leading
+  // icon in the urgency colour. The colour sits on the icon only: as text,
+  // amber fell to 1.1:1 on the lavender card and red stayed under 4.5:1 in
+  // every light theme. The label is neutral700, bold when it needs
+  // attention. The icon doubles as a colourblind-safe channel: AlertOctagon
+  // vs AlertTriangle stay distinguishable by shape alone.
+  let iconColor = null;
   let expiryLabel = null;
   let ExpiryIcon = null;
   if (days !== null) {
     if (days < 0) {
-      expiryColor = css.palette.error;
+      iconColor = css.palette.error;
       expiryLabel = t('profile.inventory.card.expired');
       ExpiryIcon = AlertOctagon;
     } else if (days === 0) {
-      expiryColor = css.palette.accent500;
+      iconColor = css.palette.accent500;
       expiryLabel = t('profile.inventory.card.expires_today');
       ExpiryIcon = AlertTriangle;
     } else if (days <= 2) {
-      expiryColor = css.palette.accent500;
-      expiryLabel = t('profile.inventory.card.expires_in', { days });
+      iconColor = css.palette.accent500;
+      expiryLabel = t('profile.inventory.card.expires_in', { count: days });
       ExpiryIcon = AlertTriangle;
     } else {
-      // No neutral600 token exists; neutral700 is the closest body sub-tone.
-      expiryColor = css.palette.neutral700;
-      expiryLabel = t('profile.inventory.card.expires_in', { days });
+      expiryLabel = t('profile.inventory.card.expires_in', { count: days });
     }
   }
 
@@ -129,15 +129,19 @@ export default function InventoryItemCard({ item, onEdit, onDelete }) {
         </Text>
         {expiryLabel ? (
           <View style={styles.expiryRow}>
-            {ExpiryIcon ? <ExpiryIcon size={12} color={expiryColor} strokeWidth={2.5} /> : null}
+            {ExpiryIcon ? (
+              <View testID="inventory-expiry-icon">
+                <ExpiryIcon size={12} color={iconColor} strokeWidth={2.5} />
+              </View>
+            ) : null}
             <Text
               numberOfLines={1}
               style={{
                 fontFamily: css.typography.fontBody,
-                fontSize: 12,
-                color: expiryColor,
-                fontWeight: '500',
-                marginLeft: ExpiryIcon ? 4 : 0,
+                fontSize: css.typography.captionSize,
+                color: css.palette.neutral700,
+                fontWeight: ExpiryIcon ? '600' : '500',
+                marginLeft: ExpiryIcon ? css.spacing.xs : 0,
               }}
             >
               {expiryLabel}

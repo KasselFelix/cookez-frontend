@@ -104,13 +104,8 @@
       "recipes": "Recipes",
       "favorites": "Favorites",
       "inventory": "Inventory",
-      "badges": "Badges"
-    },
-    "stats": {
-      "recipes": "Recipes",
-      "favorites": "Favorites",
-      "cooked": "Cooked",
-      "badges": "Badges"
+      "badges": "Badges",
+      "withCount": "{{label}}, {{count}}"
     },
     "empty": {
       "recipes": "No recipes yet.",
@@ -119,10 +114,19 @@
     "inventory": {
       "tab_label": "Inventory",
       "summary": {
-        "total": "Total",
-        "expiring_soon": "Expiring soon",
-        "expired": "Expired",
-        "low_stock": "Low stock"
+        "items": {
+          "zero": "No items",
+          "one": "{{count}} item",
+          "other": "{{count}} items"
+        },
+        "expiringSoon": {
+          "one": "{{count}} expiring soon",
+          "other": "{{count}} expiring soon"
+        },
+        "expired": {
+          "one": "{{count}} expired",
+          "other": "{{count}} expired"
+        }
       },
       "search": {
         "placeholder": "Search your pantry…",
@@ -149,7 +153,10 @@
       "card": {
         "expired": "Expired",
         "expires_today": "Expires today",
-        "expires_in": "Expires in {{days}} days",
+        "expires_in": {
+          "one": "Expires in {{count}} day",
+          "other": "Expires in {{count}} days"
+        },
         "edit_a11y": "Edit {{name}}",
         "delete_a11y": "Delete {{name}}"
       },
@@ -183,19 +190,6 @@
     "avatarModalDismiss": "Dismiss avatar picker",
     "avatarChoose": "Choose {{name}}",
     "shareMessage": "Check out {{username}}'s profile on Cookez (Android): {{url}}",
-    "impactStats": {
-      "title": "Impact stats (beta)",
-      "seasonal": "Seasonal this month",
-      "cooked": "Recipes cooked",
-      "seasonalIngredients": "Seasonal ingredients"
-    },
-    "statsCard": {
-      "recipes": "Recipes",
-      "followers": "Followers",
-      "following": "Following",
-      "a11yLabel": "{{name}} — {{recipes}} recipes, {{followers}} followers, {{following}} following",
-      "a11yHint": "Opens the full profile"
-    },
     "subtitle": {
       "weight_loss": "Goal: weight loss",
       "muscle_gain": "Goal: muscle gain",
@@ -203,13 +197,10 @@
       "seasonal_local": "Goal: seasonal & local"
     },
     "badges": {
-      "first_recipe": "First recipe",
-      "ten_cooked": "10 cooked",
-      "seasonal": "Seasonal",
-      "top_chef": "Top chef",
-      "fifty_recipes": "50 recipes",
-      "rated": "Top rated"
+      "first_recipe": "Number One"
     },
+    "badgeLocked": "{{badge}}, locked",
+    "untitledRecipe": "Untitled recipe",
     "identity": {
       "noDiet": "No diet",
       "dietSummary": "{{first}}{{more}}",

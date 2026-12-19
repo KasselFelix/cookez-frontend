@@ -33,21 +33,18 @@ describe('filterPantryItems', () => {
 });
 
 describe('summarizePantry', () => {
-  it('counts expired, expiring within two days and low stock items', () => {
+  it('counts expired and expiring within two days items', () => {
     const summary = summarizePantry([
       item('a', { daysUntilExpiry: -1 }),
       item('b', { daysUntilExpiry: 0 }),
       item('c', { daysUntilExpiry: 2 }),
       item('d', { daysUntilExpiry: 3 }),
       item('e', { quantity: 20 }),
-      item('f', { quantity: 21 }),
-      item('g', { quantity: 0 }),
-      item('h', { ingredient: { name: 'h' }, quantity: 1 }),
     ]);
-    expect(summary).toEqual({ total: 8, expired: 1, expiringSoon: 2, lowStock: 1 });
+    expect(summary).toEqual({ total: 5, expired: 1, expiringSoon: 2 });
   });
 
   it('is all zeros for an empty pantry', () => {
-    expect(summarizePantry([])).toEqual({ total: 0, expired: 0, expiringSoon: 0, lowStock: 0 });
+    expect(summarizePantry([])).toEqual({ total: 0, expired: 0, expiringSoon: 0 });
   });
 });

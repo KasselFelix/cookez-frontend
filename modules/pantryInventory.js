@@ -1,5 +1,5 @@
 // Pantry inventory helpers for the Profile inventory tab: the filter on name
-// and storage, and the counts of the summary cards.
+// and storage, and the counts of the summary line.
 
 /**
  * @param {object[]} items - pantry items, `ingredient.name` populated
@@ -16,24 +16,21 @@ export function filterPantryItems(items, { search, storage }) {
 }
 
 /**
- * Low stock: the remaining quantity is at or below 20% of the ingredient's
- * reference quantity, which lives on the Ingredient document, not on the
- * pantry item. Expiring soon: within two days; expired: before today.
+ * Expiring soon: within two days; expired: before today. No low-stock count:
+ * it compared the quantity with the ingredient's reference quantity, which
+ * almost no ingredient has, so it stayed at 0.
  * @param {object[]} items - pantry items, `daysUntilExpiry` computed by the back
- * @returns {{ total: number, expiringSoon: number, expired: number, lowStock: number }}
+ * @returns {{ total: number, expiringSoon: number, expired: number }}
  */
 export function summarizePantry(items) {
   let expiringSoon = 0;
   let expired = 0;
-  let lowStock = 0;
   for (const it of items) {
     const d = it.daysUntilExpiry;
     if (typeof d === 'number') {
       if (d < 0) expired += 1;
       else if (d <= 2) expiringSoon += 1;
     }
-    const refQty = it.ingredient?.quantity;
-    if (refQty && it.quantity > 0 && it.quantity <= refQty * 0.2) lowStock += 1;
   }
-  return { total: items.length, expiringSoon, expired, lowStock };
+  return { total: items.length, expiringSoon, expired };
 }

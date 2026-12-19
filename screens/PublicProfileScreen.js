@@ -23,20 +23,13 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import {
-  Award,
-  ChevronLeft,
-  Filter,
-  Flame,
-  Leaf,
-  MoreHorizontal,
-  Search,
-  Star,
-} from 'lucide-react-native';
+import { Award, ChevronLeft, Filter, MoreHorizontal, Search } from 'lucide-react-native';
 import { useDispatch, useSelector } from 'react-redux';
 
 import addressIp from '../modules/addressIp';
 import { authHeaders } from '../modules/authHeaders';
+import { knownBadges } from '../modules/badges';
+import { getTagLabel, tagChips } from '../modules/tagVocabulary';
 import { commitFollow, setFollowOptimistic } from '../reducers/follow';
 import BadgeCircle from '../components/profile/BadgeCircle';
 import PillChip from '../components/profile/PillChip';
@@ -49,15 +42,7 @@ import { useToast } from '../contexts/ToastProvider';
 import { useResponsive } from '../styles/responsive';
 import RecipeImage from '../components/recipe/RecipeImage';
 
-const TAGS = ['Pasta', 'Quick', 'Veggie', '+ tag'];
 const PAGE_LIMIT = 20;
-
-const BADGE_KEYS = [
-  { key: 'top-chef', Icon: Award, labelKey: 'profile.badges.top_chef' },
-  { key: '50-recipes', Icon: Flame, labelKey: 'profile.badges.fifty_recipes' },
-  { key: 'seasonal', Icon: Leaf, labelKey: 'profile.badges.seasonal' },
-  { key: 'rating', Icon: Star, labelKey: 'profile.badges.rated' },
-];
 
 // Public profile uses a denser grid than ProfileScreen.
 function publicGridColumnsFor(width) {
@@ -151,7 +136,7 @@ export default function PublicProfileScreen({ navigation, route }) {
   const [error, setError] = useState(null);
   const [profile, setProfile] = useState(null);
   const [query, setQuery] = useState('');
-  const [activeTag, setActiveTag] = useState('Pasta');
+  const [activeTag, setActiveTag] = useState(null);
 
   // Recipes pagination state.
   const [recipes, setRecipes] = useState([]);
@@ -267,11 +252,22 @@ export default function PublicProfileScreen({ navigation, route }) {
     setRecipesLoadingMore(false);
   };
 
+  // Chips from the tags of the loaded recipes: each one filters to something.
+  // The active tag keeps its chip when a new page pushes it out of the most
+  // used, and stops filtering only when no loaded recipe carries it.
+  const { tags, selected: selectedTag } = useMemo(
+    () => tagChips(recipes, activeTag),
+    [recipes, activeTag],
+  );
+
   const filteredRecipes = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return recipes;
-    return recipes.filter((r) => (r.title || '').toLowerCase().includes(q));
-  }, [recipes, query]);
+    return recipes.filter(
+      (r) =>
+        (!q || (r.title || '').toLowerCase().includes(q)) &&
+        (!selectedTag || (Array.isArray(r.tags) && r.tags.includes(selectedTag))),
+    );
+  }, [recipes, query, selectedTag]);
 
   if (loading) {
     return (
@@ -324,7 +320,7 @@ export default function PublicProfileScreen({ navigation, route }) {
             <Text
               style={{
                 fontFamily: css.typography.fontUI,
-                color: css.palette.white,
+                color: css.palette.surfaceCard,
                 fontWeight: '600',
               }}
             >
@@ -353,6 +349,10 @@ export default function PublicProfileScreen({ navigation, route }) {
     typeof profile.followingCount === 'number'
       ? profile.followingCount
       : profile.following?.length || 0;
+
+  // The badges the server says this user holds; none (or a back that does not
+  // send them yet) hides the row.
+  const earnedBadges = knownBadges(profile.badges).filter((b) => b.unlocked);
 
   const stats = [
     {
@@ -411,7 +411,9 @@ export default function PublicProfileScreen({ navigation, route }) {
           <Text
             style={{
               fontFamily: css.typography.fontUI,
-              color: isFollowing ? css.palette.neutral900 : css.palette.white,
+              // On the ink button, the card colour: `white` vanished on the dark
+              // theme's light ink.
+              color: isFollowing ? css.palette.neutral900 : css.palette.surfaceCard,
               fontWeight: '600',
               fontSize: css.typography.h6Size,
               lineHeight: css.typography.h6Line,
@@ -439,25 +441,28 @@ export default function PublicProfileScreen({ navigation, route }) {
         </Text>
       </View>
 
-      <View
-        style={[
-          styles.badgesRow,
-          {
-            backgroundColor: css.palette.surfaceCard,
-            paddingVertical: css.spacing.md,
-            paddingHorizontal: css.spacing.cardGap,
-            borderTopColor: css.palette.neutral200,
-          },
-        ]}
-      >
-        {BADGE_KEYS.map(({ key, Icon, labelKey }) => (
-          <BadgeCircle
-            key={key}
-            icon={<Icon size={18} color={css.palette.neutral900} />}
-            label={t(labelKey)}
-          />
-        ))}
-      </View>
+      {earnedBadges.length > 0 ? (
+        <View
+          testID="public-profile-badges"
+          style={[
+            styles.badgesRow,
+            {
+              backgroundColor: css.palette.surfaceCard,
+              paddingVertical: css.spacing.md,
+              paddingHorizontal: css.spacing.cardGap,
+              borderTopColor: css.palette.neutral200,
+            },
+          ]}
+        >
+          {earnedBadges.map(({ key }) => (
+            <BadgeCircle
+              key={key}
+              icon={<Award size={18} color={css.palette.neutral900} />}
+              label={t(`profile.badges.${key}`)}
+            />
+          ))}
+        </View>
+      ) : null}
 
       <ProfileStatsRow stats={stats} />
 
@@ -512,38 +517,45 @@ export default function PublicProfileScreen({ navigation, route }) {
           accessibilityRole="button"
           accessibilityLabel={t('publicProfile.filters')}
         >
-          <Filter size={16} color={css.palette.white} />
+          <Filter size={16} color={css.palette.surfaceCard} />
         </TouchableOpacity>
       </View>
 
-      <View
-        style={[
-          styles.tagRow,
-          {
-            paddingHorizontal: css.spacing.md,
-            paddingTop: css.spacing.cardGap,
-            paddingBottom: css.spacing.xs,
-          },
-        ]}
-      >
-        {TAGS.map((tag) => {
-          const isActive = tag === activeTag;
-          const label = isActive && tag !== '+ tag' ? `${tag} ×` : tag;
-          return (
-            <View
-              key={tag}
-              style={[
-                styles.tagSpacer,
-                { marginRight: css.spacing.sm, marginBottom: css.spacing.sm },
-              ]}
-            >
-              <PillChip active={isActive} onPress={() => setActiveTag(isActive ? null : tag)}>
-                {label}
-              </PillChip>
-            </View>
-          );
-        })}
-      </View>
+      {tags.length > 0 ? (
+        <View
+          testID="public-profile-tags"
+          style={[
+            styles.tagRow,
+            {
+              paddingHorizontal: css.spacing.md,
+              paddingTop: css.spacing.cardGap,
+              paddingBottom: css.spacing.xs,
+            },
+          ]}
+        >
+          {tags.map((tag) => {
+            const isActive = tag === selectedTag;
+            const label = getTagLabel(t, tag);
+            return (
+              <View
+                key={tag}
+                style={[
+                  styles.tagSpacer,
+                  { marginRight: css.spacing.sm, marginBottom: css.spacing.sm },
+                ]}
+              >
+                <PillChip
+                  active={isActive}
+                  onPress={() => setActiveTag(isActive ? null : tag)}
+                  accessibilityLabel={label}
+                >
+                  {isActive ? `${label} ×` : label}
+                </PillChip>
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
 
       <View
         style={[styles.gridWrap, { paddingHorizontal: css.spacing.md, paddingTop: css.spacing.sm }]}
@@ -558,7 +570,7 @@ export default function PublicProfileScreen({ navigation, route }) {
                 color: css.palette.neutral500,
               }}
             >
-              {query ? t('publicProfile.emptyMatch') : t('publicProfile.empty')}
+              {query || selectedTag ? t('publicProfile.emptyMatch') : t('publicProfile.empty')}
             </Text>
           </View>
         ) : (
