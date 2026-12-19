@@ -474,6 +474,17 @@
     "noIngredients": "No more ingredients to remove",
     "emptyHint1": "Go back to add your ingredients with a photo or a search",
     "emptyHint2": "Your future recipes are waiting for you!",
+    "nutrition": {
+      "open": "Nutrition facts for {{name}}",
+      "per100g": "Per 100 g",
+      "kcal": "kcal",
+      "proteins": "Protein",
+      "carbs": "Carbohydrates",
+      "fat": "Fat",
+      "fibers": "Fibre",
+      "grams": "{{value}} g",
+      "unknown": "The nutrition facts for this ingredient are not known yet."
+    },
     "scan": {
       "pending": {
         "one": "{{count}} photo being analysed…",

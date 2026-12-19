@@ -474,6 +474,17 @@
     "noIngredients": "Plus d'ingrédients à supprimer",
     "emptyHint1": "Revenez en arrière pour ajouter vos ingrédients en photo ou par la recherche",
     "emptyHint2": "Vos prochaines recettes vous attendent !",
+    "nutrition": {
+      "open": "Valeurs nutritionnelles de {{name}}",
+      "per100g": "Pour 100 g",
+      "kcal": "kcal",
+      "proteins": "Protéines",
+      "carbs": "Glucides",
+      "fat": "Lipides",
+      "fibers": "Fibres",
+      "grams": "{{value}} g",
+      "unknown": "Les valeurs nutritionnelles de cet ingrédient ne sont pas encore connues."
+    },
     "scan": {
       "pending": {
         "one": "{{count}} photo en cours d’analyse…",
