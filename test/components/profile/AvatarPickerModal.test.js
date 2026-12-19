@@ -40,6 +40,18 @@ describe('AvatarPickerModal', () => {
     expect(props.onChoose).toHaveBeenCalledWith('avatar_M3');
   });
 
+  // 8 avatars, 3 a row, spread by space-between: the last row of 2 put
+  // them at the edges with a hole in the middle. A filler completes it.
+  it('fills the last row so every avatar stays in its column', async () => {
+    await renderModal(true);
+
+    const avatars = screen.getAllByRole('button', { name: /^Choose / });
+    // Hidden from screen readers, so not found by default.
+    const fillers = screen.getAllByTestId('avatar-grid-filler', { includeHiddenElements: true });
+    expect((avatars.length + fillers.length) % 3).toBe(0);
+    expect(fillers.length).toBeLessThan(3);
+  });
+
   it('stays on screen while it fades out, then unmounts', async () => {
     const { rerender, props } = await renderModal(true);
     holdAnimations();

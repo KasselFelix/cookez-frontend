@@ -15,6 +15,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  View,
 } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -25,6 +26,12 @@ import { availableImages } from '../../modules/avatars';
 
 // The first two images of the list are not offered as avatars.
 const AVATARS = availableImages.slice(2);
+
+// Three avatars a row, spread by `space-between`. A last row left short
+// pushed its avatars to the edges with a hole in the middle: empty slots
+// fill it, so every avatar stays in its column.
+const COLUMNS = 3;
+const FILLERS = (COLUMNS - (AVATARS.length % COLUMNS)) % COLUMNS;
 
 /**
  * @param {{ visible: boolean, onClose: Function, onChoose: (nameFile: string) => void }} props
@@ -114,6 +121,15 @@ export default function AvatarPickerModal({ visible, onClose, onChoose }) {
                     accessibilityIgnoresInvertColors
                   />
                 </TouchableOpacity>
+              ))}
+              {Array.from({ length: FILLERS }, (_, i) => (
+                <View
+                  key={`filler-${i}`}
+                  testID="avatar-grid-filler"
+                  style={styles.optionWrap}
+                  importantForAccessibility="no-hide-descendants"
+                  accessibilityElementsHidden
+                />
               ))}
             </ScrollView>
           </Pressable>
