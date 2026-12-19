@@ -114,7 +114,7 @@ describe('ProfileScreen, recipe tabs', () => {
     expect(screen.getByText('Ratatouille')).toBeTruthy();
     expect(screen.getByText('40 min')).toBeTruthy();
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'Favorites' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Favorites, 1' }));
 
     expect(screen.getByText('Crepes')).toBeTruthy();
     expect(screen.getByText('4.5')).toBeTruthy();
@@ -137,8 +137,29 @@ describe('ProfileScreen, recipe tabs', () => {
     await renderProfile({ user: { recipes: [], favorites: [] } });
 
     expect(screen.getByText('No recipes yet.')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Favorites' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Favorites, 0' }));
     expect(screen.getByText('No favorites yet.')).toBeTruthy();
+  });
+
+  // The stats block (recipes, favorites, a cooked count fixed at 0, badges)
+  // took a band of the screen: the two real counts moved to their tab labels.
+  it('counts the recipes and the favorites on their tabs, with no stats block', async () => {
+    await renderProfile({
+      user: {
+        recipes: [
+          { _id: 'r1', name: 'Ratatouille', votes: [] },
+          { _id: 'r2', name: 'Pistou', votes: [] },
+        ],
+        favorites: [{ _id: 'f1', name: 'Crepes', votes: [] }],
+      },
+    });
+
+    expect(screen.getByRole('tab', { name: 'Recipes, 2' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Favorites, 1' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Inventory' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Badges' })).toBeTruthy();
+    expect(screen.queryByText('Cooked')).toBeNull();
+    expect(screen.queryByRole('summary')).toBeNull();
   });
 });
 
@@ -174,7 +195,7 @@ describe('ProfileScreen, inventory tab', () => {
   it('ignores an unknown tab in the params', async () => {
     const { navigation } = await renderProfile({ route: { params: { initialTab: 'nope' } } });
 
-    expect(screen.getByRole('tab', { name: 'Recipes' }).props.accessibilityState).toEqual({
+    expect(screen.getByRole('tab', { name: /^Recipes/ }).props.accessibilityState).toEqual({
       selected: true,
     });
     expect(navigation.setParams).not.toHaveBeenCalled();

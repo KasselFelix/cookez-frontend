@@ -104,13 +104,8 @@
       "recipes": "Recettes",
       "favorites": "Favoris",
       "inventory": "Stock",
-      "badges": "Badges"
-    },
-    "stats": {
-      "recipes": "Recettes",
-      "favorites": "Favoris",
-      "cooked": "Cuisinées",
-      "badges": "Badges"
+      "badges": "Badges",
+      "withCount": "{{label}}, {{count}}"
     },
     "empty": {
       "recipes": "Pas encore de recettes.",
@@ -183,19 +178,6 @@
     "avatarModalDismiss": "Fermer le sélecteur d'avatar",
     "avatarChoose": "Choisir {{name}}",
     "shareMessage": "Découvre le profil de {{username}} sur Cookez (Android) : {{url}}",
-    "impactStats": {
-      "title": "Impact (bêta)",
-      "seasonal": "Saisonnier ce mois",
-      "cooked": "Recettes cuisinées",
-      "seasonalIngredients": "Ingrédients de saison"
-    },
-    "statsCard": {
-      "recipes": "Recettes",
-      "followers": "Abonnés",
-      "following": "Abonnements",
-      "a11yLabel": "{{name}} — {{recipes}} recettes, {{followers}} abonnés, {{following}} abonnements",
-      "a11yHint": "Ouvre le profil complet"
-    },
     "subtitle": {
       "weight_loss": "Objectif : perte de poids",
       "muscle_gain": "Objectif : prise de muscle",

@@ -19,10 +19,17 @@ const TAB_ICONS = {
 };
 
 /**
- * @param {{ tabs: string[], activeTab: string, onChange: (key: string) => void }} props
- *   `tabs` keys of `profile.tabs` in the translations, each with an icon above
+ * @param {{
+ *   tabs: string[],
+ *   activeTab: string,
+ *   onChange: (key: string) => void,
+ *   counts?: Record<string, number>,
+ * }} props
+ *   `tabs` keys of `profile.tabs` in the translations, each with an icon above.
+ *   `counts` puts a number after the label of the tabs it names (recipes,
+ *   favorites): the profile has no separate stats block.
  */
-export default function ProfileTabBar({ tabs, activeTab, onChange }) {
+export default function ProfileTabBar({ tabs, activeTab, onChange, counts = {} }) {
   const css = useTheme();
   const t = useT();
 
@@ -58,6 +65,9 @@ export default function ProfileTabBar({ tabs, activeTab, onChange }) {
       {tabs.map((key) => {
         const Icon = TAB_ICONS[key];
         const isActive = activeTab === key;
+        const label = t(`profile.tabs.${key}`);
+        const count = counts[key];
+        const hasCount = typeof count === 'number';
         return (
           <Pressable
             key={key}
@@ -65,7 +75,7 @@ export default function ProfileTabBar({ tabs, activeTab, onChange }) {
             onPress={() => onChange(key)}
             accessibilityRole="tab"
             accessibilityState={{ selected: isActive }}
-            accessibilityLabel={t(`profile.tabs.${key}`)}
+            accessibilityLabel={hasCount ? t('profile.tabs.withCount', { label, count }) : label}
             hitSlop={4}
             style={styles.tab}
           >
@@ -94,7 +104,12 @@ export default function ProfileTabBar({ tabs, activeTab, onChange }) {
                 ]}
                 numberOfLines={1}
               >
-                {t(`profile.tabs.${key}`)}
+                {label}
+                {hasCount ? (
+                  <Text style={[styles.count, { fontFamily: css.typography.fontDisplay }]}>
+                    {` ${count}`}
+                  </Text>
+                ) : null}
               </Text>
             </View>
           </Pressable>
@@ -136,6 +151,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   labelActive: { fontWeight: '600' },
+  count: { fontVariant: ['tabular-nums'] },
   indicator: {
     position: 'absolute',
     bottom: 0,

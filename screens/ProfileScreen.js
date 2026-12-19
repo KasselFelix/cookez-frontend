@@ -1,12 +1,12 @@
 // ProfileScreen — the user's own profile: top bar (preview, share,
-// notifications, settings), identity, stats, then four tabs: recipes,
-// favorites, the pantry inventory and badges.
+// notifications, settings), identity, then four tabs: recipes and favorites
+// (with their counts), the pantry inventory and badges.
 //
 // The pieces live in components/profile/ and in hooks/ (useProfileTab,
 // useUnreadNotifications, useProfileBadges, usePantryInventory); this file
 // puts them together and handles the avatar and share actions.
 
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Animated, FlatList, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
@@ -19,7 +19,6 @@ import AvatarPickerModal from '../components/profile/AvatarPickerModal';
 import ProfileBadgesTab from '../components/profile/ProfileBadgesTab';
 import ProfileIdentityBlock from '../components/profile/ProfileIdentityBlock';
 import ProfileRecipeGrid from '../components/profile/ProfileRecipeGrid';
-import ProfileStatsRow from '../components/profile/ProfileStatsRow';
 import ProfileTabBar from '../components/profile/ProfileTabBar';
 import ProfileTopBar from '../components/profile/ProfileTopBar';
 import InventoryAddSheet from '../components/inventory/InventoryAddSheet';
@@ -108,18 +107,12 @@ export default function ProfileScreen({ navigation, route }) {
 
   const openRecipe = (item) => navigation.navigate('Recipe', { recipe: recipeParam(item) });
 
-  const recipeCount = user?.recipes?.length || 0;
-  const favoriteCount = user?.favorites?.length || 0;
-  const unlockedBadgesCount = badges.filter((b) => b.unlocked).length;
-  const stats = useMemo(
-    () => [
-      { value: recipeCount, label: t('profile.stats.recipes') },
-      { value: favoriteCount, label: t('profile.stats.favorites') },
-      { value: '0', label: t('profile.stats.cooked') },
-      { value: unlockedBadgesCount, label: t('profile.stats.badges') },
-    ],
-    [recipeCount, favoriteCount, unlockedBadgesCount, t],
-  );
+  // The counts worth showing ride on their tab labels; the profile has no
+  // stats block (it took a screen band for four numbers, one of them a fixed 0).
+  const tabCounts = {
+    recipes: user?.recipes?.length || 0,
+    favorites: user?.favorites?.length || 0,
+  };
 
   // Goal-aware identity subtitle; ProfileIdentityBlock falls back to its
   // default subtitle when no goal is set.
@@ -205,8 +198,12 @@ export default function ProfileScreen({ navigation, route }) {
                 onAvatarPress={() => setAvatarModalVisible(true)}
                 subtitleOverride={subtitleOverride}
               />
-              <ProfileStatsRow stats={stats} />
-              <ProfileTabBar tabs={TAB_KEYS} activeTab={activeTab} onChange={setActiveTab} />
+              <ProfileTabBar
+                tabs={TAB_KEYS}
+                activeTab={activeTab}
+                onChange={setActiveTab}
+                counts={tabCounts}
+              />
               {isInventory ? (
                 <View style={{ paddingTop: css.spacing.md }}>
                   <InventorySummaryRow summary={inventory.summary} />
@@ -230,12 +227,7 @@ export default function ProfileScreen({ navigation, route }) {
             isInventory ? (
               <InventoryEmptyState onAdd={inventory.openAdd} />
             ) : (
-              <View
-                style={[
-                  styles.tabContent,
-                  { paddingTop: css.spacing.md, backgroundColor: 'transparent' },
-                ]}
-              >
+              <View style={[styles.tabContent, { paddingTop: css.spacing.md }]}>
                 {renderTabContent()}
               </View>
             )
