@@ -2,7 +2,6 @@ import React, { useMemo } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Camera, Leaf } from 'lucide-react-native';
 
-import css from '../../styles/Global';
 import { useResponsive } from '../../styles/responsive';
 import { getAvatarSource } from '../../modules/avatars';
 import PillChip from './PillChip';
@@ -88,11 +87,19 @@ export default function ProfileIdentityBlock({
     <View style={[styles.avatarWrap, avatarStyle]}>
       <Image
         source={avatarSource}
-        style={[styles.avatar, avatarStyle, { backgroundColor: css.palette.neutral200 }]}
+        style={[avatarStyle, { backgroundColor: css.palette.neutral200 }]}
         accessibilityIgnoresInvertColors
       />
       {editable ? (
-        <View style={[styles.avatarBadge, badgeStyle]} pointerEvents="none">
+        <View
+          testID="profile-avatar-badge"
+          style={[
+            styles.avatarBadge,
+            badgeStyle,
+            { backgroundColor: css.palette.neutral900, borderColor: css.palette.white },
+          ]}
+          pointerEvents="none"
+        >
           <Camera size={Math.round(badgeSize * 0.55)} color={css.palette.white} />
         </View>
       ) : null}
@@ -116,7 +123,16 @@ export default function ProfileIdentityBlock({
   const NameAndSubtitle = (
     <>
       <Text
-        style={[styles.name, centered && styles.nameCentered, { color: css.palette.neutral900 }]}
+        style={[
+          styles.name,
+          centered && styles.centeredLine,
+          {
+            fontFamily: css.typography.fontHeading,
+            fontSize: css.typography.h4Size,
+            lineHeight: css.typography.h4Line,
+            color: css.palette.neutral900,
+          },
+        ]}
         numberOfLines={1}
         accessibilityRole="header"
       >
@@ -124,9 +140,14 @@ export default function ProfileIdentityBlock({
       </Text>
       <Text
         style={[
-          styles.subtitle,
-          centered && styles.subtitleCentered,
-          { color: css.palette.neutral500 },
+          centered && styles.centeredLine,
+          {
+            fontFamily: css.typography.fontUI,
+            fontSize: css.typography.h6Size,
+            lineHeight: css.typography.h6Line,
+            marginTop: css.spacing.xs,
+            color: css.palette.neutral500,
+          },
         ]}
         numberOfLines={1}
       >
@@ -136,7 +157,14 @@ export default function ProfileIdentityBlock({
   );
 
   const Chips = showChips ? (
-    <View style={[styles.chipsRow, centered && styles.chipsRowCentered]} accessibilityRole="list">
+    <View
+      style={[
+        styles.chipsRow,
+        centered && styles.chipsRowCentered,
+        { marginTop: css.spacing.sm, gap: css.spacing.sm },
+      ]}
+      accessibilityRole="list"
+    >
       <PillChip icon={<Leaf size={12} color={css.palette.neutral900} />}>{dietLabel}</PillChip>
       <PillChip>{allergyLabel}</PillChip>
     </View>
@@ -144,9 +172,14 @@ export default function ProfileIdentityBlock({
 
   if (centered) {
     return (
-      <View style={[styles.containerCentered, { backgroundColor: css.palette.surfaceCard }]}>
+      <View
+        style={[
+          styles.containerCentered,
+          { padding: css.spacing.md, backgroundColor: css.palette.surfaceCard },
+        ]}
+      >
         {AvatarTouchable}
-        <View style={styles.centeredText}>
+        <View style={[styles.centeredText, { marginTop: css.spacing.cardGap }]}>
           {NameAndSubtitle}
           {Chips}
         </View>
@@ -155,7 +188,16 @@ export default function ProfileIdentityBlock({
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: css.palette.surfaceCard }]}>
+    <View
+      style={[
+        styles.container,
+        {
+          padding: css.spacing.md,
+          gap: css.spacing.cardGap,
+          backgroundColor: css.palette.surfaceCard,
+        },
+      ]}
+    >
       {AvatarTouchable}
       <View style={styles.right}>
         {NameAndSubtitle}
@@ -165,30 +207,27 @@ export default function ProfileIdentityBlock({
   );
 }
 
+// Layout only: every value that comes from the theme (spacing, type,
+// colours) is applied inline from useTheme(), so the block follows the
+// active theme.
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: css.spacing.md,
-    gap: css.spacing.cardGap,
   },
   containerCentered: {
     alignItems: 'center',
-    padding: css.spacing.md,
   },
   avatarWrap: {
     position: 'relative',
   },
-  avatar: {},
   avatarBadge: {
     position: 'absolute',
     bottom: 0,
     right: 0,
-    backgroundColor: css.palette.neutral900,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    borderColor: css.palette.white,
   },
   right: {
     flex: 1,
@@ -196,35 +235,20 @@ const styles = StyleSheet.create({
   },
   centeredText: {
     alignItems: 'center',
-    marginTop: css.spacing.cardGap,
     width: '100%',
   },
   name: {
-    fontFamily: css.typography.fontHeading,
-    fontSize: css.typography.h4Size,
-    lineHeight: css.typography.h4Line,
     fontWeight: '700',
   },
-  nameCentered: {
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontFamily: css.typography.fontUI,
-    fontSize: css.typography.h6Size,
-    lineHeight: css.typography.h6Line,
-    marginTop: css.spacing.xs,
-  },
-  subtitleCentered: {
+  centeredLine: {
     textAlign: 'center',
   },
   chipsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: css.spacing.sm,
-    flexWrap: 'wrap',
     // `gap` also spaces the pills when the longer French labels wrap them
     // onto two lines; a spacer view only spaced them horizontally.
-    gap: css.spacing.sm,
+    flexWrap: 'wrap',
   },
   chipsRowCentered: {
     justifyContent: 'center',

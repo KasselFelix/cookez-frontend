@@ -2,9 +2,12 @@
 // (written by DietMultiSelect), falls back to the legacy `settings.diet`
 // string, and goes through i18n.
 import React from 'react';
-import { screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { screen, waitFor } from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { renderWithProviders } from '../../helpers/renderWithProviders';
+import { THEMES } from '../../../styles/themes';
 import ProfileIdentityBlock from '../../../components/profile/ProfileIdentityBlock';
 
 const fr = { locale: { value: { lang: 'fr' } } };
@@ -80,5 +83,35 @@ describe('ProfileIdentityBlock diet pill', () => {
   it('shows a translated empty state without any restriction', async () => {
     await renderBlock({ username: 'chef', settings: {} });
     expect(await screen.findByText('Aucun régime')).toBeTruthy();
+  });
+});
+
+// The block read the static light tokens (styles/Global) for its layout,
+// type and camera badge: in the dark theme the badge stayed a light-theme
+// dark disc with a white ring. Every theme value comes from useTheme() now.
+describe('ProfileIdentityBlock theme', () => {
+  afterEach(async () => {
+    await AsyncStorage.clear();
+  });
+
+  it('takes the name colour and the camera badge from the dark theme', async () => {
+    await AsyncStorage.setItem('userTheme', 'dark');
+    const dark = THEMES.dark;
+    await renderWithProviders(
+      <ProfileIdentityBlock user={{ username: 'chef' }} editable onAvatarPress={() => {}} />,
+      { withNavigation: false, preloadedState: en },
+    );
+
+    await waitFor(() => {
+      const name = StyleSheet.flatten(screen.getByRole('header').props.style);
+      expect(name.color).toBe(dark.palette.neutral900);
+    });
+    const name = StyleSheet.flatten(screen.getByRole('header').props.style);
+    expect(name.fontFamily).toBe(dark.typography.fontHeading);
+    expect(name.fontSize).toBe(dark.typography.h4Size);
+
+    const badge = StyleSheet.flatten(screen.getByTestId('profile-avatar-badge').props.style);
+    expect(badge.backgroundColor).toBe(dark.palette.neutral900);
+    expect(badge.borderColor).toBe(dark.palette.white);
   });
 });
