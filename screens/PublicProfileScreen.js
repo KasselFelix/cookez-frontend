@@ -23,20 +23,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import {
-  Award,
-  ChevronLeft,
-  Filter,
-  Flame,
-  Leaf,
-  MoreHorizontal,
-  Search,
-  Star,
-} from 'lucide-react-native';
+import { Award, ChevronLeft, Filter, MoreHorizontal, Search } from 'lucide-react-native';
 import { useDispatch, useSelector } from 'react-redux';
 
 import addressIp from '../modules/addressIp';
 import { authHeaders } from '../modules/authHeaders';
+import { knownBadges } from '../modules/badges';
 import { commitFollow, setFollowOptimistic } from '../reducers/follow';
 import BadgeCircle from '../components/profile/BadgeCircle';
 import PillChip from '../components/profile/PillChip';
@@ -51,13 +43,6 @@ import RecipeImage from '../components/recipe/RecipeImage';
 
 const TAGS = ['Pasta', 'Quick', 'Veggie', '+ tag'];
 const PAGE_LIMIT = 20;
-
-const BADGE_KEYS = [
-  { key: 'top-chef', Icon: Award, labelKey: 'profile.badges.top_chef' },
-  { key: '50-recipes', Icon: Flame, labelKey: 'profile.badges.fifty_recipes' },
-  { key: 'seasonal', Icon: Leaf, labelKey: 'profile.badges.seasonal' },
-  { key: 'rating', Icon: Star, labelKey: 'profile.badges.rated' },
-];
 
 // Public profile uses a denser grid than ProfileScreen.
 function publicGridColumnsFor(width) {
@@ -354,6 +339,10 @@ export default function PublicProfileScreen({ navigation, route }) {
       ? profile.followingCount
       : profile.following?.length || 0;
 
+  // The badges the server says this user holds; none (or a back that does not
+  // send them yet) hides the row.
+  const earnedBadges = knownBadges(profile.badges).filter((b) => b.unlocked);
+
   const stats = [
     {
       value: recipes.length || profile.recipes?.length || 0,
@@ -439,25 +428,28 @@ export default function PublicProfileScreen({ navigation, route }) {
         </Text>
       </View>
 
-      <View
-        style={[
-          styles.badgesRow,
-          {
-            backgroundColor: css.palette.surfaceCard,
-            paddingVertical: css.spacing.md,
-            paddingHorizontal: css.spacing.cardGap,
-            borderTopColor: css.palette.neutral200,
-          },
-        ]}
-      >
-        {BADGE_KEYS.map(({ key, Icon, labelKey }) => (
-          <BadgeCircle
-            key={key}
-            icon={<Icon size={18} color={css.palette.neutral900} />}
-            label={t(labelKey)}
-          />
-        ))}
-      </View>
+      {earnedBadges.length > 0 ? (
+        <View
+          testID="public-profile-badges"
+          style={[
+            styles.badgesRow,
+            {
+              backgroundColor: css.palette.surfaceCard,
+              paddingVertical: css.spacing.md,
+              paddingHorizontal: css.spacing.cardGap,
+              borderTopColor: css.palette.neutral200,
+            },
+          ]}
+        >
+          {earnedBadges.map(({ key }) => (
+            <BadgeCircle
+              key={key}
+              icon={<Award size={18} color={css.palette.neutral900} />}
+              label={t(`profile.badges.${key}`)}
+            />
+          ))}
+        </View>
+      ) : null}
 
       <ProfileStatsRow stats={stats} />
 

@@ -28,9 +28,11 @@ const PANTRY = [
   item('p4', 'Butter', { daysUntilExpiry: 1 }),
 ];
 
+// The back in production still lists placeholder badges next to the one it
+// computes, under French labels.
 const SERVER_BADGES = [
-  { key: 'first_recipe', label: 'First recipe', unlocked: true },
-  { key: 'top_chef', label: 'Top chef', unlocked: false },
+  { key: 'first_recipe', label: 'Premier dépôt', unlocked: true },
+  { key: 'pastry_expert', label: 'Expert pâtisserie', unlocked: false },
 ];
 
 function answers({ unread = 0, badges = SERVER_BADGES, pantry = PANTRY, deleteOk = true } = {}) {
@@ -164,23 +166,36 @@ describe('ProfileScreen, recipe tabs', () => {
 });
 
 describe('ProfileScreen, badges tab', () => {
-  it('shows the badges the server returns', async () => {
+  it('shows the badges the app knows, under their translated title', async () => {
     await renderProfile();
     await fireEvent.press(screen.getByRole('tab', { name: 'Badges' }));
 
-    expect((await screen.findAllByLabelText('First recipe')).length).toBeGreaterThan(0);
-    expect(screen.getAllByLabelText('Top chef').length).toBeGreaterThan(0);
-    expect(screen.queryAllByLabelText('Top rated')).toHaveLength(0);
+    expect(await screen.findByLabelText('Number One')).toBeTruthy();
+    expect(screen.getByText('Number One')).toBeTruthy();
+    // Neither the server's French label nor its placeholder badges.
+    expect(screen.queryByLabelText('Premier dépôt')).toBeNull();
+    expect(screen.queryByText(/pâtisserie/)).toBeNull();
   });
 
-  it('falls back to the six known badges when the server cannot be reached', async () => {
+  it('says a badge is locked to a screen reader', async () => {
+    await renderProfile({ badges: [{ key: 'first_recipe', label: 'Numéro 1', unlocked: false }] });
+    await fireEvent.press(screen.getByRole('tab', { name: 'Badges' }));
+
+    expect(await screen.findByLabelText('Number One, locked')).toBeTruthy();
+  });
+
+  it('falls back to the known badges, locked, when the server cannot be reached', async () => {
     await renderProfile({ badges: null });
     await fireEvent.press(screen.getByRole('tab', { name: 'Badges' }));
 
-    const labels = ['First recipe', '10 cooked', 'Seasonal', 'Top chef', '50 recipes', 'Top rated'];
-    for (const label of labels) {
-      expect(screen.getAllByLabelText(label).length).toBeGreaterThan(0);
-    }
+    expect(screen.getByLabelText('Number One, locked')).toBeTruthy();
+  });
+
+  it('names a recipe without a title', async () => {
+    await renderProfile({ user: { recipes: [{ _id: 'r1', votes: [] }] } });
+
+    expect(screen.getByText('Untitled recipe')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Untitled recipe' })).toBeTruthy();
   });
 });
 

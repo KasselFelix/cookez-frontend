@@ -197,13 +197,10 @@
       "seasonal_local": "Objectif : saisonnier & local"
     },
     "badges": {
-      "first_recipe": "Première recette",
-      "ten_cooked": "10 cuisinées",
-      "seasonal": "Saisonnier",
-      "top_chef": "Top chef",
-      "fifty_recipes": "50 recettes",
-      "rated": "Bien noté"
+      "first_recipe": "Numéro 1"
     },
+    "badgeLocked": "{{badge}}, à débloquer",
+    "untitledRecipe": "Recette sans titre",
     "identity": {
       "noDiet": "Aucun régime",
       "dietSummary": "{{first}}{{more}}",

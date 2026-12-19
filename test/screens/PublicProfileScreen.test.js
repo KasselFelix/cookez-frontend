@@ -57,3 +57,33 @@ describe('PublicProfileScreen, translated texts', () => {
     expect(await screen.findByText('Italienne')).toBeTruthy();
   });
 });
+
+// Four badges written in the app (Top chef, 50 recipes…) used to show on
+// every public profile. The row now shows the badges the server says the
+// user holds.
+describe('PublicProfileScreen, badges', () => {
+  const NUMBER_ONE = { key: 'first_recipe', label: 'Numéro 1', unlocked: true };
+
+  it.each([
+    ['fr', 'Numéro 1'],
+    ['en', 'Number One'],
+  ])('shows an unlocked badge under its title in %s', async (lang, title) => {
+    await renderProfile({ username: 'alex', badges: [NUMBER_ONE] }, lang);
+    expect(await screen.findByLabelText(title)).toBeTruthy();
+    expect(screen.queryByText('Top chef')).toBeNull();
+  });
+
+  it.each([
+    ['a locked badge', [{ ...NUMBER_ONE, unlocked: false }]],
+    ['no badges field (a back before this change)', undefined],
+    [
+      'a placeholder badge the app does not know',
+      [{ key: 'pastry_expert', label: 'Expert pâtisserie', unlocked: true }],
+    ],
+  ])('hides the row for %s', async (_label, badges) => {
+    await renderProfile({ username: 'alex', badges }, 'fr');
+    await screen.findByText('Chef Cookez');
+    expect(screen.queryByTestId('public-profile-badges')).toBeNull();
+    expect(screen.queryByText('Expert pâtisserie')).toBeNull();
+  });
+});
