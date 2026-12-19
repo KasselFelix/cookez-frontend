@@ -138,6 +138,34 @@ describe('the analysis behind the guard', () => {
     expect(problemsIn(sources)).toEqual([]);
   });
 
+  // Security review of the same change: names it bound but did not follow.
+  it('follows a destructured hook result that is exported, and each name bound to the key', () => {
+    const sources = {
+      'modules/api.js': wrapper,
+      'modules/items.js':
+        "import { add } from './api';\nfunction makeItems(t) {\n  const submit = (payload) => add(t, payload);\n  return { submit };\n}\nexport const { submit } = makeItems('t');\nconst { submit: a, submit: b } = makeItems('t');\na({ q: 1 });\nb({ username: 'b' });\nexport { b as send };\n",
+      'screens/P.js':
+        "import { submit, send } from '../modules/items';\nsubmit({ username: 'a' });\nsend({ username: 'c' });\n",
+    };
+    expect(usernamesIn(sources).sort()).toEqual([
+      'modules/items.js:9: username',
+      'screens/P.js:2: username',
+      'screens/P.js:3: username',
+    ]);
+    expect(problemsIn(sources)).toEqual([]);
+  });
+
+  it('reports a computed key in a hook result pattern', () => {
+    const sources = {
+      'modules/api.js': wrapper,
+      'hooks/useItems.js':
+        "import { add } from '../modules/api';\nexport default function useItems(t) {\n  const submit = (payload) => add(t, payload);\n  return { submit };\n}\n",
+      'screens/P.js':
+        "import useItems from '../hooks/useItems';\nexport default function P() {\n  const { ['submit']: send } = useItems('t');\n  send({ username: 'c' });\n}\n",
+    };
+    expect(problemsIn(sources)).toEqual(['screens/P.js:3: computed key in a hook result pattern']);
+  });
+
   it('reports a hook result it cannot follow', () => {
     const sources = {
       'modules/api.js': wrapper,

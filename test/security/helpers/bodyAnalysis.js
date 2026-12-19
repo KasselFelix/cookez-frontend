@@ -445,22 +445,29 @@ function analyze(sources) {
         problems.push(`${loc(id)}: hook result pattern cannot be followed`);
         continue;
       }
-      const property = id
-        .get('properties')
-        .find((p) => p.isObjectProperty() && keyName(p.node) === key);
-      if (!property) {
-        if (id.get('properties').some((p) => p.isRestElement())) {
-          problems.push(`${loc(id)}: ${key} may go through ...rest`);
+      // Every property under the key (`{ submit: a, submit: b }` binds both);
+      // a computed key may be it.
+      for (const p of id.get('properties')) {
+        if (p.isRestElement()) {
+          problems.push(`${loc(p)}: ${key} may go through ...rest`);
+          continue;
         }
-        continue;
+        if (keyName(p.node) === null) {
+          problems.push(`${loc(p)}: computed key in a hook result pattern`);
+          continue;
+        }
+        if (keyName(p.node) !== key) continue;
+        let value = p.get('value');
+        if (value.isAssignmentPattern()) value = value.get('left');
+        if (!value.isIdentifier()) {
+          problems.push(`${loc(value)}: ${key} pattern cannot be followed`);
+          continue;
+        }
+        // usesOf: a destructured name may be exported and called elsewhere.
+        const uses = usesOf(holder.scope.getBinding(value.node.name));
+        refs.push(...uses.refs);
+        problems.push(...uses.problems);
       }
-      let value = property.get('value');
-      if (value.isAssignmentPattern()) value = value.get('left');
-      if (!value.isIdentifier()) {
-        problems.push(`${loc(value)}: ${key} pattern cannot be followed`);
-        continue;
-      }
-      refs.push(...holder.scope.getBinding(value.node.name).referencePaths);
     }
     return { refs, problems };
   };
