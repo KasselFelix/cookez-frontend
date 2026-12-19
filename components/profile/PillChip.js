@@ -2,7 +2,19 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../contexts/ThemeProvider';
 
-export default function PillChip({ children, active = false, icon, onPress, style }) {
+/**
+ * A pill: a toggle when `onPress` is given (its `active` state announced as
+ * selected), a static label otherwise. `accessibilityLabel` defaults to the
+ * text: pass one when the text carries a symbol ("Vegan ×").
+ */
+export default function PillChip({
+  children,
+  active = false,
+  icon,
+  onPress,
+  style,
+  accessibilityLabel,
+}) {
   const css = useTheme();
   const isString = typeof children === 'string';
   const containerStyle = [
@@ -44,7 +56,8 @@ export default function PillChip({ children, active = false, icon, onPress, styl
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={isString ? children : 'Chip'}
+        accessibilityState={{ selected: active }}
+        accessibilityLabel={accessibilityLabel ?? (isString ? children : 'Chip')}
         hitSlop={8}
         style={containerStyle}
       >

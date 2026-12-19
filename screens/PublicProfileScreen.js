@@ -29,6 +29,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import addressIp from '../modules/addressIp';
 import { authHeaders } from '../modules/authHeaders';
 import { knownBadges } from '../modules/badges';
+import { getTagLabel, tagsByUse } from '../modules/tagVocabulary';
 import { commitFollow, setFollowOptimistic } from '../reducers/follow';
 import BadgeCircle from '../components/profile/BadgeCircle';
 import PillChip from '../components/profile/PillChip';
@@ -41,7 +42,6 @@ import { useToast } from '../contexts/ToastProvider';
 import { useResponsive } from '../styles/responsive';
 import RecipeImage from '../components/recipe/RecipeImage';
 
-const TAGS = ['Pasta', 'Quick', 'Veggie', '+ tag'];
 const PAGE_LIMIT = 20;
 
 // Public profile uses a denser grid than ProfileScreen.
@@ -136,7 +136,7 @@ export default function PublicProfileScreen({ navigation, route }) {
   const [error, setError] = useState(null);
   const [profile, setProfile] = useState(null);
   const [query, setQuery] = useState('');
-  const [activeTag, setActiveTag] = useState('Pasta');
+  const [activeTag, setActiveTag] = useState(null);
 
   // Recipes pagination state.
   const [recipes, setRecipes] = useState([]);
@@ -252,11 +252,19 @@ export default function PublicProfileScreen({ navigation, route }) {
     setRecipesLoadingMore(false);
   };
 
+  // Chips from the tags of the loaded recipes: each one filters to something.
+  const tags = useMemo(() => tagsByUse(recipes), [recipes]);
+  // A tag gone from the list (recipes reloaded) no longer filters.
+  const selectedTag = activeTag && tags.includes(activeTag) ? activeTag : null;
+
   const filteredRecipes = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return recipes;
-    return recipes.filter((r) => (r.title || '').toLowerCase().includes(q));
-  }, [recipes, query]);
+    return recipes.filter(
+      (r) =>
+        (!q || (r.title || '').toLowerCase().includes(q)) &&
+        (!selectedTag || (Array.isArray(r.tags) && r.tags.includes(selectedTag))),
+    );
+  }, [recipes, query, selectedTag]);
 
   if (loading) {
     return (
@@ -508,34 +516,41 @@ export default function PublicProfileScreen({ navigation, route }) {
         </TouchableOpacity>
       </View>
 
-      <View
-        style={[
-          styles.tagRow,
-          {
-            paddingHorizontal: css.spacing.md,
-            paddingTop: css.spacing.cardGap,
-            paddingBottom: css.spacing.xs,
-          },
-        ]}
-      >
-        {TAGS.map((tag) => {
-          const isActive = tag === activeTag;
-          const label = isActive && tag !== '+ tag' ? `${tag} ×` : tag;
-          return (
-            <View
-              key={tag}
-              style={[
-                styles.tagSpacer,
-                { marginRight: css.spacing.sm, marginBottom: css.spacing.sm },
-              ]}
-            >
-              <PillChip active={isActive} onPress={() => setActiveTag(isActive ? null : tag)}>
-                {label}
-              </PillChip>
-            </View>
-          );
-        })}
-      </View>
+      {tags.length > 0 ? (
+        <View
+          testID="public-profile-tags"
+          style={[
+            styles.tagRow,
+            {
+              paddingHorizontal: css.spacing.md,
+              paddingTop: css.spacing.cardGap,
+              paddingBottom: css.spacing.xs,
+            },
+          ]}
+        >
+          {tags.map((tag) => {
+            const isActive = tag === selectedTag;
+            const label = getTagLabel(t, tag);
+            return (
+              <View
+                key={tag}
+                style={[
+                  styles.tagSpacer,
+                  { marginRight: css.spacing.sm, marginBottom: css.spacing.sm },
+                ]}
+              >
+                <PillChip
+                  active={isActive}
+                  onPress={() => setActiveTag(isActive ? null : tag)}
+                  accessibilityLabel={label}
+                >
+                  {isActive ? `${label} ×` : label}
+                </PillChip>
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
 
       <View
         style={[styles.gridWrap, { paddingHorizontal: css.spacing.md, paddingTop: css.spacing.sm }]}
@@ -550,7 +565,7 @@ export default function PublicProfileScreen({ navigation, route }) {
                 color: css.palette.neutral500,
               }}
             >
-              {query ? t('publicProfile.emptyMatch') : t('publicProfile.empty')}
+              {query || selectedTag ? t('publicProfile.emptyMatch') : t('publicProfile.empty')}
             </Text>
           </View>
         ) : (

@@ -34,3 +34,24 @@ export const TAG_VOCABULARY = [
 export function getTagLabel(t, tag) {
   return t(`recipe.tags.${tag}`, { defaultValue: tag.replace(/_/g, ' ') });
 }
+
+/**
+ * The tags of a list of recipes, the most used first (ties in name order),
+ * for chips that filter that list: a tag no recipe carries never shows.
+ * @param {{ tags?: string[] }[]} recipes
+ * @param {number} [max=6] - the most chips a row shows
+ * @returns {string[]} tag codes
+ */
+export function tagsByUse(recipes, max = 6) {
+  const counts = new Map();
+  for (const recipe of recipes || []) {
+    // A tag listed twice on one recipe counts once.
+    for (const tag of new Set(Array.isArray(recipe?.tags) ? recipe.tags : [])) {
+      if (typeof tag === 'string' && tag) counts.set(tag, (counts.get(tag) || 0) + 1);
+    }
+  }
+  return [...counts.entries()]
+    .sort(([a, na], [b, nb]) => nb - na || a.localeCompare(b))
+    .slice(0, max)
+    .map(([tag]) => tag);
+}

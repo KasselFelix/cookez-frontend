@@ -3,20 +3,20 @@
 // generic label when the profile has neither) and the load errors, which
 // never show the back's raw `error`.
 import React from 'react';
-import { screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 
 import PublicProfileScreen from '../../screens/PublicProfileScreen';
 import { makeResponse } from '../mocks/api';
 import { renderWithProviders } from '../helpers/renderWithProviders';
 
 // `profile` is the answer of GET /users/public/:username; by default a 200
-// with `user`.
-function renderProfile(user, lang, profile = makeResponse({ result: true, user })) {
+// with `user`. `recipes` is the answer of GET /users/recipes/:username.
+function renderProfile(user, lang, profile = makeResponse({ result: true, user }), recipes = []) {
   global.fetch.mockImplementation((url) =>
     Promise.resolve(
       String(url).includes('/users/public/')
         ? profile
-        : makeResponse({ result: true, recipes: [], hasMore: false }),
+        : makeResponse({ result: true, recipes, hasMore: false }),
     ),
   );
   const navigation = { navigate: jest.fn(), goBack: jest.fn(), setParams: jest.fn() };
@@ -85,5 +85,60 @@ describe('PublicProfileScreen, badges', () => {
     await screen.findByText('Chef Cookez');
     expect(screen.queryByTestId('public-profile-badges')).toBeNull();
     expect(screen.queryByText('Expert pâtisserie')).toBeNull();
+  });
+});
+
+// The chips were a fixed "Pasta", "Quick", "Veggie", "+ tag" in English,
+// and filtered nothing. They now come from the tags of the profile's recipes.
+describe('PublicProfileScreen, tag chips', () => {
+  const RECIPES = [
+    {
+      _id: 'r1',
+      title: 'Tarte',
+      image: 'https://img.invalid/tarte.jpg',
+      tags: ['dessert', 'vegan'],
+    },
+    { _id: 'r2', title: 'Flan', image: 'https://img.invalid/flan.jpg', tags: ['dessert'] },
+    { _id: 'r3', title: 'Soupe', image: 'https://img.invalid/soupe.jpg', tags: [] },
+  ];
+  const renderWithRecipes = (recipes = RECIPES) =>
+    renderProfile({ username: 'alex' }, 'fr', undefined, recipes);
+
+  it('shows the tags of the recipes, translated, the most used first', async () => {
+    await renderWithRecipes();
+    await screen.findByLabelText('Tarte');
+
+    const chips = screen.getAllByRole('button', { name: /^(Dessert|Végan)$/ });
+    expect(chips.map((c) => c.props.accessibilityLabel)).toEqual(['Dessert', 'Végan']);
+    for (const fixed of ['Pasta', 'Quick', 'Veggie', '+ tag']) {
+      expect(screen.queryByText(fixed)).toBeNull();
+    }
+  });
+
+  it('filters the recipes by the chosen tag, and shows them all again on a second tap', async () => {
+    await renderWithRecipes();
+    await screen.findByLabelText('Tarte');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Végan' }));
+    expect(screen.getByRole('button', { name: 'Végan' }).props.accessibilityState).toEqual({
+      selected: true,
+    });
+    expect(screen.getByText('Végan ×')).toBeTruthy();
+    expect(screen.getByLabelText('Tarte')).toBeTruthy();
+    expect(screen.queryByLabelText('Flan')).toBeNull();
+    expect(screen.queryByLabelText('Soupe')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Végan' }));
+    expect(screen.getByLabelText('Flan')).toBeTruthy();
+    expect(screen.getByLabelText('Soupe')).toBeTruthy();
+  });
+
+  it('shows no chip row when no recipe has a tag', async () => {
+    await renderWithRecipes([
+      { _id: 'r3', title: 'Soupe', image: 'https://img.invalid/soupe.jpg' },
+    ]);
+    await screen.findByLabelText('Soupe');
+
+    expect(screen.queryByTestId('public-profile-tags')).toBeNull();
   });
 });
