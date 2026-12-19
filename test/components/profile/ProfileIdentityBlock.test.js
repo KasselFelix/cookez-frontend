@@ -7,7 +7,8 @@ import { screen, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { renderWithProviders } from '../../helpers/renderWithProviders';
-import { THEMES } from '../../../styles/themes';
+import { contrastRatio } from '../../helpers/colorDistance';
+import { THEMES, THEME_KEYS } from '../../../styles/themes';
 import ProfileIdentityBlock from '../../../components/profile/ProfileIdentityBlock';
 
 const fr = { locale: { value: { lang: 'fr' } } };
@@ -112,6 +113,14 @@ describe('ProfileIdentityBlock theme', () => {
 
     const badge = StyleSheet.flatten(screen.getByTestId('profile-avatar-badge').props.style);
     expect(badge.backgroundColor).toBe(dark.palette.neutral900);
-    expect(badge.borderColor).toBe(dark.palette.white);
+    expect(badge.borderColor).toBe(dark.palette.surfaceCard);
+  });
+
+  // A white camera on the dark theme's light ink disc was invisible (seen on
+  // the emulator, 2026-12-19): the icon takes the card colour, which stands
+  // out from neutral900 in every theme.
+  it.each(THEME_KEYS)('keeps the camera icon visible on its disc in %s', (key) => {
+    const { palette } = THEMES[key];
+    expect(contrastRatio(palette.surfaceCard, palette.neutral900)).toBeGreaterThanOrEqual(3);
   });
 });
