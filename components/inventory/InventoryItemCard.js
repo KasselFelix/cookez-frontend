@@ -50,12 +50,12 @@ export default function InventoryItemCard({ item, onEdit, onDelete }) {
       ExpiryIcon = AlertTriangle;
     } else if (days <= 2) {
       expiryColor = css.palette.accent500;
-      expiryLabel = t('profile.inventory.card.expires_in', { days });
+      expiryLabel = t('profile.inventory.card.expires_in', { count: days });
       ExpiryIcon = AlertTriangle;
     } else {
       // No neutral600 token exists; neutral700 is the closest body sub-tone.
       expiryColor = css.palette.neutral700;
-      expiryLabel = t('profile.inventory.card.expires_in', { days });
+      expiryLabel = t('profile.inventory.card.expires_in', { count: days });
     }
   }
 

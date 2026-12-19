@@ -114,10 +114,19 @@
     "inventory": {
       "tab_label": "Inventory",
       "summary": {
-        "total": "Total",
-        "expiring_soon": "Expiring soon",
-        "expired": "Expired",
-        "low_stock": "Low stock"
+        "items": {
+          "zero": "No items",
+          "one": "{{count}} item",
+          "other": "{{count}} items"
+        },
+        "expiringSoon": {
+          "one": "{{count}} expiring soon",
+          "other": "{{count}} expiring soon"
+        },
+        "expired": {
+          "one": "{{count}} expired",
+          "other": "{{count}} expired"
+        }
       },
       "search": {
         "placeholder": "Search your pantry…",
@@ -144,7 +153,10 @@
       "card": {
         "expired": "Expired",
         "expires_today": "Expires today",
-        "expires_in": "Expires in {{days}} days",
+        "expires_in": {
+          "one": "Expires in {{count}} day",
+          "other": "Expires in {{count}} days"
+        },
         "edit_a11y": "Edit {{name}}",
         "delete_a11y": "Delete {{name}}"
       },

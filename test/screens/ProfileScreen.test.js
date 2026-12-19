@@ -207,11 +207,22 @@ describe('ProfileScreen, inventory tab', () => {
 
     expect(await screen.findByText('Tomato')).toBeTruthy();
     expect(store.getState().pantry.value.items).toHaveLength(4);
-    // 4 items, 1 low (Rice: 10 of 100), 1 expiring soon (Butter), 1 expired (Milk).
-    expect(screen.getByLabelText('Total : 4')).toBeTruthy();
-    expect(screen.getByLabelText('Low stock : 1')).toBeTruthy();
-    expect(screen.getByLabelText('Expiring soon : 1')).toBeTruthy();
-    expect(screen.getByLabelText('Expired : 1')).toBeTruthy();
+    // 4 items, 1 expiring soon (Butter), 1 expired (Milk), on one line: the
+    // low-stock count is gone (almost no ingredient has a reference quantity).
+    expect(screen.getByRole('summary')).toHaveAccessibleName('4 items, 1 expiring soon, 1 expired');
+    expect(screen.queryByText(/low stock/i)).toBeNull();
+    // One day, not "1 days".
+    expect(screen.getByText('Expires in 1 day')).toBeTruthy();
+    expect(screen.getAllByText('Expires in 10 days')).toHaveLength(2);
+  });
+
+  it('leaves the counts at 0 out of the summary', async () => {
+    await renderProfile({ pantry: [item('p1', 'Tomato')] });
+    await fireEvent.press(screen.getByRole('tab', { name: 'Inventory' }));
+    await screen.findByText('Tomato');
+
+    expect(screen.getByRole('summary')).toHaveAccessibleName('1 item');
+    expect(screen.queryByText(/expir(ing|ed)/i)).toBeNull();
   });
 
   it('filters the pantry by name and by storage', async () => {
