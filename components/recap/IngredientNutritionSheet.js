@@ -135,7 +135,8 @@ export default function IngredientNutritionSheet({ visible, onClose, name, nutri
                   fontFamily: css.typography.fontBody,
                   fontSize: css.typography.bodySmSize,
                   lineHeight: css.typography.bodySmLine,
-                  color: css.palette.neutral500,
+                  // neutral500 falls under 4.5:1 on the mint, lavender and dark cards.
+                  color: css.palette.neutral700,
                 }}
               >
                 {t('recap.nutrition.per100g')}
@@ -178,7 +179,8 @@ export default function IngredientNutritionSheet({ visible, onClose, name, nutri
                 fontFamily: css.typography.fontDisplay,
                 fontSize: css.typography.h1Size,
                 lineHeight: css.typography.h1Line,
-                color: css.palette.primary800,
+                // Not primary800: on the mint and peach cards it falls to 2.7 and 3.1:1.
+                color: css.palette.neutral900,
               }}
             >
               {format(calories)}
@@ -187,7 +189,7 @@ export default function IngredientNutritionSheet({ visible, onClose, name, nutri
               style={{
                 fontFamily: css.typography.fontUI,
                 fontSize: css.typography.bodySize,
-                color: css.palette.primary800,
+                color: css.palette.neutral900,
               }}
             >
               {t('recap.nutrition.kcal')}

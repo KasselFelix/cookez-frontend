@@ -2,10 +2,14 @@
 // plain sentence instead of zeros when the catalogue has no values (most
 // ingredients). It showed "0" for every missing value, in English.
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { fireEvent, screen } from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import IngredientNutritionSheet from '../../../components/recap/IngredientNutritionSheet';
 import Recap from '../../../components/Recap';
+import { THEME_KEYS } from '../../../styles/themes';
+import { contrastRatio } from '../../helpers/colorDistance';
 import { renderWithProviders } from '../../helpers/renderWithProviders';
 
 const EGG = {
@@ -74,6 +78,42 @@ describe('IngredientNutritionSheet', () => {
     await renderSheet({ onClose });
     await fireEvent.press(screen.getByTestId('recap-nutrition-close'));
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+// Background colours of a text's host ancestors, nearest first.
+function backgroundsAbove(node) {
+  const colors = [];
+  for (let n = node.parent; n; n = n.parent) {
+    const bg = StyleSheet.flatten(n.props?.style)?.backgroundColor;
+    if (bg) colors.push(bg);
+  }
+  return colors;
+}
+
+const contrastOnBackground = (node) =>
+  contrastRatio(StyleSheet.flatten(node.props.style).color, backgroundsAbove(node)[0]);
+
+describe('IngredientNutritionSheet theme', () => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+  });
+
+  // The theme's primary800 fell to 2.7:1 on the mint card and neutral500
+  // to 3.6:1, under the 4.5:1 of body text.
+  it.each(THEME_KEYS)('keeps every text readable in %s', async (themeKey) => {
+    await AsyncStorage.setItem('userTheme', themeKey);
+    await renderSheet();
+    for (const text of ['Pour 100 g', '143', 'kcal', 'Protéines', '12,6 g']) {
+      expect(contrastOnBackground(await screen.findByText(text))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it.each(THEME_KEYS)('keeps the unknown values sentence readable in %s', async (themeKey) => {
+    await AsyncStorage.setItem('userTheme', themeKey);
+    await renderSheet({ nutrition: {} });
+    const sentence = await screen.findByText(/pas encore connues/);
+    expect(contrastOnBackground(sentence)).toBeGreaterThanOrEqual(4.5);
   });
 });
 
