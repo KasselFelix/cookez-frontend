@@ -29,7 +29,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import addressIp from '../modules/addressIp';
 import { authHeaders } from '../modules/authHeaders';
 import { knownBadges } from '../modules/badges';
-import { getTagLabel, tagsByUse } from '../modules/tagVocabulary';
+import { getTagLabel, tagChips } from '../modules/tagVocabulary';
 import { commitFollow, setFollowOptimistic } from '../reducers/follow';
 import BadgeCircle from '../components/profile/BadgeCircle';
 import PillChip from '../components/profile/PillChip';
@@ -253,9 +253,12 @@ export default function PublicProfileScreen({ navigation, route }) {
   };
 
   // Chips from the tags of the loaded recipes: each one filters to something.
-  const tags = useMemo(() => tagsByUse(recipes), [recipes]);
-  // A tag gone from the list (recipes reloaded) no longer filters.
-  const selectedTag = activeTag && tags.includes(activeTag) ? activeTag : null;
+  // The active tag keeps its chip when a new page pushes it out of the most
+  // used, and stops filtering only when no loaded recipe carries it.
+  const { tags, selected: selectedTag } = useMemo(
+    () => tagChips(recipes, activeTag),
+    [recipes, activeTag],
+  );
 
   const filteredRecipes = useMemo(() => {
     const q = query.trim().toLowerCase();

@@ -55,3 +55,23 @@ export function tagsByUse(recipes, max = 6) {
     .slice(0, max)
     .map(([tag]) => tag);
 }
+
+/**
+ * The chips of a recipe list and the tag that filters it. The active tag
+ * keeps its chip even when it falls out of the most used (a new page of
+ * recipes can push it out): the filter never turns itself off with no chip
+ * left to tap. It stops filtering only when no loaded recipe carries it.
+ * @param {{ tags?: string[] }[]} recipes
+ * @param {string|null} activeTag - the tag the user chose
+ * @param {number} [max=6]
+ * @returns {{ tags: string[], selected: string|null }}
+ */
+export function tagChips(recipes, activeTag, max = 6) {
+  const top = tagsByUse(recipes, max);
+  const carried =
+    !!activeTag &&
+    (recipes || []).some((r) => Array.isArray(r?.tags) && r.tags.includes(activeTag));
+  const selected = carried ? activeTag : null;
+  const tags = selected && !top.includes(selected) ? [...top, selected] : top;
+  return { tags, selected };
+}
