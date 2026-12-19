@@ -3,11 +3,15 @@
 // generic label when the profile has neither) and the load errors, which
 // never show the back's raw `error`.
 import React from 'react';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import PublicProfileScreen from '../../screens/PublicProfileScreen';
 import { makeResponse } from '../mocks/api';
 import { renderWithProviders } from '../helpers/renderWithProviders';
+import { contrastRatio } from '../helpers/colorDistance';
+import { THEMES, THEME_KEYS } from '../../styles/themes';
 
 // `profile` is the answer of GET /users/public/:username; by default a 200
 // with `user`. `recipes` is the answer of GET /users/recipes/:username.
@@ -140,5 +144,30 @@ describe('PublicProfileScreen, tag chips', () => {
     await screen.findByLabelText('Soupe');
 
     expect(screen.queryByTestId('public-profile-tags')).toBeNull();
+  });
+});
+
+// The ink buttons (Follow, filters, retry) wrote `white` on neutral900: on
+// the dark theme's light ink, "Follow" vanished (seen on the emulator,
+// 2026-12-19). Their label takes the card colour.
+describe('PublicProfileScreen, ink buttons', () => {
+  afterEach(async () => {
+    await AsyncStorage.clear();
+  });
+
+  it('writes "Follow" in the card colour of the dark theme', async () => {
+    await AsyncStorage.setItem('userTheme', 'dark');
+    await renderProfile({ username: 'alex' }, 'en');
+
+    const dark = THEMES.dark;
+    await waitFor(() => {
+      const label = StyleSheet.flatten(screen.getByText('Follow').props.style);
+      expect(label.color).toBe(dark.palette.surfaceCard);
+    });
+  });
+
+  it.each(THEME_KEYS)('keeps the label readable on the ink in %s', (key) => {
+    const { palette } = THEMES[key];
+    expect(contrastRatio(palette.surfaceCard, palette.neutral900)).toBeGreaterThanOrEqual(4.5);
   });
 });

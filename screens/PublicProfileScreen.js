@@ -317,7 +317,7 @@ export default function PublicProfileScreen({ navigation, route }) {
             <Text
               style={{
                 fontFamily: css.typography.fontUI,
-                color: css.palette.white,
+                color: css.palette.surfaceCard,
                 fontWeight: '600',
               }}
             >
@@ -408,7 +408,9 @@ export default function PublicProfileScreen({ navigation, route }) {
           <Text
             style={{
               fontFamily: css.typography.fontUI,
-              color: isFollowing ? css.palette.neutral900 : css.palette.white,
+              // On the ink button, the card colour: `white` vanished on the dark
+              // theme's light ink.
+              color: isFollowing ? css.palette.neutral900 : css.palette.surfaceCard,
               fontWeight: '600',
               fontSize: css.typography.h6Size,
               lineHeight: css.typography.h6Line,
@@ -512,7 +514,7 @@ export default function PublicProfileScreen({ navigation, route }) {
           accessibilityRole="button"
           accessibilityLabel={t('publicProfile.filters')}
         >
-          <Filter size={16} color={css.palette.white} />
+          <Filter size={16} color={css.palette.surfaceCard} />
         </TouchableOpacity>
       </View>
 
