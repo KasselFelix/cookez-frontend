@@ -42,6 +42,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 
 import { useTheme } from '../../contexts/ThemeProvider';
+import { resolveLocale } from '../../i18n';
 import useT from '../../i18n/useT';
 import {
   COUNTRIES,
@@ -66,8 +67,10 @@ export default function OriginPicker({ value, onChange }) {
   const css = useTheme();
   const t = useT();
   const insets = useSafeAreaInsets();
-  const localeMode = useSelector((state) => state?.locale?.value?.lang ?? 'system');
-  const isFrench = localeMode === 'fr';
+  // The effective language, not the stored mode: 'system' on a French phone
+  // must give French country names, sorted in French.
+  const lang = resolveLocale(useSelector((state) => state?.locale?.value?.lang ?? 'system'));
+  const isFrench = lang === 'fr';
 
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -243,14 +246,14 @@ export default function OriginPicker({ value, onChange }) {
     const sorted = [...COUNTRIES].sort((a, b) => {
       const aName = isFrench ? a.nameFr : a.name;
       const bName = isFrench ? b.nameFr : b.name;
-      return aName.localeCompare(bName);
+      return aName.localeCompare(bName, lang);
     });
     if (!query) return sorted;
     const q = query.toLowerCase();
     return sorted.filter(
       (c) => c.name.toLowerCase().includes(q) || c.nameFr.toLowerCase().includes(q),
     );
-  }, [query, isFrench]);
+  }, [query, isFrench, lang]);
 
   const toggle = (countryName) => {
     // Explicit blur of the search input — Keyboard.dismiss() alone left
@@ -271,9 +274,7 @@ export default function OriginPicker({ value, onChange }) {
   const triggerLabel =
     selected.length === 0
       ? t('recipe.filters.origin.placeholder')
-      : selected
-          .map((s) => `${flagForOriginName(s)} ${localizedCountryName(s, localeMode)}`)
-          .join(', ');
+      : selected.map((s) => `${flagForOriginName(s)} ${localizedCountryName(s, lang)}`).join(', ');
 
   return (
     <>
