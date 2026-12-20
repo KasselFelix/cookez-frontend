@@ -27,7 +27,7 @@ import FloatingTabBar from './components/navigation/FloatingTabBar';
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider, useDispatch } from 'react-redux';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import addressIp from './modules/addressIp';
+import { loadCatalog } from './modules/catalogLoad';
 import { installDevWarningFilter } from './modules/devWarnings';
 import { fetchSessionUser } from './modules/session';
 import { setupI18n } from './i18n';
@@ -63,7 +63,7 @@ import notifications from './reducers/notifications';
 import pantry from './reducers/pantry';
 import scan from './reducers/scan';
 import picture from './reducers/picture';
-import recipe, { setCatalogRecipes } from './reducers/recipe';
+import recipe from './reducers/recipe';
 import recipeFilters from './reducers/recipeFilters';
 import user, { addUserToStore } from './reducers/user';
 
@@ -142,18 +142,6 @@ const AppContent = ({ onLayout }) => {
       }
     };
 
-    const loadAllRecipes = async () => {
-      try {
-        const response = await fetch(`${addressIp}/recipes/all`);
-        const data = await response.json();
-        if (data.result) {
-          dispatch(setCatalogRecipes(data.recipes)); // Dashboard catalog
-        }
-      } catch (error) {
-        console.error('Erreur chargement recettes:', error);
-      }
-    };
-
     // Hydrate the i18n singleton from AsyncStorage and mirror the
     // resulting mode into the redux locale slice so React subscribers
     // re-render with the right language.
@@ -167,7 +155,8 @@ const AppContent = ({ onLayout }) => {
     };
 
     checkToken();
-    loadAllRecipes();
+    // The Dashboard catalog; the Dashboard joins this request if it mounts first.
+    loadCatalog(dispatch);
     bootstrapI18n();
     // dispatch is stable: the startup work still runs once.
   }, [dispatch]);
@@ -189,7 +178,6 @@ const AppContent = ({ onLayout }) => {
                 <Stack.Screen name="Result" component={ResultScreen} />
                 <Stack.Screen name="Recipe" component={RecipeScreen} />
                 <Stack.Screen name="MoreFeatures" component={MoreFeaturesScreen} />
-                <Stack.Screen name="UserDashboard" component={UserDashboardScreen} />
                 <Stack.Screen name="Settings" component={SettingsScreen} />
                 <Stack.Screen name="PublicProfile" component={PublicProfileScreen} />
                 <Stack.Screen name="Notifications" component={NotificationsScreen} />

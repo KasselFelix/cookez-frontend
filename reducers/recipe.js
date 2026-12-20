@@ -11,6 +11,9 @@ const initialState = {
   value: [],
   catalogIds: [],
   resultIds: [],
+  // When the catalog was last stored (ms): a Dashboard mounted soon after the
+  // boot load shows it without asking again (modules/catalogLoad.js).
+  catalogLoadedAt: null,
 };
 
 const isObject = (value) => typeof value === 'object' && value !== null;
@@ -77,8 +80,12 @@ export const recipeSlice = createSlice({
       if (!state.value.some((r) => String(r?._id) === id)) state.value.push(incoming);
     },
     // GET /recipes/all: the Dashboard catalog (App.js boot, Dashboard mount).
-    setCatalogRecipes: (state, action) => {
-      state.catalogIds = upsertRecipes(state, action.payload);
+    setCatalogRecipes: {
+      reducer: (state, action) => {
+        state.catalogIds = upsertRecipes(state, action.payload);
+        state.catalogLoadedAt = action.meta.loadedAt;
+      },
+      prepare: (recipes) => ({ payload: recipes, meta: { loadedAt: Date.now() } }),
     },
     // POST /recipes/result, or its offline cache: the ResultScreen list.
     setResultRecipes: (state, action) => {
@@ -92,7 +99,7 @@ export const recipeSlice = createSlice({
     },
     // Recipes a screen lists by its own ids (the filtered Dashboard catalog):
     // merged into the table, so votes and comments stay in one place, and
-    // listed nowhere in the slice. Two mounted Dashboards each keep their ids.
+    // listed nowhere in the slice: the screen keeps their ids.
     storeRecipes: (state, action) => {
       upsertRecipes(state, action.payload);
     },
