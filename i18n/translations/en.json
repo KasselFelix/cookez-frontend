@@ -497,6 +497,22 @@
     }
   },
   "recipe": {
+    "actions": {
+      "save": "Save",
+      "saved": "Saved",
+      "addFavorite": "Add to favorites",
+      "removeFavorite": "Remove from favorites",
+      "votes": {
+        "one": "{{count}} vote",
+        "other": "{{count}} votes"
+      },
+      "rate": {
+        "one": "Rate this recipe. Current rating {{average}} from {{count}} vote",
+        "other": "Rate this recipe. Current rating {{average}} from {{count}} votes"
+      },
+      "comment": "Comment",
+      "commentA11y": "Add a comment"
+    },
     "servings": {
       "label": "Servings",
       "increment": "Increase servings",

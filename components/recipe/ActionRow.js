@@ -3,6 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../../contexts/ThemeProvider';
+import useT from '../../i18n/useT';
 
 /**
  * ActionRow
@@ -18,6 +19,7 @@ export default function ActionRow({
   nbVotes = 0,
 }) {
   const css = useTheme();
+  const t = useT();
   const styles = makeStyles(css);
 
   const handlePress = (handler) => () => {
@@ -33,7 +35,9 @@ export default function ActionRow({
         style={styles.button}
         onPress={handlePress(onFavorite)}
         accessibilityRole="button"
-        accessibilityLabel={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+        accessibilityLabel={t(
+          isFavorite ? 'recipe.actions.removeFavorite' : 'recipe.actions.addFavorite',
+        )}
         accessibilityState={{ selected: !!isFavorite }}
         activeOpacity={0.7}
       >
@@ -42,14 +46,19 @@ export default function ActionRow({
           size={22}
           color={isFavorite ? css.palette.favorite : css.palette.neutral500}
         />
-        <Text style={styles.label}>{isFavorite ? 'Saved' : 'Save'}</Text>
+        <Text style={styles.label}>
+          {t(isFavorite ? 'recipe.actions.saved' : 'recipe.actions.save')}
+        </Text>
       </TouchableOpacity>
 
       <TouchableOpacity
         style={styles.button}
         onPress={handlePress(onVote)}
         accessibilityRole="button"
-        accessibilityLabel={`Rate this recipe. Current rating ${avgNote.toFixed(1)} from ${nbVotes} votes`}
+        accessibilityLabel={t('recipe.actions.rate', {
+          count: nbVotes,
+          average: (Number(avgNote) || 0).toFixed(1),
+        })}
         activeOpacity={0.7}
       >
         <View style={styles.starsRow}>
@@ -62,20 +71,18 @@ export default function ActionRow({
             />
           ))}
         </View>
-        <Text style={styles.label}>
-          {nbVotes} {nbVotes === 1 ? 'vote' : 'votes'}
-        </Text>
+        <Text style={styles.label}>{t('recipe.actions.votes', { count: nbVotes })}</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
         style={styles.button}
         onPress={handlePress(onComment)}
         accessibilityRole="button"
-        accessibilityLabel="Add a comment"
+        accessibilityLabel={t('recipe.actions.commentA11y')}
         activeOpacity={0.7}
       >
         <FontAwesome name="comment-o" size={22} color={css.palette.primary800} />
-        <Text style={styles.label}>Comment</Text>
+        <Text style={styles.label}>{t('recipe.actions.comment')}</Text>
       </TouchableOpacity>
     </View>
   );

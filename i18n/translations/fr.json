@@ -497,6 +497,22 @@
     }
   },
   "recipe": {
+    "actions": {
+      "save": "Enregistrer",
+      "saved": "Enregistrée",
+      "addFavorite": "Ajouter aux favoris",
+      "removeFavorite": "Retirer des favoris",
+      "votes": {
+        "one": "{{count}} vote",
+        "other": "{{count}} votes"
+      },
+      "rate": {
+        "one": "Noter cette recette. Note actuelle {{average}}, {{count}} vote",
+        "other": "Noter cette recette. Note actuelle {{average}}, {{count}} votes"
+      },
+      "comment": "Commenter",
+      "commentA11y": "Ajouter un commentaire"
+    },
     "servings": {
       "label": "Portions",
       "increment": "Augmenter les portions",
