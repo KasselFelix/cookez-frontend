@@ -30,13 +30,18 @@ export default function useT() {
     applyLocale(mode);
   }
 
+  // The translator reads `effective`, so it changes with the language. A
+  // callback that only read the i18n singleton captured nothing reactive:
+  // the React Compiler hoisted it to a module constant, `t` never changed,
+  // and every text memoised on it stayed in the old language (Dashboard
+  // greeting, Profile tabs) until something else re-rendered it.
   return useCallback(
     (key, vars) => {
       if (!key) return '';
       const opts = vars
         ? { ...vars, defaultValue: vars.defaultValue ?? key }
         : { defaultValue: key };
-      return i18n.t(key, opts);
+      return i18n.t(key, { ...opts, locale: effective });
     },
     [effective],
   );
