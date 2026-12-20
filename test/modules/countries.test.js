@@ -5,6 +5,7 @@ import {
   flagForOriginName,
   localizedCountryName,
   countryByName,
+  searchOrigins,
 } from '../../modules/countries';
 
 describe('localizedCountryName', () => {
@@ -27,6 +28,27 @@ describe('localizedCountryName', () => {
   it('keeps an unknown origin as stored', () => {
     expect(localizedCountryName('Atlantis', 'fr')).toBe('Atlantis');
     expect(localizedCountryName(undefined, 'fr')).toBeUndefined();
+  });
+});
+
+describe('searchOrigins', () => {
+  const names = (query) => searchOrigins(ORIGINS, query).map((o) => o.nameFr);
+
+  it('ignores accents in the query and in the names', () => {
+    expect(names('equateur')).toEqual(['Équateur']);
+    expect(names('medit')).toEqual(['Méditerranée']);
+    expect(names('MÉDIT')).toEqual(['Méditerranée']);
+    expect(names('caraibes')).toEqual(['Caraïbes']);
+  });
+
+  it('finds a French or an English name', () => {
+    expect(names('allemagne')).toEqual(['Allemagne']);
+    expect(names('germany')).toEqual(['Allemagne']);
+  });
+
+  it('keeps every origin for an empty query', () => {
+    expect(searchOrigins(ORIGINS, '  ')).toBe(ORIGINS);
+    expect(searchOrigins(ORIGINS, '')).toBe(ORIGINS);
   });
 });
 

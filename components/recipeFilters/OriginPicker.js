@@ -45,7 +45,12 @@ import { useSelector } from 'react-redux';
 import { useTheme } from '../../contexts/ThemeProvider';
 import { resolveLocale } from '../../i18n';
 import useT from '../../i18n/useT';
-import { ORIGINS, flagForOriginName, localizedCountryName } from '../../modules/countries';
+import {
+  ORIGINS,
+  flagForOriginName,
+  localizedCountryName,
+  searchOrigins,
+} from '../../modules/countries';
 
 // Use SCREEN height (not window) so dimensions account for the Android system
 // nav bar / gesture area. Combined with statusBarTranslucent on the Modal
@@ -244,11 +249,7 @@ export default function OriginPicker({ value, onChange }) {
       const bName = isFrench ? b.nameFr : b.name;
       return aName.localeCompare(bName, lang);
     });
-    if (!query) return sorted;
-    const q = query.toLowerCase();
-    return sorted.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.nameFr.toLowerCase().includes(q),
-    );
+    return searchOrigins(sorted, query);
   }, [query, isFrench, lang]);
 
   const toggle = (countryName) => {

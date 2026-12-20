@@ -63,6 +63,13 @@ describe('OriginPicker regions', () => {
     expect(onChange).toHaveBeenCalledWith(['Mediterranean']);
   });
 
+  it('finds an accented name typed without its accent', async () => {
+    await renderPicker({ lang: 'fr' });
+    await fireEvent.press(screen.getByLabelText('Origine'));
+    await fireEvent.changeText(screen.getByLabelText(/Rechercher/), 'equateur');
+    expect(screen.getByText('Équateur')).toBeTruthy();
+  });
+
   it('shows a picked region with a globe and its translated name', async () => {
     await renderPicker({ value: ['Caribbean'], lang: 'fr' });
     expect(screen.getByLabelText('Origine').props.accessibilityValue.text).toBe('🌍 Caraïbes');

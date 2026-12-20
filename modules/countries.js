@@ -142,6 +142,21 @@ export function flagForOriginName(name) {
   return c?.code ? flagEmoji(c.code) : '🌍';
 }
 
+// Lower case without accents, so "equateur" finds "Équateur".
+const fold = (text) =>
+  String(text ?? '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '');
+
+// Origins whose English or French name contains the query, accents and case
+// ignored. An empty query keeps them all.
+export function searchOrigins(origins, query) {
+  const q = fold(query).trim();
+  if (!q) return origins;
+  return origins.filter((o) => fold(o.name).includes(q) || fold(o.nameFr).includes(q));
+}
+
 // Localized display name of a stored origin value, country or region.
 // An origin we do not know keeps its stored value.
 // `locale` is the effective language (e.g. 'fr' or 'en').
