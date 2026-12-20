@@ -11,7 +11,10 @@ import {
 } from 'react-native';
 
 import { useTheme } from '../../contexts/ThemeProvider';
+import { useSelector } from 'react-redux';
+import { resolveLocale } from '../../i18n';
 import useT from '../../i18n/useT';
+import { localizedCountryName } from '../../modules/countries';
 import { resolveRecipeImageSource } from '../../modules/recipeImage';
 import RecipeImage from '../recipe/RecipeImage';
 import StarRating from './StarRating';
@@ -32,6 +35,8 @@ const CARD_ASPECT = 1.1;
 export default function RecentlyViewedSection({ recipes, onOpen }) {
   const css = useTheme();
   const t = useT();
+  // Effective language for the origin names ('system' follows the phone).
+  const lang = resolveLocale(useSelector((state) => state?.locale?.value?.lang ?? 'system'));
   const { width: screenWidth } = useWindowDimensions();
 
   // Recomputed on rotation / split-view.
@@ -128,7 +133,7 @@ export default function RecentlyViewedSection({ recipes, onOpen }) {
                     },
                   ]}
                 >
-                  {item.origin[0]}
+                  {localizedCountryName(item.origin[0], lang)}
                 </Text>
               </View>
             ) : null}
