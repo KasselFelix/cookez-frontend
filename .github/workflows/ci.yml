@@ -41,7 +41,7 @@ jobs:
       # 375 after the stat cell and test setup cleanups of the SDK 58 upgrade;
       # 366 once the recipe screen and its parts followed the theme, 365 with
       # the video button.
-      - run: yarn lint --max-warnings 327
+      - run: yarn lint --max-warnings 326
       - run: yarn test --ci
       # Non bloquant tant que app.json, les icônes et les versions SDK 54 ne sont pas corrigés
       # (plan, phase 6). Repasse-le bloquant ensuite en retirant continue-on-error.
