@@ -44,6 +44,9 @@ import { useTheme } from '../contexts/ThemeProvider';
 import useT from '../i18n/useT';
 import useIngredientPhotos from '../hooks/useIngredientPhotos';
 
+// The header buttons are 30 dp: 9 more on each side make the 48 dp target.
+const SMALL_BUTTON_SLOP = 9;
+
 export default function RecapScreen({ navigation }) {
   const css = useTheme();
   const t = useT();
@@ -152,9 +155,15 @@ export default function RecapScreen({ navigation }) {
     <SafeAreaView style={[styles.container, { backgroundColor: css.flow.background }]}>
       <View style={styles.header}>
         <MySmallButton
-          dataFlow={() => navigation.navigate('Kickoff')}
+          // Back to the Kickoff that opened Recap (the tab, or the guest's
+          // stack screen): navigate would mount a second one, camera included.
+          dataFlow={() =>
+            navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Kickoff')
+          }
           text={<FontAwesome name="angle-double-left" size={30} color={css.flow.actionText} />}
           buttonType={[buttonStyles.buttonSmall, { backgroundColor: css.flow.actionBg }]}
+          accessibilityLabel={t('common.back')}
+          hitSlop={SMALL_BUTTON_SLOP}
         />
         <Text
           style={{
@@ -176,11 +185,15 @@ export default function RecapScreen({ navigation }) {
           isVisible={showPopover}
           onRequestClose={() => setShowPopover(false)}
           from={
-            <TouchableOpacity accessibilityLabel={t('recap.confirmClear')}>
+            // The wrapper only gives the popover a node to measure; the
+            // button inside is the one a screen reader reaches.
+            <TouchableOpacity accessible={false}>
               <MySmallButton
                 dataFlow={() => setShowPopover(true)}
                 text={<FontAwesome name="times" size={25} color={css.flow.clearIcon} />}
                 buttonType={[buttonStyles.buttonSmall, { backgroundColor: css.flow.actionBg }]}
+                accessibilityLabel={t('recap.clearAll')}
+                hitSlop={SMALL_BUTTON_SLOP}
               />
             </TouchableOpacity>
           }

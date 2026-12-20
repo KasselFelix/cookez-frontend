@@ -221,7 +221,8 @@ export default function ResultScreen({ navigation }) {
       >
         <Pressable
           testID="result-back"
-          onPress={() => navigation.navigate('Recap')}
+          // Back to the Recap that opened Results: navigate would push a second one.
+          onPress={() => navigation.popTo('Recap')}
           accessibilityRole="button"
           accessibilityLabel={t('common.back')}
           style={({ pressed }) => [
