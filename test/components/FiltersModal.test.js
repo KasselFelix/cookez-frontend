@@ -144,6 +144,18 @@ describe('FiltersModal origin labels', () => {
     expect(screen.getByText('🇩🇪 Allemagne')).toBeTruthy();
   });
 
+  it('translates the regions and sorts them with the countries', async () => {
+    await renderPanel({ origins: ['Mediterranean', 'Caribbean', 'Japan', 'Cajun'], lang: 'fr' });
+    await openOrigins();
+    expect(originLabels()).toEqual([
+      'Cajun neutre',
+      'Caraïbes neutre',
+      'Japon neutre',
+      'Méditerranée neutre',
+    ]);
+    expect(screen.getByText('🌍 Méditerranée')).toBeTruthy();
+  });
+
   it('follows the phone language in system mode', async () => {
     const spy = jest
       .spyOn(Localization, 'getLocales')

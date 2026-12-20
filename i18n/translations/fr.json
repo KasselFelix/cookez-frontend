@@ -474,6 +474,17 @@
     "noIngredients": "Plus d'ingrédients à supprimer",
     "emptyHint1": "Revenez en arrière pour ajouter vos ingrédients en photo ou par la recherche",
     "emptyHint2": "Vos prochaines recettes vous attendent !",
+    "nutrition": {
+      "open": "Valeurs nutritionnelles de {{name}}",
+      "per100g": "Pour 100 g",
+      "kcal": "kcal",
+      "proteins": "Protéines",
+      "carbs": "Glucides",
+      "fat": "Lipides",
+      "fibers": "Fibres",
+      "grams": "{{value}} g",
+      "unknown": "Les valeurs nutritionnelles de cet ingrédient ne sont pas encore connues."
+    },
     "scan": {
       "pending": {
         "one": "{{count}} photo en cours d’analyse…",
@@ -486,6 +497,22 @@
     }
   },
   "recipe": {
+    "actions": {
+      "save": "Enregistrer",
+      "saved": "Enregistrée",
+      "addFavorite": "Ajouter aux favoris",
+      "removeFavorite": "Retirer des favoris",
+      "votes": {
+        "one": "{{count}} vote",
+        "other": "{{count}} votes"
+      },
+      "rate": {
+        "one": "Noter cette recette. Note actuelle {{average}}, {{count}} vote",
+        "other": "Noter cette recette. Note actuelle {{average}}, {{count}} votes"
+      },
+      "comment": "Commenter",
+      "commentA11y": "Ajouter un commentaire"
+    },
     "servings": {
       "label": "Portions",
       "increment": "Augmenter les portions",
@@ -508,7 +535,7 @@
         "label": "Origine",
         "title": "Choisir l'origine",
         "placeholder": "Toutes les origines",
-        "searchPlaceholder": "Rechercher un pays…",
+        "searchPlaceholder": "Rechercher un pays ou une région…",
         "clear": "Toutes les origines (effacer)"
       },
       "tags": {

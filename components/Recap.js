@@ -6,6 +6,7 @@ import {
   TextInput,
   Image,
   Modal,
+  Pressable,
   Animated,
   PanResponder,
   Dimensions,
@@ -15,7 +16,8 @@ import { useDispatch } from 'react-redux';
 import { useTheme } from '../contexts/ThemeProvider';
 import useT from '../i18n/useT';
 import { FontAwesome } from '@expo/vector-icons';
-import { Feather } from '@expo/vector-icons';
+// Root import: see the Lucide note in the frontend conventions.
+import { Info } from 'lucide-react-native';
 import {
   removeIngredient,
   updateIngredientQuantity,
@@ -23,6 +25,7 @@ import {
 } from '../reducers/ingredient';
 import ConfirmPill from './kickoff/ConfirmPill';
 import RemoveBadge from './kickoff/RemoveBadge';
+import IngredientNutritionSheet from './recap/IngredientNutritionSheet';
 
 // Units the backend's convertToBaseUnit knows. Mass + volume crossover is
 // allowed for g/ml-based ingredients under the kitchen-shorthand assumption
@@ -236,69 +239,21 @@ export default function Recap(props) {
           )}
         </View>
       </View>
-      <View style={styles.infoBtn}>
-        <TouchableOpacity
-          activeOpacity={0.5}
-          onPress={() => {
-            setModalVisible(true);
-          }}
-        >
-          <Feather name="info" size={24} color={css.flow.cardIcon} />
-        </TouchableOpacity>
-      </View>
-      <Modal visible={modalVisible} animationtType="fade" transparent>
-        <View style={styles.modalBackground}>
-          <View style={styles.modalContainer}>
-            <View style={styles.deleteIconModal}>
-              <Text style={styles.titleText}> {props.data.display_name}/100g</Text>
-              <TouchableOpacity onPress={() => setModalVisible(false)}>
-                <FontAwesome name="times" size={25} color={css.palette.error} />
-              </TouchableOpacity>
-            </View>
-            <View style={styles.aLineContainer}>
-              <Text style={styles.modalText}>● </Text>
-              <Text style={styles.text}> Calories:</Text>
-              <Text style={styles.modalText}>{props.data.nutrition?.calories_100g ?? 0}</Text>
-            </View>
-            <View style={styles.aLineContainer}>
-              <Text style={styles.modalText}>● </Text>
-              <Text style={styles.text}> Sugars:</Text>
-              <Text style={styles.modalText}>
-                {props.data.nutrition?.sugars_100g != null
-                  ? Number.parseFloat(props.data.nutrition.sugars_100g).toFixed(2)
-                  : 0}
-              </Text>
-            </View>
-            <View style={styles.aLineContainer}>
-              <Text style={styles.modalText}>● </Text>
-              <Text style={styles.text}> Proteins:</Text>
-              <Text style={styles.modalText}>
-                {props.data.nutrition?.proteins_100g != null
-                  ? Number.parseFloat(props.data.nutrition.proteins_100g).toFixed(2)
-                  : 0}
-              </Text>
-            </View>
-            <View style={styles.aLineContainer}>
-              <Text style={styles.modalText}>● </Text>
-              <Text style={styles.text}> Fat:</Text>
-              <Text style={styles.modalText}>
-                {props.data.nutrition?.fat_100g != null
-                  ? Number.parseFloat(props.data.nutrition.fat_100g).toFixed(2)
-                  : 0}
-              </Text>
-            </View>
-            <View style={styles.aLineContainer}>
-              <Text style={styles.modalText}>● </Text>
-              <Text style={styles.text}> Fibers:</Text>
-              <Text style={styles.modalText}>
-                {props.data.nutrition?.fibers_100g != null
-                  ? Number.parseFloat(props.data.nutrition.fibers_100g).toFixed(2)
-                  : 0}
-              </Text>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <Pressable
+        testID="recap-nutrition-open"
+        onPress={() => setModalVisible(true)}
+        accessibilityRole="button"
+        accessibilityLabel={t('recap.nutrition.open', { name: props.data.display_name })}
+        style={({ pressed }) => [styles.infoBtn, { opacity: pressed ? 0.5 : 1 }]}
+      >
+        <Info size={24} color={css.flow.cardIcon} />
+      </Pressable>
+      <IngredientNutritionSheet
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        name={props.data.display_name}
+        nutrition={props.data.nutrition}
+      />
       <Modal
         visible={unitModalVisible}
         animationType="fade"
@@ -484,58 +439,13 @@ const makeStyles = (css) =>
       fontWeight: '600',
     },
 
+    // 48×48 target; its margins keep the old 24-pt icon's place on the card.
     infoBtn: {
-      marginRight: 15,
-      marginLeft: 20,
-    },
-
-    modalBackground: {
-      flex: 1,
+      width: 48,
+      height: 48,
+      alignItems: 'center',
       justifyContent: 'center',
-      alignItems: 'center',
-    },
-
-    modalContainer: {
-      alignItems: 'center',
-      justifyContent: 'space-around',
-      backgroundColor: css.palette.surfaceCard,
-      borderRadius: css.radius.card,
-      height: 310,
-      width: 350,
-      ...css.shadow.md,
-    },
-
-    deleteIconModal: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      width: '80%',
-      height: '10%',
-    },
-
-    aLineContainer: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      width: 200,
-      height: '10%',
-    },
-
-    titleText: {
-      marginLeft: '28%',
-      fontSize: 20,
-      fontWeight: 'bold',
-      color: css.palette.neutral900,
-    },
-
-    text: {
-      fontSize: 18,
-      marginRight: 45,
-      width: 120,
-      color: css.palette.neutral900,
-    },
-
-    modalText: {
-      color: css.palette.neutral900,
+      marginRight: 3,
+      marginLeft: 8,
     },
   });

@@ -117,11 +117,27 @@ export const COUNTRIES = [
   { code: 'YE', name: 'Yemen', nameFr: 'Yémen' },
 ];
 
-// Map `Recipe.origin` value (e.g. "France") back to its country descriptor.
-// Falls back to `{ code: null, name: value, nameFr: value }` so the picker
-// can still render unknown origins safely.
-const COUNTRIES_BY_NAME = new Map(COUNTRIES.map((c) => [c.name.toLowerCase(), c]));
+// Origins of the catalogue that are not countries: no ISO code, so no flag
+// (the filters show a globe). `name` is the value stored in Recipe.origin;
+// the list matches the region names the backend accepts.
+export const REGIONS = [
+  { code: null, name: 'Cajun', nameFr: 'Cajun' },
+  { code: null, name: 'Caribbean', nameFr: 'Caraïbes' },
+  { code: null, name: 'Creole', nameFr: 'Créole' },
+  { code: null, name: 'Eastern European', nameFr: "Europe de l'Est" },
+  { code: null, name: 'Latin American', nameFr: 'Amérique latine' },
+  { code: null, name: 'Mediterranean', nameFr: 'Méditerranée' },
+  { code: null, name: 'Middle Eastern', nameFr: 'Moyen-Orient' },
+  { code: null, name: 'Nordic', nameFr: 'Nordique' },
+];
 
+// Everything a user can pick as an origin: countries, then regions.
+export const ORIGINS = [...COUNTRIES, ...REGIONS];
+
+const COUNTRIES_BY_NAME = new Map(COUNTRIES.map((c) => [c.name.toLowerCase(), c]));
+const ORIGINS_BY_NAME = new Map(ORIGINS.map((o) => [o.name.toLowerCase(), o]));
+
+// Map a `Recipe.origin` value (e.g. "France") back to its country, or null.
 export function countryByName(name) {
   if (typeof name !== 'string') return null;
   return COUNTRIES_BY_NAME.get(name.toLowerCase()) || null;
@@ -132,10 +148,27 @@ export function flagForOriginName(name) {
   return c?.code ? flagEmoji(c.code) : '🌍';
 }
 
-// Resolve a localized display name for a stored origin value.
-// `locale` is the i18n.locale from useT (e.g. 'fr' or 'en').
+// Lower case without accents, so "equateur" finds "Équateur".
+const fold = (text) =>
+  String(text ?? '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '');
+
+// Origins whose English or French name contains the query, accents and case
+// ignored. An empty query keeps them all.
+export function searchOrigins(origins, query) {
+  const q = fold(query).trim();
+  if (!q) return origins;
+  return origins.filter((o) => fold(o.name).includes(q) || fold(o.nameFr).includes(q));
+}
+
+// Localized display name of a stored origin value, country or region.
+// An origin we do not know keeps its stored value.
+// `locale` is the effective language (e.g. 'fr' or 'en').
 export function localizedCountryName(originValue, locale) {
-  const c = countryByName(originValue);
-  if (!c) return originValue;
-  return locale && locale.startsWith('fr') ? c.nameFr : c.name;
+  if (typeof originValue !== 'string') return originValue;
+  const o = ORIGINS_BY_NAME.get(originValue.toLowerCase());
+  if (!o) return originValue;
+  return locale && locale.startsWith('fr') ? o.nameFr : o.name;
 }

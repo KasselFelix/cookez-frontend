@@ -29,7 +29,8 @@ import { fetchRecipeDetail, isRecipeComplete } from '../modules/recipeDetail';
 import { useTheme } from '../contexts/ThemeProvider';
 import StaticScreenStatusBar from '../components/StaticScreenStatusBar';
 import useT from '../i18n/useT';
-import { flagForOriginName } from '../modules/countries';
+import { resolveLocale } from '../i18n';
+import { flagForOriginName, localizedCountryName } from '../modules/countries';
 import { formatQuantity } from '../modules/units';
 import { convertToBaseUnit } from '../modules/unitConversion';
 // COMPONENTS
@@ -92,6 +93,8 @@ export default function RecipeScreen({ route, navigation }) {
   const pantry = useSelector((state) => state.ingredient.value, shallowEqual);
   const dispatch = useDispatch();
   const t = useT();
+  // Effective language for the origin names ('system' follows the phone).
+  const lang = resolveLocale(useSelector((state) => state?.locale?.value?.lang ?? 'system'));
   const { requireAuth } = useAuthGate();
 
   useEffect(() => {
@@ -471,7 +474,7 @@ export default function RecipeScreen({ route, navigation }) {
             {/* Meta */}
             <Text style={styles.origin}>
               {(Array.isArray(recipe.origin) ? recipe.origin : recipe.origin ? [recipe.origin] : [])
-                .map((name) => `${flagForOriginName(name)} ${name}`)
+                .map((name) => `${flagForOriginName(name)} ${localizedCountryName(name, lang)}`)
                 .join(' · ')}
             </Text>
             <Text style={styles.title}>{recipe.name}</Text>

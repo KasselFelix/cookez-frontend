@@ -26,6 +26,7 @@ network** (the global `fetch` is mocked, see below).
 test/
   setup.js                       # global native mocks + fetch mock (jest setupFilesAfterEnv)
   helpers/renderWithProviders.js # makeStore + renderWithProviders (THE harness)
+  helpers/reactCompiler.js       # requireCompiled: a module as the React Compiler builds it
   factories/
     user.js                      # makeUserState / makeLoggedOutUserState
     recipe.js                    # makeRecipe / makeRecipes
@@ -151,6 +152,14 @@ await act(() => finishAnimations()); // the end callbacks run now
 ```
 
 The hold is cleared after each test. Example: `test/contexts/ToastProvider.test.js`.
+
+Jest does not run the React Compiler, which the app is built with: a bug that
+only the compiled code has (a callback hoisted to a module constant, a value
+memoised on too few dependencies) passes the usual tests. A hook that returns
+a function or a memoised value, or a component that memoises on one, is also
+tested compiled, through `requireCompiled` from `test/helpers/reactCompiler.js`,
+which compiles the module as Metro does and returns its exports. Example:
+`test/hooks/useT.compiler.test.js`.
 
 `addressIp` reads `process.env.EXPO_PUBLIC_API_URL` and throws without it:
 there is no fallback to the Vercel URL. `test/setupEnv.js` (Jest
