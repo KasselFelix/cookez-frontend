@@ -48,6 +48,7 @@ import ExpiryAlert from '../components/recipe/ExpiryAlert';
 import ShoppingList from '../components/recipe/ShoppingList';
 import SeasonalBadge from '../components/result/SeasonalBadge';
 import RecipeVideoButton from '../components/recipe/RecipeVideoButton';
+import { hasDuration } from '../modules/recipeDuration';
 import { resolveRecipeImageSource } from '../modules/recipeImage';
 import { resolveVideoUrl } from '../modules/recipeVideo';
 import { groupIngredients, withoutBlockedMembers } from '../modules/ingredientGroups';
@@ -479,7 +480,7 @@ export default function RecipeScreen({ route, navigation }) {
             </Text>
             <Text style={styles.title}>{recipe.name}</Text>
             <View style={styles.metaRow}>
-              {recipe.preparationTime != null && (
+              {hasDuration(recipe.preparationTime) && (
                 <View style={styles.metaPill}>
                   <FontAwesome name="clock-o" size={14} color={css.palette.neutral700} />
                   <Text style={styles.metaPillText}>

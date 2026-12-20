@@ -40,6 +40,16 @@ describe('applyCategoryFilter', () => {
     expect(ids(applyCategoryFilter(recipes, 'Trending'))).toEqual(['loved']);
     expect(applyCategoryFilter(recipes, 'All')).toHaveLength(5);
   });
+
+  it('Quick leaves out a recipe without a time or at 0 min', () => {
+    const timed = [
+      recipe('quick', { preparationTime: 15 }),
+      recipe('none', { preparationTime: null }),
+      recipe('missing'),
+      recipe('zero', { preparationTime: 0 }),
+    ];
+    expect(ids(applyCategoryFilter(timed, 'Quick'))).toEqual(['quick']);
+  });
 });
 
 describe('selectCommunityRecipes', () => {
