@@ -2,6 +2,7 @@
 // Mediterranean) take the reader's language; the stored value never changes.
 import {
   ORIGINS,
+  REGIONS,
   flagForOriginName,
   localizedCountryName,
   countryByName,
@@ -56,6 +57,22 @@ describe('regions', () => {
   it('have a globe and no country', () => {
     expect(flagForOriginName('Mediterranean')).toBe('🌍');
     expect(countryByName('Mediterranean')).toBeNull();
+  });
+
+  // The region names the backend accepts as an origin; a region missing here
+  // could not be picked and stayed in English in the French app.
+  it('cover every region the backend accepts, translated', () => {
+    expect(REGIONS.map((r) => [r.name, r.nameFr])).toEqual([
+      ['Cajun', 'Cajun'],
+      ['Caribbean', 'Caraïbes'],
+      ['Creole', 'Créole'],
+      ['Eastern European', "Europe de l'Est"],
+      ['Latin American', 'Amérique latine'],
+      ['Mediterranean', 'Méditerranée'],
+      ['Middle Eastern', 'Moyen-Orient'],
+      ['Nordic', 'Nordique'],
+    ]);
+    expect(localizedCountryName('Middle Eastern', 'fr')).toBe('Moyen-Orient');
   });
 
   it('can be picked, under their stored English value', () => {

@@ -118,11 +118,17 @@ export const COUNTRIES = [
 ];
 
 // Origins of the catalogue that are not countries: no ISO code, so no flag
-// (the filters show a globe). `name` is the value stored in Recipe.origin.
+// (the filters show a globe). `name` is the value stored in Recipe.origin;
+// the list matches the region names the backend accepts.
 export const REGIONS = [
   { code: null, name: 'Cajun', nameFr: 'Cajun' },
   { code: null, name: 'Caribbean', nameFr: 'Caraïbes' },
+  { code: null, name: 'Creole', nameFr: 'Créole' },
+  { code: null, name: 'Eastern European', nameFr: "Europe de l'Est" },
+  { code: null, name: 'Latin American', nameFr: 'Amérique latine' },
   { code: null, name: 'Mediterranean', nameFr: 'Méditerranée' },
+  { code: null, name: 'Middle Eastern', nameFr: 'Moyen-Orient' },
+  { code: null, name: 'Nordic', nameFr: 'Nordique' },
 ];
 
 // Everything a user can pick as an origin: countries, then regions.
