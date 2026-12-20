@@ -564,7 +564,7 @@ export default function KickoffScreen({ navigation }) {
               ref={cameraRef}
               pictureSize={pictureSize}
               onCameraReady={handleCameraReady}
-              style={StyleSheet.absoluteFillObject}
+              style={styles.camera}
             />
             <View style={styles.buttonsCameraContainer}>
               <TouchableOpacity
@@ -822,15 +822,22 @@ const makeStyles = (css) =>
       overflow: 'hidden',
     },
 
+    // A size in the layout flow, never absoluteFill: since SDK 58 an
+    // absolutely filled CameraView starts at 0 px high, and the native preview
+    // (CameraX on Android) is never fitted again, so it stays black.
     camera: {
       height: '100%',
       width: '100%',
     },
 
+    // Over the preview: the CameraView fills the frame in the layout flow
+    // (see `camera`), so the buttons cannot follow it in that flow.
     buttonsCameraContainer: {
-      flex: 0.1,
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
       flexDirection: 'row',
-      alignItems: 'flex-end',
       justifyContent: 'space-between',
       // cameraContainer has a pill borderRadius (99) + overflow: hidden,
       // so the top corners clip anything placed too close to the edges.

@@ -19,7 +19,7 @@ const mockGetPermission = jest.fn();
 jest.mock('expo-camera', () => {
   const { View } = require('react-native');
   return {
-    CameraView: () => <View testID="camera" />,
+    CameraView: ({ style }) => <View testID="camera" style={style} />,
     useCameraPermissions: () => [mockPermission, mockRequestPermission, mockGetPermission],
   };
 });
@@ -140,5 +140,19 @@ describe('KickoffScreen camera permission', () => {
     await act(async () => listeners.forEach((listener) => listener('active')));
     expect(mockGetPermission).toHaveBeenCalled();
     addListener.mockRestore();
+  });
+});
+
+describe('KickoffScreen camera preview', () => {
+  // Since SDK 58 an absolutely filled CameraView starts 0 px high and the
+  // native preview is never fitted again: the frame stayed black on Android
+  // and iOS. It takes the frame's size in the layout flow instead.
+  it('sizes the preview in the layout flow, not by absolute fill', async () => {
+    mockPermission = { granted: true, status: 'granted', canAskAgain: true };
+    await renderKickoff();
+
+    const style = StyleSheet.flatten(screen.getByTestId('camera').props.style);
+    expect(style).toMatchObject({ width: '100%', height: '100%' });
+    expect(style.position).not.toBe('absolute');
   });
 });
