@@ -37,7 +37,15 @@ const catalog = [
 
 describe('recipe slice', () => {
   it('starts with an empty table and empty lists', () => {
-    expect(initial).toEqual({ value: [], catalogIds: [], resultIds: [] });
+    expect(initial).toEqual({ value: [], catalogIds: [], resultIds: [], catalogLoadedAt: null });
+  });
+
+  it('dates each catalog load, and clearRecipes forgets the date', () => {
+    jest.spyOn(Date, 'now').mockReturnValue(1234);
+    const state = reducer(initial, setCatalogRecipes(catalog));
+    Date.now.mockRestore();
+    expect(state.catalogLoadedAt).toBe(1234);
+    expect(reducer(state, clearRecipes()).catalogLoadedAt).toBeNull();
   });
 
   it('a search result never empties or replaces the catalog (point 1)', () => {

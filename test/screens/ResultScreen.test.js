@@ -108,3 +108,21 @@ describe('ResultScreen error states', () => {
     expect(screen.queryByTestId('result-error-screen')).toBeNull();
   });
 });
+
+describe('ResultScreen back button', () => {
+  it('goes back to the Recap that opened it instead of pushing a second one', async () => {
+    useConnectivity.mockReturnValue({ isConnected: true, isInternetReachable: true });
+    getCachedResult.mockResolvedValue(null);
+    fetchRecipeResult.mockResolvedValue({ result: true, recipes: [{ _id: 'r1', name: 'Dish' }] });
+    const navigation = { navigate: jest.fn(), popTo: jest.fn() };
+    await renderWithProviders(<ResultScreen navigation={navigation} />, {
+      preloadedState,
+      withNavigation: false,
+    });
+    await screen.findByText('Dish');
+
+    await fireEvent.press(screen.getByTestId('result-back'));
+    expect(navigation.popTo).toHaveBeenCalledWith('Recap');
+    expect(navigation.navigate).not.toHaveBeenCalled();
+  });
+});

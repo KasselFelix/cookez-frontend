@@ -211,6 +211,9 @@ export default function SettingsScreen({ navigation }) {
       // logout and the cache write is left dangling — the await here
       // guarantees the AsyncStorage cleanup completes first.
       await clearRecipeCache();
+      // Leave the tabs first: emptied below, the slices would show the
+      // Dashboard and the profile, still mounted, empty for a moment.
+      exitToHome(navigation);
       dispatch(removeUserToStore());
       dispatch(clearIngredients());
       dispatch(clearRecipes());
@@ -221,7 +224,6 @@ export default function SettingsScreen({ navigation }) {
       dispatch(clearPantry());
       dispatch(clearScan());
       dispatch(resetFilters());
-      exitToHome(navigation);
     } catch {
       showToast({ type: 'error', message: t('common.logoutFailed') });
     }

@@ -1,5 +1,5 @@
-// ProfileRecipeTile — one recipe of the Profile grid: picture, name,
-// preparation time and average rating.
+// ProfileRecipeTile — one recipe of the Profile grid: picture, name, and the
+// preparation time and average rating when the recipe has them.
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Clock, Star } from 'lucide-react-native';
@@ -7,12 +7,14 @@ import { Clock, Star } from 'lucide-react-native';
 import RecipeImage from '../recipe/RecipeImage';
 import { useTheme } from '../../contexts/ThemeProvider';
 import useT from '../../i18n/useT';
+import { hasDuration } from '../../modules/recipeDuration';
 import { resolveRecipeImageSource } from '../../modules/recipeImage';
 
+// null without a vote: the tile shows no rating rather than "0.0".
 const averageNote = (votes) =>
   Array.isArray(votes) && votes.length > 0
     ? (votes.reduce((sum, vote) => sum + (vote?.note ?? 0), 0) / votes.length).toFixed(1)
-    : '0.0';
+    : null;
 
 /**
  * @param {{ item: object, onPress: (item: object) => void }} props
@@ -21,6 +23,9 @@ export default function ProfileRecipeTile({ item, onPress }) {
   const css = useTheme();
   const t = useT();
   const title = item?.name || t('profile.untitledRecipe');
+  // Shown only when known: no invented time, no "0.0" without a vote.
+  const showTime = hasDuration(item?.preparationTime);
+  const note = averageNote(item?.votes);
   const metaText = {
     fontFamily: css.typography.fontUI,
     fontSize: css.typography.h6Size,
@@ -77,14 +82,28 @@ export default function ProfileRecipeTile({ item, onPress }) {
           >
             {title}
           </Text>
-          <View style={styles.metaRow}>
-            <Clock size={12} color={css.palette.neutral500} />
-            <Text style={metaText}>
-              {item?.preparationTime ? `${item.preparationTime} min` : '25 min'}
-            </Text>
-            <Star size={12} color={css.palette.neutral500} style={{ marginLeft: css.spacing.sm }} />
-            <Text style={metaText}>{averageNote(item?.votes)}</Text>
-          </View>
+          {(showTime || note != null) && (
+            <View style={styles.metaRow}>
+              {showTime && (
+                <>
+                  <Clock size={12} color={css.palette.neutral500} />
+                  <Text style={metaText}>
+                    {t('recipe.meta.minutes', { count: item.preparationTime })}
+                  </Text>
+                </>
+              )}
+              {note != null && (
+                <>
+                  <Star
+                    size={12}
+                    color={css.palette.neutral500}
+                    style={showTime ? { marginLeft: css.spacing.sm } : null}
+                  />
+                  <Text style={metaText}>{note}</Text>
+                </>
+              )}
+            </View>
+          )}
         </View>
       </TouchableOpacity>
     </View>

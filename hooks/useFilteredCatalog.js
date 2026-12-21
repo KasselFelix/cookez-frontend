@@ -7,7 +7,7 @@
 // One request per closing of the filters panel, not one per chip tapped: the
 // WAF answers 429 beyond 120 requests per IP in 10 minutes. The recipes go
 // into the slice's table (votes and comments have one source); this hook keeps
-// its own ids, since two mounted Dashboards each have their own filters.
+// its own ids, so a filtered list never replaces the catalog.
 import { useCallback, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 

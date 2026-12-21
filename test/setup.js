@@ -228,11 +228,12 @@ jest.mock('@fortawesome/react-native-fontawesome', () => {
 
 // ---------------------------------------------------------------------------
 // react-native-popover-view — portal-based popover that needs measurement;
-// render children inline.
+// render its anchor (`from`, always on screen in the app) and children inline.
 // ---------------------------------------------------------------------------
 jest.mock('react-native-popover-view', () => {
   const React = require('react');
-  const Popover = (props) => React.createElement('popover-noop', props, props && props.children);
+  const Popover = (props) =>
+    React.createElement('popover-noop', props, props && props.from, props && props.children);
   Popover.Mode = { TOOLTIP: 'tooltip', RN_MODAL: 'rn-modal', JS_MODAL: 'js-modal' };
   return { __esModule: true, default: Popover, Popover };
 });
