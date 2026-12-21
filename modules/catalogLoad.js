@@ -11,11 +11,18 @@ import { fetchCatalog } from './recipesApi';
 // A catalog loaded this recently is not asked again when the Dashboard mounts.
 export const CATALOG_FRESH_MS = 60 * 1000;
 
+// A request still running after this long is cancelled. Every caller joins
+// the request in flight, the Dashboard's retry included: without this limit,
+// one stalled request (fetch has no timeout of its own) would hold them all.
+export const CATALOG_TIMEOUT_MS = 20 * 1000;
+
 let inFlight = null;
 
 async function request(dispatch) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CATALOG_TIMEOUT_MS);
   try {
-    const data = await fetchCatalog();
+    const data = await fetchCatalog({ signal: controller.signal });
     if (data?.result && Array.isArray(data.recipes)) {
       dispatch(setCatalogRecipes(data.recipes));
       return 'loaded';
@@ -27,6 +34,8 @@ async function request(dispatch) {
   } catch (error) {
     console.error('loadCatalog:', error?.message);
     return 'error';
+  } finally {
+    clearTimeout(timer);
   }
 }
 

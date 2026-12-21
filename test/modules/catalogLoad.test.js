@@ -1,6 +1,11 @@
 // catalogLoad: one GET /recipes/all at a time for the whole app (the boot load
 // and the Dashboard's), and how long a loaded catalog stays fresh.
-import { CATALOG_FRESH_MS, isCatalogFresh, loadCatalog } from '../../modules/catalogLoad';
+import {
+  CATALOG_FRESH_MS,
+  CATALOG_TIMEOUT_MS,
+  isCatalogFresh,
+  loadCatalog,
+} from '../../modules/catalogLoad';
 import { selectCatalogRecipes } from '../../reducers/recipe';
 import { makeStore } from '../helpers/renderWithProviders';
 import { makeResponse } from '../mocks/api';
@@ -72,6 +77,43 @@ describe('loadCatalog', () => {
     global.fetch.mockImplementationOnce(() => Promise.reject(new Error('Network request failed')));
     await expect(loadCatalog(store.dispatch)).resolves.toBe('error');
     expect(store.getState().recipe.catalogLoadedAt).toBeNull();
+  });
+});
+
+describe('loadCatalog timeout', () => {
+  // fetch has no timeout of its own: a stalled boot request (Vercel cold
+  // start) would otherwise hold the Dashboard and its retry, which join it.
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('cancels a stalled request, then lets the retry send a new one', async () => {
+    global.fetch = jest.fn(
+      (url, { signal }) =>
+        new Promise((resolve, reject) => {
+          answers.push(resolve);
+          signal.addEventListener('abort', () => reject(new Error('Aborted')));
+        }),
+    );
+    const store = makeStore();
+    const boot = loadCatalog(store.dispatch);
+
+    jest.advanceTimersByTime(CATALOG_TIMEOUT_MS);
+    await expect(boot).resolves.toBe('error');
+
+    const retry = loadCatalog(store.dispatch);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    answers[1](makeResponse({ result: true, recipes: RECIPES }));
+    await expect(retry).resolves.toBe('loaded');
+  });
+
+  it('keeps a request that answers in time', async () => {
+    const store = makeStore();
+    const boot = loadCatalog(store.dispatch);
+    jest.advanceTimersByTime(CATALOG_TIMEOUT_MS - 1);
+    answers[0](makeResponse({ result: true, recipes: RECIPES }));
+    await expect(boot).resolves.toBe('loaded');
+    jest.advanceTimersByTime(1);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 });
 
