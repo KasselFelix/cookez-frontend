@@ -31,7 +31,7 @@ export class ApiError extends Error {
 // straight from the redux `ingredient` slice — which can come in two
 // shapes depending on whether they originated from the pantry (`data.*`
 // snapshot) or were added manually. The optional chains absorb both.
-export async function fetchRecipeResult({ token, ingredients, filters, allergy, signal }) {
+export async function fetchRecipeResult({ token, ingredients, filters, allergy, diets, signal }) {
   const payload = {
     ingredients: (ingredients || []).map((i) => ({
       _id: i.data?._id || i._id,
@@ -52,6 +52,9 @@ export async function fetchRecipeResult({ token, ingredients, filters, allergy, 
       expiryDate: i.data?.expiryDate || null,
     })),
     allergy,
+    // Diet keys: the server adds the saved ones, but the body carries them so
+    // that a session it no longer knows still filters.
+    diets: diets || [],
     // Multi-origin: backend matches when the recipe's origins are a
     // subset of this array. Empty array = no origin filter (backend
     // returns all recipes including those with no declared origin).

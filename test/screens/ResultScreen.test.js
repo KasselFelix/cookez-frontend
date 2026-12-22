@@ -1,7 +1,8 @@
 import React from 'react';
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { renderWithProviders } from '../helpers/renderWithProviders';
 import { makeRecipeState } from '../factories/recipe';
+import { updateUserInStore } from '../../reducers/user';
 
 // Mock the three external collaborators so we drive each terminal state.
 jest.mock('../../modules/recipesApi', () => {
@@ -24,7 +25,7 @@ jest.mock('../../modules/recipeCache', () => ({
 import ResultScreen from '../../screens/ResultScreen';
 import { fetchRecipeResult, ApiError } from '../../modules/recipesApi';
 import { useConnectivity } from '../../hooks/useConnectivity';
-import { getCachedResult } from '../../modules/recipeCache';
+import { getCachedResult, setCachedResult } from '../../modules/recipeCache';
 
 const preloadedState = {
   user: { value: {} },
@@ -124,5 +125,39 @@ describe('ResultScreen back button', () => {
     await fireEvent.press(screen.getByTestId('result-back'));
     expect(navigation.popTo).toHaveBeenCalledWith('Recap');
     expect(navigation.navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('ResultScreen diets', () => {
+  const USER = {
+    _id: 'u1',
+    token: 'tok-1',
+    dietRestrictions: ['no_pork', 'gluten_free', 'vegan'],
+    settings: { allergy: [] },
+  };
+
+  it('sends the known diets in the body and the cache key, and asks again only when they change', async () => {
+    useConnectivity.mockReturnValue({ isConnected: true, isInternetReachable: true });
+    getCachedResult.mockResolvedValue(null);
+    fetchRecipeResult.mockResolvedValue({ result: true, recipes: [{ _id: 'r1', name: 'Dish' }] });
+    const { store, rerender } = await renderWithProviders(<ResultScreen navigation={nav} />, {
+      preloadedState: { ...preloadedState, user: { value: USER } },
+      withNavigation: false,
+    });
+    await screen.findByText('Dish');
+    expect(fetchRecipeResult).toHaveBeenCalledTimes(1);
+    expect(fetchRecipeResult.mock.calls[0][0].diets).toEqual(['gluten_free', 'no_pork']);
+    expect(setCachedResult.mock.calls[0][0].diets).toEqual(['gluten_free', 'no_pork']);
+
+    // A new render, and a new user object with the same diets: no request.
+    await rerender(<ResultScreen navigation={nav} />);
+    await act(async () =>
+      store.dispatch(updateUserInStore({ dietRestrictions: ['gluten_free', 'no_pork'] })),
+    );
+    expect(fetchRecipeResult).toHaveBeenCalledTimes(1);
+
+    await act(async () => store.dispatch(updateUserInStore({ dietRestrictions: ['no_meat'] })));
+    await waitFor(() => expect(fetchRecipeResult).toHaveBeenCalledTimes(2));
+    expect(fetchRecipeResult.mock.calls[1][0].diets).toEqual(['no_meat']);
   });
 });

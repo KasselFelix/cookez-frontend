@@ -19,3 +19,13 @@ describe('recipeCache.makeCacheKey', () => {
     expect(makeCacheKey(input)).toBe(makeCacheKey({ ...input, allergy: [] }));
   });
 });
+
+describe('recipeCache.makeCacheKey diets', () => {
+  it('changes with the diets, in any order, a missing list being empty', () => {
+    expect(makeCacheKey({ ...input, diets: ['no_pork'] })).not.toBe(makeCacheKey(input));
+    expect(makeCacheKey({ ...input, diets: ['no_pork', 'no_meat'] })).toBe(
+      makeCacheKey({ ...input, diets: ['no_meat', 'no_pork'] }),
+    );
+    expect(makeCacheKey(input)).toBe(makeCacheKey({ ...input, diets: [] }));
+  });
+});
