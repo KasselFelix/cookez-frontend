@@ -371,8 +371,7 @@
     "ageOutOfRange": "L'âge doit être compris entre 1 et 130 ans.",
     "locationInvalid": "La ville ou la région ne doit pas dépasser 100 caractères.",
     "allergyListInvalid": "La liste d'allergies est trop longue : 100 termes de 100 caractères au plus.",
-    "saveFailed": "Impossible d'enregistrer vos modifications. Réessayez.",
-    "sessionExpired": "Votre session a expiré. Reconnectez-vous pour enregistrer vos modifications."
+    "saveFailed": "Impossible d'enregistrer vos modifications. Réessayez."
   },
   "publicProfile": {
     "title": "@{{username}}",
@@ -667,8 +666,7 @@
     "error": {
       "title": "Impossible de charger les recettes",
       "subtitle": "Vérifiez votre connexion et réessayez.",
-      "retryA11y": "Réessayer le chargement",
-      "sessionExpired": "Votre session a expiré. Déconnectez-vous dans les Réglages, puis reconnectez-vous."
+      "retryA11y": "Réessayer le chargement"
     },
     "empty": {
       "title": "Aucune recette pour l'instant",

@@ -371,8 +371,7 @@
     "ageOutOfRange": "Age must be between 1 and 130.",
     "locationInvalid": "City or region must be 100 characters or fewer.",
     "allergyListInvalid": "The allergy list is too long: at most 100 terms of 100 characters.",
-    "saveFailed": "Your changes could not be saved. Please try again.",
-    "sessionExpired": "Your session has expired. Sign in again to save your changes."
+    "saveFailed": "Your changes could not be saved. Please try again."
   },
   "publicProfile": {
     "title": "@{{username}}",
@@ -667,8 +666,7 @@
     "error": {
       "title": "Couldn't load recipes",
       "subtitle": "Check your connection and try again.",
-      "retryA11y": "Retry loading recipes",
-      "sessionExpired": "Your session has expired. Sign out in Settings, then sign in again."
+      "retryA11y": "Retry loading recipes"
     },
     "empty": {
       "title": "No recipes yet",

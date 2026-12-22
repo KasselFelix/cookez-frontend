@@ -28,6 +28,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import addressIp from '../modules/addressIp';
 import { authHeaders } from '../modules/authHeaders';
+import { guardSession } from '../modules/sessionExpiry';
 import { knownBadges } from '../modules/badges';
 import { getTagLabel, tagChips } from '../modules/tagVocabulary';
 import { commitFollow, setFollowOptimistic } from '../reducers/follow';
@@ -214,10 +215,15 @@ export default function PublicProfileScreen({ navigation, route }) {
     dispatch(setFollowOptimistic({ username, value: next }));
     try {
       const path = next ? 'follow' : 'unfollow';
-      const res = await fetch(`${addressIp}/users/${path}/${username}`, {
-        method: 'POST',
-        headers: authHeaders(currentUser.token),
-      });
+      // Refused session: abandoned before commitFollow, which would otherwise
+      // flip a value in the next session's follow slice.
+      const res = await guardSession(
+        currentUser.token,
+        fetch(`${addressIp}/users/${path}/${username}`, {
+          method: 'POST',
+          headers: authHeaders(currentUser.token),
+        }),
+      );
       const data = await res.json();
       const ok = !!data.result;
       dispatch(commitFollow({ username, ok, value: next }));

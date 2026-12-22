@@ -7,6 +7,7 @@ import moment from 'moment';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import addressIp from '../../modules/addressIp';
 import { jsonAuthHeaders } from '../../modules/authHeaders';
+import { guardSession } from '../../modules/sessionExpiry';
 import { commentCounts, userCommentVote, voteFromResponse } from '../../modules/commentVotes';
 import { updateCommentVotes } from '../../reducers/recipe';
 import { setCommentVote } from '../../reducers/user';
@@ -87,11 +88,14 @@ export default function CommentCard({
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     animatePress(upScale);
     try {
-      const res = await fetch(`${addressIp}/comments/upvote`, {
-        method: 'POST',
-        headers: jsonAuthHeaders(user.token),
-        body: JSON.stringify({ _id }),
-      });
+      const res = await guardSession(
+        user.token,
+        fetch(`${addressIp}/comments/upvote`, {
+          method: 'POST',
+          headers: jsonAuthHeaders(user.token),
+          body: JSON.stringify({ _id }),
+        }),
+      );
       const data = await res.json();
       if (data.result === true) syncVoteToRedux(data);
     } catch (err) {
@@ -104,11 +108,14 @@ export default function CommentCard({
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     animatePress(downScale);
     try {
-      const res = await fetch(`${addressIp}/comments/downvote`, {
-        method: 'POST',
-        headers: jsonAuthHeaders(user.token),
-        body: JSON.stringify({ _id }),
-      });
+      const res = await guardSession(
+        user.token,
+        fetch(`${addressIp}/comments/downvote`, {
+          method: 'POST',
+          headers: jsonAuthHeaders(user.token),
+          body: JSON.stringify({ _id }),
+        }),
+      );
       const data = await res.json();
       if (data.result === true) syncVoteToRedux(data);
     } catch (err) {

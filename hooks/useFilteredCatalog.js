@@ -13,6 +13,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { catalogKey } from '../modules/catalogLoad';
 import { fetchCatalog } from '../modules/recipesApi';
+import { refusedAsGuest } from '../modules/sessionExpiry';
 import { selectRecipesByIds, storeRecipes } from '../reducers/recipe';
 
 const NONE = [];
@@ -34,7 +35,6 @@ const idsOf = (recipes) => [
  *   recipes: object[],
  *   isLoading: boolean,
  *   loadError: boolean,
- *   sessionExpired: boolean,
  *   retry: () => void,
  * }}
  */
@@ -55,9 +55,6 @@ export default function useFilteredCatalog(filters, { paused = false } = {}) {
   // The last answer, with the filters it answers.
   const [loaded, setLoaded] = useState({ key: null, ids: NONE });
   const [failedKey, setFailedKey] = useState(null);
-  // The filters whose request failed because the server no longer knows the
-  // session: the error then says to sign in again.
-  const [expiredKey, setExpiredKey] = useState(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -76,14 +73,15 @@ export default function useFilteredCatalog(filters, { paused = false } = {}) {
           },
           signal: controller.signal,
         });
+        // The server did not know the token and answered as to a guest: a
+        // refused session, reported even for filters left meanwhile (the
+        // handler ignores a token no longer current). It signs out; nothing
+        // changes here meanwhile. Absent (a server not yet updated), the list
+        // is shown.
+        const refused = refusedAsGuest(token, data);
         // An answer to filters changed since, or to an unmounted screen.
-        if (controller.signal.aborted) return;
-        if (token && data.isLogged === false) {
-          // The server did not know the token and answered as to a guest:
-          // not this user's list. Absent (a server not yet updated), shown.
-          setFailedKey(key);
-          setExpiredKey(key);
-        } else if (data.result === false) {
+        if (refused || controller.signal.aborted) return;
+        if (data.result === false) {
           // 200 with result false: no recipe matches these filters.
           setLoaded({ key, ids: NONE });
         } else if (Array.isArray(data.recipes)) {
@@ -105,7 +103,6 @@ export default function useFilteredCatalog(filters, { paused = false } = {}) {
       // the same filters (after other filters, or a reopened panel) shows the
       // spinner, not the old error.
       setFailedKey(null);
-      setExpiredKey(null);
     };
   }, [dispatch, key, token, paused, loaded.key, attempt]);
 
@@ -114,7 +111,6 @@ export default function useFilteredCatalog(filters, { paused = false } = {}) {
 
   const retry = useCallback(() => {
     setFailedKey(null);
-    setExpiredKey(null);
     setAttempt((n) => n + 1);
   }, []);
 
@@ -124,7 +120,6 @@ export default function useFilteredCatalog(filters, { paused = false } = {}) {
     recipes: isCurrent ? recipes : NONE,
     isLoading: isFiltered && !isCurrent && failedKey !== key,
     loadError,
-    sessionExpired: loadError && expiredKey === key,
     retry,
   };
 }

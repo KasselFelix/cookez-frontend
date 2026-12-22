@@ -53,7 +53,8 @@ describe('NutritionalGoalPicker', () => {
   });
 
   it.each([
-    ['Unauthorized', 'Your session has expired. Sign in again to save your changes.'],
+    // The account deleted during the request (a 200): not a refused session.
+    ['User not found', 'Your changes could not be saved. Please try again.'],
     ['Invalid nutritionalGoal', 'Your changes could not be saved. Please try again.'],
   ])('translates the refusal "%s" inside the modal', async (error, text) => {
     mockFetchJsonAlways({ result: false, error });

@@ -42,7 +42,8 @@ describe('DietMultiSelect', () => {
 
 describe('DietMultiSelect errors', () => {
   it('shows a failed save inside the modal, translated, and keeps it open', async () => {
-    mockFetchJsonAlways({ result: false, error: 'Invalid token' });
+    // The account deleted during the request (a 200): not a refused session.
+    mockFetchJsonAlways({ result: false, error: 'User not found' });
     const onClose = jest.fn();
     await renderWithProviders(<DietMultiSelect visible onClose={onClose} />, {
       withNavigation: false,
@@ -56,9 +57,9 @@ describe('DietMultiSelect errors', () => {
     await fireEvent.press(screen.getByText('Save'));
 
     expect(
-      await screen.findByText('Your session has expired. Sign in again to save your changes.'),
+      await screen.findByText('Your changes could not be saved. Please try again.'),
     ).toBeTruthy();
-    expect(screen.queryByText('Invalid token')).toBeNull();
+    expect(screen.queryByText('User not found')).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
 
     // The next choice clears it.

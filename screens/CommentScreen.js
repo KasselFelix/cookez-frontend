@@ -27,6 +27,7 @@ import Animated, {
 
 import addressIp from '../modules/addressIp';
 import { authHeaders, jsonAuthHeaders } from '../modules/authHeaders';
+import { guardSession } from '../modules/sessionExpiry';
 import { commentCounts } from '../modules/commentVotes';
 import css from '../styles/Global';
 import StaticScreenStatusBar from '../components/StaticScreenStatusBar';
@@ -183,11 +184,14 @@ export default function CommentScreen({ navigation }) {
     setSavingEdit(true);
     setEditError('');
     try {
-      const res = await fetch(`${addressIp}/comments/update/${editing._id}`, {
-        method: 'PUT',
-        headers: jsonAuthHeaders(user.token),
-        body: JSON.stringify({ message: trimmed }),
-      });
+      const res = await guardSession(
+        user.token,
+        fetch(`${addressIp}/comments/update/${editing._id}`, {
+          method: 'PUT',
+          headers: jsonAuthHeaders(user.token),
+          body: JSON.stringify({ message: trimmed }),
+        }),
+      );
       const data = await res.json();
       if (data.result) {
         // Local list (this screen's state)
@@ -221,10 +225,13 @@ export default function CommentScreen({ navigation }) {
     async (comment) => {
       if (!comment?._id) return;
       try {
-        const res = await fetch(`${addressIp}/comments/delete/${comment._id}`, {
-          method: 'DELETE',
-          headers: authHeaders(user.token),
-        });
+        const res = await guardSession(
+          user.token,
+          fetch(`${addressIp}/comments/delete/${comment._id}`, {
+            method: 'DELETE',
+            headers: authHeaders(user.token),
+          }),
+        );
         const data = await res.json();
         if (data.result) {
           // Optimistic local removal

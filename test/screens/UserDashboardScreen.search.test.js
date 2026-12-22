@@ -1,10 +1,11 @@
 // The dashboard search asks the server, debounced, ranks by name
 // relevance then votes, and never shows the answer to an older query.
 import React from 'react';
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderWithProviders } from '../helpers/renderWithProviders';
 import { makeRecipeState } from '../factories/recipe';
 import { catalogKey } from '../../modules/catalogLoad';
+import { setSessionExpiryHandler } from '../../modules/sessionExpiry';
 
 // The harness has no SafeAreaProvider; the tab bar height is irrelevant here.
 jest.mock('../../hooks/useTabBarHeight', () => ({ __esModule: true, default: () => 0 }));
@@ -137,7 +138,9 @@ describe('UserDashboardScreen search', () => {
     expect(call[1].headers.Authorization).toBe('Bearer session-token');
   });
 
-  it('says the session expired when the server no longer knows the token', async () => {
+  it('reports a refused session and shows no message of its own', async () => {
+    const onRefused = jest.fn();
+    setSessionExpiryHandler(onRefused);
     answers.tatin = [recipe('s1', 'Tarte Tatin', { matchRank: 0 })];
     searchExtra.tatin = { isLogged: false };
     const user = { _id: 'u1', token: 'tok-1', username: 'cook' };
@@ -148,12 +151,13 @@ describe('UserDashboardScreen search', () => {
       },
     });
     await typeSearch('tatin');
-    expect(
-      await screen.findByText(
-        'Your session has expired. Sign out in Settings, then sign in again.',
-      ),
-    ).toBeTruthy();
+
+    await waitFor(() =>
+      expect(onRefused).toHaveBeenCalledWith({ token: 'tok-1', atStartup: false }),
+    );
+    // The guest answer never shows.
     expect(shownRecipes()).toEqual([]);
+    expect(screen.queryByText(/session has expired/)).toBeNull();
   });
 
   it('does not search with one letter', async () => {

@@ -106,15 +106,13 @@ function DashboardMessage({ icon, title, subtitle, ctaLabel, ctaA11y, onPress })
 }
 
 /** The catalog failed to load and nothing is cached. */
-export function DashboardLoadError({ onRetry, sessionExpired = false }) {
+export function DashboardLoadError({ onRetry }) {
   const t = useT();
   return (
     <DashboardMessage
       icon="exclamation-triangle"
       title={t('userDashboard.error.title')}
-      subtitle={t(
-        sessionExpired ? 'userDashboard.error.sessionExpired' : 'userDashboard.error.subtitle',
-      )}
+      subtitle={t('userDashboard.error.subtitle')}
       ctaLabel={t('common.retry')}
       ctaA11y={t('userDashboard.error.retryA11y')}
       onPress={onRetry}

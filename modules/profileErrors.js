@@ -7,11 +7,10 @@ export const PROFILE_ERROR_KEYS = {
   'Age out of range': 'profileErrors.ageOutOfRange',
   'Invalid location': 'profileErrors.locationInvalid',
   'Invalid allergy list': 'profileErrors.allergyListInvalid',
-  // 401 of requireAuth: a sign-in on another device replaced the token.
-  'Invalid token': 'profileErrors.sessionExpired',
-  Unauthorized: 'profileErrors.sessionExpired',
-  // The account was deleted after requireAuth: a retry can never succeed.
-  'User not found': 'profileErrors.sessionExpired',
+  // No entry for the 401 of requireAuth ("Invalid token", "Unauthorized"): a
+  // refused session signs out before any caller reads it (guardSession).
+  // "User not found" (the account deleted during the request, a 200) is not
+  // a refused session: it gets saveFailed.
 };
 
 const SAVE_FAILED = 'profileErrors.saveFailed';

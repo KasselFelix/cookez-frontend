@@ -8,7 +8,9 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import useCatalogRecipes from '../../hooks/useCatalogRecipes';
 import { catalogKey, loadCatalog } from '../../modules/catalogLoad';
-import { updateUserInStore } from '../../reducers/user';
+import { setSessionExpiryHandler } from '../../modules/sessionExpiry';
+import { signOut } from '../../modules/signOut';
+import { addUserToStore, updateUserInStore } from '../../reducers/user';
 import { requireCompiled } from '../helpers/reactCompiler';
 import { makeStore } from '../helpers/renderWithProviders';
 import { makeRecipeState } from '../factories/recipe';
@@ -180,15 +182,87 @@ describe.each([
     expect(result.current.recipes).toHaveLength(2);
   });
 
-  it('says the session expired when the server no longer knows the token', async () => {
+  it('reports a refused session and changes nothing while it signs out', async () => {
+    const onRefused = jest.fn();
+    setSessionExpiryHandler(onRefused);
     const store = makeStore({ user: { value: USER } });
     const { result } = await renderCatalog(store);
-    expect(result.current.sessionExpired).toBe(false);
     await act(async () =>
       answers[0](makeResponse({ result: true, isLogged: false, recipes: RECIPES })),
     );
-    await waitFor(() => expect(result.current.loadError).toBe(true));
-    expect(result.current.sessionExpired).toBe(true);
-    expect(result.current.recipes).toEqual([]);
+
+    expect(onRefused).toHaveBeenCalledWith({ token: 'tok-1', atStartup: false });
+    expect(result.current).toMatchObject({ recipes: [], isLoading: true, loadError: false });
+  });
+
+  // Key A → B → A before B answers: the screen stays on A, without a spinner,
+  // and B's refused answer changes nothing.
+  it('stays on the fresh catalog when the key comes back and the left one is refused', async () => {
+    setSessionExpiryHandler(() => {});
+    const store = makeStore({
+      user: { value: USER },
+      recipe: {
+        ...makeRecipeState(RECIPES, { catalogKey: catalogKey(USER) }),
+        catalogLoadedAt: Date.now(),
+      },
+    });
+    const { result } = await renderCatalog(store);
+    await act(async () => store.dispatch(updateUserInStore({ dietRestrictions: ['no_pork'] })));
+    await act(async () => store.dispatch(updateUserInStore({ dietRestrictions: [] })));
+
+    await act(async () =>
+      answers[0](makeResponse({ result: true, isLogged: false, recipes: [RECIPES[1]] })),
+    );
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current).toMatchObject({ loadError: false });
+    expect(result.current.recipes).toHaveLength(2);
+  });
+
+  // A request left by a change of key fails: no error over the new key.
+  it('shows no failure of a key left meanwhile over the new one', async () => {
+    const store = makeStore({ user: { value: USER } });
+    const { result } = await renderCatalog(store);
+    await act(async () => store.dispatch(updateUserInStore({ dietRestrictions: ['no_pork'] })));
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+
+    await act(async () => answers[0](makeResponse({}, { status: 500, ok: false })));
+    expect(result.current).toMatchObject({ isLoading: true, loadError: false });
+    await act(async () =>
+      answers[1](makeResponse({ result: true, isLogged: true, recipes: [RECIPES[1]] })),
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.loadError).toBe(false);
+    expect(result.current.recipes.map((r) => r._id)).toEqual(['r2']);
+  });
+
+  // The sign-out of a refused session, then a sign-in on the same account
+  // (same key, new token): the new Dashboard sends its own request and ends
+  // loaded, whatever the old request answers.
+  it('loads the catalog of the next session after a refused one', async () => {
+    setSessionExpiryHandler(() => {});
+    const store = makeStore({ user: { value: USER } });
+    const first = await renderCatalog(store);
+    await act(async () => {
+      await signOut({ dispatch: store.dispatch, exit: () => {}, force: true });
+    });
+    await first.unmount();
+    store.dispatch(addUserToStore({ ...USER, token: 'tok-2' }));
+
+    const { result } = await renderCatalog(store);
+    const next = global.fetch.mock.calls.length - 1;
+    expect(global.fetch.mock.calls[next][1].headers).toEqual({ Authorization: 'Bearer tok-2' });
+    await act(async () =>
+      answers[next](makeResponse({ result: true, isLogged: true, recipes: RECIPES })),
+    );
+    await act(async () =>
+      answers[0](makeResponse({ result: true, isLogged: false, recipes: [RECIPES[0]] })),
+    );
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.loadError).toBe(false);
+    expect(result.current.recipes).toHaveLength(2);
+    // The guest load of the signed-out moment, answered so no timer is left.
+    await act(async () => answers.forEach((answer) => answer(makeResponse({ result: false }))));
   });
 });

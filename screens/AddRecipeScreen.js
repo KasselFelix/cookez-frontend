@@ -21,6 +21,7 @@ import OptionPicker from '../components/addRecipe/OptionPicker';
 import useT from '../i18n/useT';
 import addressIp from '../modules/addressIp';
 import { authHeaders, jsonAuthHeaders } from '../modules/authHeaders';
+import { guardSession } from '../modules/sessionExpiry';
 import { useDispatch, useSelector } from 'react-redux';
 import IngredientsList from '../components/IngredientsList';
 import StepsList from '../components/StepsList';
@@ -93,14 +94,14 @@ export default function AddRecipeScreen({ navigation }) {
 
         // Envoi de l'image. A `?`, `#` or `/` in the recipe name would cut the
         // path: the name is encoded, and the server cleans it into its id.
-        const uploadResponse = await fetch(
-          `${addressIp}/upload/${encodeURIComponent(pictureName)}`,
-          {
+        const uploadResponse = await guardSession(
+          user.token,
+          fetch(`${addressIp}/upload/${encodeURIComponent(pictureName)}`, {
             method: 'POST',
             // No Content-Type: fetch sets the multipart boundary itself.
             headers: authHeaders(user.token),
             body: formData,
-          },
+          }),
         );
 
         // The upload route answers its errors with a 4xx/5xx status and a JSON
@@ -124,22 +125,25 @@ export default function AddRecipeScreen({ navigation }) {
           // Envoi des informations de la recette. The server sets the
           // author, the date, the votes and the comments; `picture` is the
           // id it gave the uploaded photo.
-          const recipeResponse = await fetch(`${addressIp}/recipes/add`, {
-            method: 'POST',
-            headers: jsonAuthHeaders(user.token),
-            body: JSON.stringify({
-              name: recipeName,
-              origin: null,
-              ingredients: ingredientsList,
-              difficulty: recipeDifficulty,
-              picture: uploadData.picture,
-              preparationTime: recipePreptime,
-              cookingTime: recipeCooktime,
-              description: recipeDescription,
-              servings: recipeServings,
-              steps: stepsArray,
+          const recipeResponse = await guardSession(
+            user.token,
+            fetch(`${addressIp}/recipes/add`, {
+              method: 'POST',
+              headers: jsonAuthHeaders(user.token),
+              body: JSON.stringify({
+                name: recipeName,
+                origin: null,
+                ingredients: ingredientsList,
+                difficulty: recipeDifficulty,
+                picture: uploadData.picture,
+                preparationTime: recipePreptime,
+                cookingTime: recipeCooktime,
+                description: recipeDescription,
+                servings: recipeServings,
+                steps: stepsArray,
+              }),
             }),
-          });
+          );
 
           const recipeData = await recipeResponse.json();
           //console.log('Recipe creation response data:', recipeData);
