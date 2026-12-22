@@ -66,6 +66,9 @@ async function request(dispatch, getState, key, token) {
     }
     return 'error';
   } catch (error) {
+    // A failure for a key that is no longer the user's says nothing about the
+    // catalog shown now: the load of the new key sets the state.
+    if (catalogKey(getState().user.value) !== key) return 'stale';
     console.error('loadCatalog:', error?.message);
     return 'error';
   } finally {

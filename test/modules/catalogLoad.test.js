@@ -138,6 +138,14 @@ describe('catalog of a user', () => {
     expect(selectCatalogRecipes(store.getState())).toHaveLength(2);
   });
 
+  it('answers stale, not error, when a request fails after the key changed', async () => {
+    const store = makeStore();
+    const guest = store.dispatch(loadCatalog);
+    store.dispatch(addUserToStore(USER));
+    answers[0](Promise.reject(new Error('Network request failed')));
+    await expect(guest).resolves.toBe('stale');
+  });
+
   it('stores nothing when the server did not know the token', async () => {
     const store = signedIn();
     const load = store.dispatch(loadCatalog);

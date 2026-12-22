@@ -45,13 +45,21 @@ export default function useCatalogRecipes() {
     setIsLoading(true);
     const outcome = await dispatch(loadCatalog);
     // An answer for a user who changed meanwhile: the load of the new key,
-    // started when it changed, sets the state.
-    if (outcome === 'stale') return;
+    // started when it changed, sets the state. None starts when the key came
+    // back to that of a fresh catalog: that one is shown, not a spinner.
+    if (outcome === 'stale') {
+      const { recipe, user } = store.getState();
+      if (recipe.catalogKey === catalogKey(user.value)) {
+        setLoadError(false);
+        setIsLoading(false);
+      }
+      return;
+    }
     // 'empty': no recipe; with no catalog loaded, the screen shows its empty
     // state (not loading, no error).
     setLoadError(outcome === 'error');
     setIsLoading(false);
-  }, [dispatch]);
+  }, [dispatch, store]);
 
   // On mount, and on each new key: the catalog may be stale, belong to
   // someone else, or the boot load may have failed. A catalog of this key

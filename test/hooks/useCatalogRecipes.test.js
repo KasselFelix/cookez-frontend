@@ -111,6 +111,29 @@ describe.each([
     expect(result.current.recipes.map((r) => r._id)).toEqual(['r2']);
   });
 
+  it('stops loading when the key comes back to a fresh catalog before the answer', async () => {
+    const store = makeStore({
+      user: { value: USER },
+      recipe: {
+        ...makeRecipeState(RECIPES, { catalogKey: catalogKey(USER) }),
+        catalogLoadedAt: Date.now(),
+      },
+    });
+    const { result } = await renderCatalog(store);
+    await act(async () => store.dispatch(updateUserInStore({ dietRestrictions: ['no_pork'] })));
+    expect(result.current.isLoading).toBe(true);
+    // The diet is removed before the server answers: the stored catalog is
+    // this key's again, and fresh, so nothing new is asked.
+    await act(async () => store.dispatch(updateUserInStore({ dietRestrictions: [] })));
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    await act(async () =>
+      answers[0](makeResponse({ result: true, isLogged: true, recipes: [RECIPES[1]] })),
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.loadError).toBe(false);
+    expect(result.current.recipes).toHaveLength(2);
+  });
+
   it('asks nothing on a new render with the same key and a fresh catalog', async () => {
     const store = makeStore({
       user: { value: USER },
