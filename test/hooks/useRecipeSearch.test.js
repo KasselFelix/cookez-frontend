@@ -53,6 +53,7 @@ describe('useRecipeSearch', () => {
     await settle();
     expect(global.fetch.mock.calls[0][1].headers).toEqual({});
     expect(result.current.searchResults).toEqual(RECIPES);
+    expect(result.current.sessionExpired).toBe(false);
   });
 
   it('asks again for the query on screen when a diet changes, not on a new render', async () => {
@@ -76,6 +77,7 @@ describe('useRecipeSearch', () => {
     const { result } = await renderSearch(makeStore({ user: { value: USER } }));
     await settle();
     expect(result.current.searchResults).toEqual([]);
+    expect(result.current.sessionExpired).toBe(true);
   });
 
   it('shows the results of a server that sends no isLogged, as before', async () => {

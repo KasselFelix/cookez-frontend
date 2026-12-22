@@ -179,4 +179,16 @@ describe.each([
     expect(result.current.loadError).toBe(false);
     expect(result.current.recipes).toHaveLength(2);
   });
+
+  it('says the session expired when the server no longer knows the token', async () => {
+    const store = makeStore({ user: { value: USER } });
+    const { result } = await renderCatalog(store);
+    expect(result.current.sessionExpired).toBe(false);
+    await act(async () =>
+      answers[0](makeResponse({ result: true, isLogged: false, recipes: RECIPES })),
+    );
+    await waitFor(() => expect(result.current.loadError).toBe(true));
+    expect(result.current.sessionExpired).toBe(true);
+    expect(result.current.recipes).toEqual([]);
+  });
 });

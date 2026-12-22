@@ -267,7 +267,12 @@ describe('useFilteredCatalog, signed in', () => {
   it('shows nothing when the server did not know the token', async () => {
     const { result } = await renderFiltered({ filters: JAPAN, store: signedIn() });
     await answer(requests[0], { result: true, isLogged: false, recipes: [recipe('ramen')] });
-    expect(result.current).toMatchObject({ recipes: [], isLoading: false, loadError: true });
+    expect(result.current).toMatchObject({
+      recipes: [],
+      isLoading: false,
+      loadError: true,
+      sessionExpired: true,
+    });
   });
 
   it('shows the answer of a server that sends no isLogged, as before', async () => {

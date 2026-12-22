@@ -150,7 +150,7 @@ describe('catalog of a user', () => {
     const store = signedIn();
     const load = store.dispatch(loadCatalog);
     answers[0](makeResponse({ result: true, isLogged: false, recipes: RECIPES }));
-    await expect(load).resolves.toBe('error');
+    await expect(load).resolves.toBe('signedOut');
     expect(store.getState().recipe.catalogKey).toBeNull();
     expect(selectCatalogRecipes(store.getState())).toHaveLength(0);
   });

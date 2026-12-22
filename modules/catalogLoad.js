@@ -50,10 +50,10 @@ async function request(dispatch, getState, key, token) {
     // The user signed in or out, or changed their filters, meanwhile: this
     // catalog is no longer theirs.
     if (catalogKey(getState().user.value) !== key) return 'stale';
-    // The server did not know the token and answered as to a guest: that
-    // catalog is not the user's. Absent (a server not yet updated), the
-    // answer is stored as before.
-    if (token && data?.isLogged === false) return 'error';
+    // The server did not know the token (a sign-in on another device replaced
+    // it) and answered as to a guest: that catalog is not the user's. Absent
+    // (a server not yet updated), the answer is stored as before.
+    if (token && data?.isLogged === false) return 'signedOut';
     if (data?.result && Array.isArray(data.recipes)) {
       dispatch(setCatalogRecipes(data.recipes, key));
       return 'loaded';
@@ -82,7 +82,8 @@ async function request(dispatch, getState, key, token) {
  *
  * @param {Function} dispatch
  * @param {Function} getState
- * @returns {Promise<'loaded' | 'empty' | 'error' | 'stale'>} never rejects;
+ * @returns {Promise<'loaded' | 'empty' | 'error' | 'signedOut' | 'stale'>}
+ *   never rejects; 'signedOut' when the server no longer knows the token,
  *   'stale' when the user changed before the answer, which is then dropped
  */
 export function loadCatalog(dispatch, getState) {

@@ -18,12 +18,14 @@ const SEARCH_DEBOUNCE_MS = 250;
 
 /**
  * @param {string} query - the raw text of the search field
- * @returns {{ isSearching: boolean, searchResults: object[] }}
+ * @returns {{ isSearching: boolean, searchResults: object[], sessionExpired: boolean }}
  */
 export default function useRecipeSearch(query) {
   const trimmedQuery = query.trim();
   const isSearching = trimmedQuery.length >= SEARCH_MIN_LENGTH;
   const [searchResults, setSearchResults] = useState([]);
+  // The last search failed because the server no longer knows the session.
+  const [sessionExpired, setSessionExpired] = useState(false);
   const token = useSelector((state) => state.user.value?.token ?? null);
   // A string: a new user object with the same filters asks nothing.
   const userKey = useSelector((state) => catalogKey(state.user.value));
@@ -31,6 +33,7 @@ export default function useRecipeSearch(query) {
   useEffect(() => {
     if (!isSearching) {
       setSearchResults([]);
+      setSessionExpired(false);
       return undefined;
     }
     const controller = new AbortController();
@@ -45,7 +48,9 @@ export default function useRecipeSearch(query) {
         // The server did not know the token and answered as to a guest: the
         // results may hold what the user's filters exclude. Absent (a server
         // not yet updated), they show as before.
-        if (token && data?.isLogged === false) {
+        const expired = Boolean(token) && data?.isLogged === false;
+        setSessionExpired(expired);
+        if (expired) {
           setSearchResults([]);
           return;
         }
@@ -55,6 +60,7 @@ export default function useRecipeSearch(query) {
           console.error('useRecipeSearch:', error?.message);
           // Never leave the previous query's results under the new one.
           setSearchResults([]);
+          setSessionExpired(false);
         }
       }
     }, SEARCH_DEBOUNCE_MS);
@@ -64,5 +70,5 @@ export default function useRecipeSearch(query) {
     };
   }, [isSearching, trimmedQuery, token, userKey]);
 
-  return { isSearching, searchResults };
+  return { isSearching, searchResults, sessionExpired: isSearching && sessionExpired };
 }

@@ -4,6 +4,7 @@ import React from 'react';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderWithProviders } from '../helpers/renderWithProviders';
 import { makeRecipeState } from '../factories/recipe';
+import { catalogKey } from '../../modules/catalogLoad';
 
 // The harness has no SafeAreaProvider; the tab bar height is irrelevant here.
 jest.mock('../../hooks/useTabBarHeight', () => ({ __esModule: true, default: () => 0 }));
@@ -30,9 +31,12 @@ const json = (body) => Promise.resolve({ json: () => Promise.resolve(body) });
 let answers;
 let held;
 let searchCalls;
+// Extra fields of the search answer, per query.
+let searchExtra;
 
 beforeEach(() => {
   answers = {};
+  searchExtra = {};
   held = {};
   searchCalls = [];
   global.fetch = jest.fn((url) => {
@@ -40,7 +44,7 @@ beforeEach(() => {
     if (url.includes('/recipes/search')) {
       const q = new URL(url).searchParams.get('q');
       searchCalls.push(q);
-      const body = { result: true, recipes: answers[q] || [] };
+      const body = { result: true, recipes: answers[q] || [], ...(searchExtra[q] || {}) };
       if (held[q])
         return new Promise((resolve) => {
           held[q] = () => resolve({ json: () => Promise.resolve(body) });
@@ -131,6 +135,25 @@ describe('UserDashboardScreen search', () => {
     expect(call).toBeTruthy();
     expect(call[0]).not.toContain('session-token');
     expect(call[1].headers.Authorization).toBe('Bearer session-token');
+  });
+
+  it('says the session expired when the server no longer knows the token', async () => {
+    answers.tatin = [recipe('s1', 'Tarte Tatin', { matchRank: 0 })];
+    searchExtra.tatin = { isLogged: false };
+    const user = { _id: 'u1', token: 'tok-1', username: 'cook' };
+    await renderWithProviders(<UserDashboardScreen navigation={{ navigate: jest.fn() }} />, {
+      preloadedState: {
+        user: { value: user },
+        recipe: makeRecipeState(LOADED, { catalogKey: catalogKey(user) }),
+      },
+    });
+    await typeSearch('tatin');
+    expect(
+      await screen.findByText(
+        'Your session has expired. Sign out in Settings, then sign in again.',
+      ),
+    ).toBeTruthy();
+    expect(shownRecipes()).toEqual([]);
   });
 
   it('does not search with one letter', async () => {
