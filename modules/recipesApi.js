@@ -1,5 +1,5 @@
 import addressIp from './addressIp';
-import { jsonAuthHeaders } from './authHeaders';
+import { authHeaders, jsonAuthHeaders } from './authHeaders';
 
 // Typed error so callers can tell a reachable-but-errored server (has .status)
 // apart from a true network failure (fetch reject / AbortError → .status
@@ -31,7 +31,7 @@ export class ApiError extends Error {
 // straight from the redux `ingredient` slice — which can come in two
 // shapes depending on whether they originated from the pantry (`data.*`
 // snapshot) or were added manually. The optional chains absorb both.
-export async function fetchRecipeResult({ token, ingredients, filters, allergy, signal }) {
+export async function fetchRecipeResult({ token, ingredients, filters, allergy, diets, signal }) {
   const payload = {
     ingredients: (ingredients || []).map((i) => ({
       _id: i.data?._id || i._id,
@@ -52,6 +52,9 @@ export async function fetchRecipeResult({ token, ingredients, filters, allergy, 
       expiryDate: i.data?.expiryDate || null,
     })),
     allergy,
+    // Diet keys: the server adds the saved ones, but the body carries them so
+    // that a session it no longer knows still filters.
+    diets: diets || [],
     // Multi-origin: backend matches when the recipe's origins are a
     // subset of this array. Empty array = no origin filter (backend
     // returns all recipes including those with no declared origin).
@@ -93,11 +96,16 @@ export function catalogQuery(filters) {
 }
 
 // GET /recipes/all, filtered on the server before its 200-recipe cap, so a
-// filter reaches the whole catalog. Public endpoint. Returns the parsed body
+// filter reaches the whole catalog. Signed in, the server also removes the
+// recipes the user's saved allergies and diets exclude, and `isLogged` says
+// whether it knew the token; a guest sends no header. Returns the parsed body
 // (`result: false` when no recipe matches). A non-2xx status or a body that
 // is not JSON (the WAF answers 429 in plain text) throws an ApiError.
-export async function fetchCatalog({ filters, signal } = {}) {
-  const res = await fetch(`${addressIp}/recipes/all${catalogQuery(filters)}`, { signal });
+export async function fetchCatalog({ token, filters, signal } = {}) {
+  const res = await fetch(`${addressIp}/recipes/all${catalogQuery(filters)}`, {
+    headers: authHeaders(token),
+    signal,
+  });
   const data = await res.json().catch(() => null);
   if (!res.ok || !data) {
     throw new ApiError(data?.error || `HTTP ${res.status}`, { status: res.status, body: data });

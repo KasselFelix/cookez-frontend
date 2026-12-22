@@ -666,7 +666,8 @@
     "error": {
       "title": "Couldn't load recipes",
       "subtitle": "Check your connection and try again.",
-      "retryA11y": "Retry loading recipes"
+      "retryA11y": "Retry loading recipes",
+      "sessionExpired": "Your session has expired. Sign out in Settings, then sign in again."
     },
     "empty": {
       "title": "No recipes yet",

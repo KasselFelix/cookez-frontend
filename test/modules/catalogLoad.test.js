@@ -3,10 +3,13 @@
 import {
   CATALOG_FRESH_MS,
   CATALOG_TIMEOUT_MS,
+  GUEST_CATALOG_KEY,
+  catalogKey,
   isCatalogFresh,
   loadCatalog,
 } from '../../modules/catalogLoad';
-import { selectCatalogRecipes } from '../../reducers/recipe';
+import { selectCatalogRecipes, setCatalogRecipes } from '../../reducers/recipe';
+import { addUserToStore } from '../../reducers/user';
 import { makeStore } from '../helpers/renderWithProviders';
 import { makeResponse } from '../mocks/api';
 
@@ -31,8 +34,8 @@ afterEach(() => {
 describe('loadCatalog', () => {
   it('shares the request in flight between callers', async () => {
     const store = makeStore();
-    const boot = loadCatalog(store.dispatch);
-    const dashboard = loadCatalog(store.dispatch);
+    const boot = store.dispatch(loadCatalog);
+    const dashboard = store.dispatch(loadCatalog);
 
     expect(global.fetch).toHaveBeenCalledTimes(1);
     expect(global.fetch.mock.calls[0][0]).toMatch(/\/recipes\/all$/);
@@ -46,11 +49,11 @@ describe('loadCatalog', () => {
 
   it('sends a new request once the previous one has ended', async () => {
     const store = makeStore();
-    const first = loadCatalog(store.dispatch);
+    const first = store.dispatch(loadCatalog);
     answers[0](makeResponse({ result: true, recipes: RECIPES }));
     await first;
 
-    const second = loadCatalog(store.dispatch);
+    const second = store.dispatch(loadCatalog);
     expect(global.fetch).toHaveBeenCalledTimes(2);
     answers[1](makeResponse({ result: true, recipes: RECIPES }));
     await expect(second).resolves.toBe('loaded');
@@ -58,11 +61,11 @@ describe('loadCatalog', () => {
 
   it('answers empty on 200 { result: false } and keeps the catalog loaded', async () => {
     const store = makeStore();
-    const first = loadCatalog(store.dispatch);
+    const first = store.dispatch(loadCatalog);
     answers[0](makeResponse({ result: true, recipes: RECIPES }));
     await first;
 
-    const second = loadCatalog(store.dispatch);
+    const second = store.dispatch(loadCatalog);
     answers[1](makeResponse({ result: false }));
     await expect(second).resolves.toBe('empty');
     expect(selectCatalogRecipes(store.getState())).toHaveLength(2);
@@ -70,13 +73,110 @@ describe('loadCatalog', () => {
 
   it('answers error on a failed status or a network failure, without rejecting', async () => {
     const store = makeStore();
-    const refused = loadCatalog(store.dispatch);
+    const refused = store.dispatch(loadCatalog);
     answers[0](makeResponse({ error: 'Too many requests' }, { status: 429, ok: false }));
     await expect(refused).resolves.toBe('error');
 
     global.fetch.mockImplementationOnce(() => Promise.reject(new Error('Network request failed')));
-    await expect(loadCatalog(store.dispatch)).resolves.toBe('error');
+    await expect(store.dispatch(loadCatalog)).resolves.toBe('error');
     expect(store.getState().recipe.catalogLoadedAt).toBeNull();
+  });
+});
+
+describe('catalog of a user', () => {
+  const USER = {
+    _id: 'u1',
+    token: 'tok-1',
+    dietRestrictions: ['no_pork', 'gluten_free'],
+    settings: { allergy: ['nuts', 'eggs'] },
+  };
+  const signedIn = (user = USER) => makeStore({ user: { value: user } });
+
+  it('keys a guest as anon, and a user by id, sorted diets and allergies', () => {
+    expect(catalogKey(null)).toBe(GUEST_CATALOG_KEY);
+    expect(catalogKey({ _id: 'u1' })).toBe(GUEST_CATALOG_KEY);
+    expect(catalogKey(USER)).toBe(
+      JSON.stringify(['u1', ['gluten_free', 'no_pork'], ['eggs', 'nuts']]),
+    );
+    expect(catalogKey({ ...USER, dietRestrictions: ['gluten_free', 'no_pork'] })).toBe(
+      catalogKey(USER),
+    );
+    expect(catalogKey({ ...USER, dietRestrictions: [] })).not.toBe(catalogKey(USER));
+  });
+
+  it('sends the token, and stores the catalog under the user key', async () => {
+    const store = signedIn();
+    const load = store.dispatch(loadCatalog);
+    expect(global.fetch.mock.calls[0][1].headers).toEqual({ Authorization: 'Bearer tok-1' });
+    answers[0](makeResponse({ result: true, isLogged: true, recipes: RECIPES }));
+    await expect(load).resolves.toBe('loaded');
+    expect(store.getState().recipe.catalogKey).toBe(catalogKey(USER));
+  });
+
+  it('sends no header for a guest', async () => {
+    const store = makeStore();
+    const load = store.dispatch(loadCatalog);
+    expect(global.fetch.mock.calls[0][1].headers).toEqual({});
+    answers[0](makeResponse({ result: true, isLogged: false, recipes: RECIPES }));
+    await expect(load).resolves.toBe('loaded');
+    expect(store.getState().recipe.catalogKey).toBe(GUEST_CATALOG_KEY);
+  });
+
+  it('does not share a request between two keys', async () => {
+    const store = makeStore();
+    const guest = store.dispatch(loadCatalog);
+    store.dispatch(addUserToStore(USER));
+    const user = store.dispatch(loadCatalog);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+
+    answers[1](makeResponse({ result: true, isLogged: true, recipes: RECIPES }));
+    await expect(user).resolves.toBe('loaded');
+    // The guest answer comes after the sign-in: it is no longer the user's.
+    answers[0](makeResponse({ result: true, isLogged: false, recipes: [RECIPES[0]] }));
+    await expect(guest).resolves.toBe('stale');
+    expect(store.getState().recipe.catalogKey).toBe(catalogKey(USER));
+    expect(selectCatalogRecipes(store.getState())).toHaveLength(2);
+  });
+
+  it('answers stale, not error, when a request fails after the key changed', async () => {
+    const store = makeStore();
+    const guest = store.dispatch(loadCatalog);
+    store.dispatch(addUserToStore(USER));
+    answers[0](Promise.reject(new Error('Network request failed')));
+    await expect(guest).resolves.toBe('stale');
+  });
+
+  it('stores nothing when the server did not know the token', async () => {
+    const store = signedIn();
+    const load = store.dispatch(loadCatalog);
+    answers[0](makeResponse({ result: true, isLogged: false, recipes: RECIPES }));
+    await expect(load).resolves.toBe('signedOut');
+    expect(store.getState().recipe.catalogKey).toBeNull();
+    expect(selectCatalogRecipes(store.getState())).toHaveLength(0);
+  });
+
+  it('stores the answer of a server that sends no isLogged, as before', async () => {
+    const store = signedIn();
+    const load = store.dispatch(loadCatalog);
+    answers[0](makeResponse({ result: true, recipes: RECIPES }));
+    await expect(load).resolves.toBe('loaded');
+    expect(store.getState().recipe.catalogKey).toBe(catalogKey(USER));
+  });
+
+  it('replaces a catalog of another key with an empty list, never one of the same key', async () => {
+    const store = signedIn();
+    store.dispatch(setCatalogRecipes(RECIPES, GUEST_CATALOG_KEY));
+    const first = store.dispatch(loadCatalog);
+    answers[0](makeResponse({ result: false, isLogged: true }));
+    await expect(first).resolves.toBe('empty');
+    expect(store.getState().recipe.catalogKey).toBe(catalogKey(USER));
+    expect(selectCatalogRecipes(store.getState())).toHaveLength(0);
+
+    store.dispatch(setCatalogRecipes(RECIPES, catalogKey(USER)));
+    const second = store.dispatch(loadCatalog);
+    answers[1](makeResponse({ result: false, isLogged: true }));
+    await expect(second).resolves.toBe('empty');
+    expect(selectCatalogRecipes(store.getState())).toHaveLength(2);
   });
 });
 
@@ -95,12 +195,12 @@ describe('loadCatalog timeout', () => {
         }),
     );
     const store = makeStore();
-    const boot = loadCatalog(store.dispatch);
+    const boot = store.dispatch(loadCatalog);
 
     jest.advanceTimersByTime(CATALOG_TIMEOUT_MS);
     await expect(boot).resolves.toBe('error');
 
-    const retry = loadCatalog(store.dispatch);
+    const retry = store.dispatch(loadCatalog);
     expect(global.fetch).toHaveBeenCalledTimes(2);
     answers[1](makeResponse({ result: true, recipes: RECIPES }));
     await expect(retry).resolves.toBe('loaded');
@@ -108,7 +208,7 @@ describe('loadCatalog timeout', () => {
 
   it('keeps a request that answers in time', async () => {
     const store = makeStore();
-    const boot = loadCatalog(store.dispatch);
+    const boot = store.dispatch(loadCatalog);
     jest.advanceTimersByTime(CATALOG_TIMEOUT_MS - 1);
     answers[0](makeResponse({ result: true, recipes: RECIPES }));
     await expect(boot).resolves.toBe('loaded');

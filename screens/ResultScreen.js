@@ -11,6 +11,7 @@ import StaleCacheBanner from '../components/result/StaleCacheBanner';
 import { useConnectivity } from '../hooks/useConnectivity';
 import { fetchRecipeResult } from '../modules/recipesApi';
 import { getCachedResult, setCachedResult } from '../modules/recipeCache';
+import { userDiets } from '../modules/diets';
 import { selectResultRecipes, setResultRecipes } from '../reducers/recipe';
 import { setAmazonConfig } from '../reducers/appConfig';
 import { openRecipe } from '../modules/recipeNavigation';
@@ -68,6 +69,9 @@ export default function ResultScreen({ navigation }) {
   // array so eslint can statically verify the dependency list.
   const tagsKey = filters.selectedTags.join(',');
   const originsKey = [...(filters.selectedOrigins || [])].sort().join(',');
+  // The diets the server filters on: the string, never the array, which is
+  // rebuilt on each render and would send the request again every time.
+  const dietsKey = userDiets(user).join(',');
 
   useEffect(() => {
     let cancelled = false;
@@ -95,6 +99,7 @@ export default function ResultScreen({ navigation }) {
         tags: filters.selectedTags,
         servings: filters.currentServings,
         allergy: user?.settings?.allergy,
+        diets: dietsKey ? dietsKey.split(',') : [],
       };
       const online = isConnected && isInternetReachable;
       let serverSucceeded = false;
@@ -117,6 +122,7 @@ export default function ResultScreen({ navigation }) {
             ingredients,
             filters,
             allergy: user?.settings?.allergy,
+            diets: cacheInput.diets,
             signal: controller.signal,
           });
           if (cancelled) return;
@@ -193,6 +199,7 @@ export default function ResultScreen({ navigation }) {
     user?.token,
     user?._id,
     user?.settings?.allergy,
+    dietsKey,
     dispatch,
     retryNonce,
   ]);

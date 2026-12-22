@@ -28,13 +28,14 @@ const TTL_MS = 24 * 60 * 60 * 1000;
 // users still get caching without colliding with each other across
 // device handoffs (unlikely in practice but cheap to guard). `allergy` is
 // part of the key: a result cached before an allergy was added must never
-// be served after it.
-export function makeCacheKey({ userId, ingredientIds, origins, tags, servings, allergy }) {
+// be served after it. Same for `diets`, which the server filters on too.
+export function makeCacheKey({ userId, ingredientIds, origins, tags, servings, allergy, diets }) {
   const ids = [...(ingredientIds || [])].sort().join(',');
   const ts = [...(tags || [])].sort().join(',');
   const os = [...(origins || [])].sort().join(',');
   const as = [...(allergy || [])].sort().join(',');
-  return `${PREFIX}${userId ?? 'anon'}:${ids}:${os}:${ts}:${servings ?? ''}:${as}`;
+  const ds = [...(diets || [])].sort().join(',');
+  return `${PREFIX}${userId ?? 'anon'}:${ids}:${os}:${ts}:${servings ?? ''}:${as}:${ds}`;
 }
 
 // Returns `{ data, stale }` or null on miss / parse failure.

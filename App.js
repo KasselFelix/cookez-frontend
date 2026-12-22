@@ -154,9 +154,17 @@ const AppContent = ({ onLayout }) => {
       }
     };
 
-    checkToken();
-    // The Dashboard catalog; the Dashboard joins this request if it mounts first.
-    loadCatalog(dispatch);
+    // The Dashboard catalog, once the session is known: signed in, it leaves
+    // out what the saved allergies and diets exclude. Loaded even when the
+    // session check fails. The Dashboard joins this request if it mounts first.
+    const boot = async () => {
+      try {
+        await checkToken();
+      } finally {
+        dispatch(loadCatalog);
+      }
+    };
+    boot();
     bootstrapI18n();
     // dispatch is stable: the startup work still runs once.
   }, [dispatch]);

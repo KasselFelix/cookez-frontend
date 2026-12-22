@@ -7,7 +7,8 @@ import { Provider } from 'react-redux';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import useCatalogRecipes from '../../hooks/useCatalogRecipes';
-import { loadCatalog } from '../../modules/catalogLoad';
+import { catalogKey, loadCatalog } from '../../modules/catalogLoad';
+import { updateUserInStore } from '../../reducers/user';
 import { requireCompiled } from '../helpers/reactCompiler';
 import { makeStore } from '../helpers/renderWithProviders';
 import { makeRecipeState } from '../factories/recipe';
@@ -67,7 +68,7 @@ describe.each([
 
   it('joins the boot request in flight instead of sending a second one', async () => {
     const store = makeStore();
-    const boot = loadCatalog(store.dispatch);
+    const boot = store.dispatch(loadCatalog);
     const { result } = await renderCatalog(store);
 
     expect(global.fetch).toHaveBeenCalledTimes(1);
@@ -80,6 +81,87 @@ describe.each([
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.loadError).toBe(false);
     expect(result.current.recipes).toHaveLength(2);
+  });
+
+  const USER = { _id: 'u1', token: 'tok-1', dietRestrictions: [], settings: { allergy: [] } };
+
+  it('loads again when the key changes: a diet saved', async () => {
+    const store = makeStore({
+      user: { value: USER },
+      recipe: {
+        ...makeRecipeState(RECIPES, { catalogKey: catalogKey(USER) }),
+        catalogLoadedAt: Date.now(),
+      },
+    });
+    const { result } = await renderCatalog(store);
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(result.current.recipes).toHaveLength(2);
+
+    await act(async () => store.dispatch(updateUserInStore({ dietRestrictions: ['no_pork'] })));
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch.mock.calls[0][1].headers).toEqual({ Authorization: 'Bearer tok-1' });
+    // The old catalog is not shown under the new diet.
+    expect(result.current.recipes).toEqual([]);
+    expect(result.current.isLoading).toBe(true);
+
+    await act(async () =>
+      answers[0](makeResponse({ result: true, isLogged: true, recipes: [RECIPES[1]] })),
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.recipes.map((r) => r._id)).toEqual(['r2']);
+  });
+
+  it('stops loading when the key comes back to a fresh catalog before the answer', async () => {
+    const store = makeStore({
+      user: { value: USER },
+      recipe: {
+        ...makeRecipeState(RECIPES, { catalogKey: catalogKey(USER) }),
+        catalogLoadedAt: Date.now(),
+      },
+    });
+    const { result } = await renderCatalog(store);
+    await act(async () => store.dispatch(updateUserInStore({ dietRestrictions: ['no_pork'] })));
+    expect(result.current.isLoading).toBe(true);
+    // The diet is removed before the server answers: the stored catalog is
+    // this key's again, and fresh, so nothing new is asked.
+    await act(async () => store.dispatch(updateUserInStore({ dietRestrictions: [] })));
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    await act(async () =>
+      answers[0](makeResponse({ result: true, isLogged: true, recipes: [RECIPES[1]] })),
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.loadError).toBe(false);
+    expect(result.current.recipes).toHaveLength(2);
+  });
+
+  it('asks nothing on a new render with the same key and a fresh catalog', async () => {
+    const store = makeStore({
+      user: { value: USER },
+      recipe: {
+        ...makeRecipeState(RECIPES, { catalogKey: catalogKey(USER) }),
+        catalogLoadedAt: Date.now(),
+      },
+    });
+    const { rerender } = await renderCatalog(store);
+    await rerender();
+    // A new user object with the same filters keeps the same key.
+    await act(async () => store.dispatch(updateUserInStore({ dietRestrictions: [] })));
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('never shows a catalog of another key, and loads the right one', async () => {
+    const store = makeStore({
+      user: { value: USER },
+      recipe: { ...makeRecipeState(RECIPES), catalogLoadedAt: Date.now() },
+    });
+    const { result } = await renderCatalog(store);
+    expect(result.current.recipes).toEqual([]);
+    expect(result.current.isLoading).toBe(true);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    await act(async () =>
+      answers[0](makeResponse({ result: true, isLogged: true, recipes: RECIPES })),
+    );
+    await waitFor(() => expect(result.current.recipes).toHaveLength(2));
   });
 
   it('reports a failed load, and a retry sends a new request', async () => {
@@ -96,5 +178,17 @@ describe.each([
     expect(global.fetch).toHaveBeenCalledTimes(2);
     expect(result.current.loadError).toBe(false);
     expect(result.current.recipes).toHaveLength(2);
+  });
+
+  it('says the session expired when the server no longer knows the token', async () => {
+    const store = makeStore({ user: { value: USER } });
+    const { result } = await renderCatalog(store);
+    expect(result.current.sessionExpired).toBe(false);
+    await act(async () =>
+      answers[0](makeResponse({ result: true, isLogged: false, recipes: RECIPES })),
+    );
+    await waitFor(() => expect(result.current.loadError).toBe(true));
+    expect(result.current.sessionExpired).toBe(true);
+    expect(result.current.recipes).toEqual([]);
   });
 });

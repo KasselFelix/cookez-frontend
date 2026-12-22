@@ -1,4 +1,9 @@
-import { fetchRecipeResult, ApiError, putUserProfile } from '../../modules/recipesApi';
+import {
+  fetchCatalog,
+  fetchRecipeResult,
+  ApiError,
+  putUserProfile,
+} from '../../modules/recipesApi';
 
 const ok = (body) => ({ ok: true, status: 200, json: async () => body });
 const err = (status, body) => ({ ok: false, status, json: async () => body });
@@ -68,5 +73,31 @@ describe('putUserProfile', () => {
       result: false,
       error: 'Invalid image',
     });
+  });
+});
+
+describe('fetchRecipeResult diets', () => {
+  it('sends the diets in the body, an empty list without any', async () => {
+    global.fetch = jest.fn().mockResolvedValue(ok({ result: true, recipes: [] }));
+    await fetchRecipeResult({ ...args, diets: ['no_pork'] });
+    await fetchRecipeResult(args);
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body).diets).toEqual(['no_pork']);
+    expect(JSON.parse(global.fetch.mock.calls[1][1].body).diets).toEqual([]);
+  });
+});
+
+describe('fetchCatalog session token', () => {
+  it('sends the token in the Authorization header', async () => {
+    global.fetch = jest.fn().mockResolvedValue(ok({ result: true, recipes: [] }));
+    await fetchCatalog({ token: 'session-token' });
+    const [url, init] = global.fetch.mock.calls[0];
+    expect(url).toMatch(/\/recipes\/all$/);
+    expect(init.headers).toEqual({ Authorization: 'Bearer session-token' });
+  });
+
+  it('sends no header for a guest', async () => {
+    global.fetch = jest.fn().mockResolvedValue(ok({ result: true, recipes: [] }));
+    await fetchCatalog();
+    expect(global.fetch.mock.calls[0][1].headers).toEqual({});
   });
 });

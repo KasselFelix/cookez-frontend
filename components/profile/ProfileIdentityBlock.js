@@ -7,7 +7,7 @@ import { getAvatarSource } from '../../modules/avatars';
 import PillChip from './PillChip';
 import { useTheme } from '../../contexts/ThemeProvider';
 import useT from '../../i18n/useT';
-import { readDietRestrictions } from './DietMultiSelect';
+import { readDietRestrictions } from '../../modules/diets';
 
 /**
  * ProfileIdentityBlock

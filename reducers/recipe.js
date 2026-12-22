@@ -14,6 +14,9 @@ const initialState = {
   // When the catalog was last stored (ms): a Dashboard mounted soon after the
   // boot load shows it without asking again (modules/catalogLoad.js).
   catalogLoadedAt: null,
+  // Whom the catalog was loaded for (modules/catalogLoad.js, catalogKey): the
+  // Dashboard shows it only to that user with those filters.
+  catalogKey: null,
 };
 
 const isObject = (value) => typeof value === 'object' && value !== null;
@@ -84,8 +87,9 @@ export const recipeSlice = createSlice({
       reducer: (state, action) => {
         state.catalogIds = upsertRecipes(state, action.payload);
         state.catalogLoadedAt = action.meta.loadedAt;
+        state.catalogKey = action.meta.key;
       },
-      prepare: (recipes) => ({ payload: recipes, meta: { loadedAt: Date.now() } }),
+      prepare: (recipes, key = null) => ({ payload: recipes, meta: { loadedAt: Date.now(), key } }),
     },
     // POST /recipes/result, or its offline cache: the ResultScreen list.
     setResultRecipes: (state, action) => {

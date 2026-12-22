@@ -33,7 +33,7 @@ const HELPER_FILE = 'modules/authHeaders.js';
 // Routes behind requireAuth or optionalAuth on the backend.
 const AUTH_ROUTES = [
   /\/upload\//,
-  /\/recipes\/(add|result|vote\/)/,
+  /\/recipes\/(add|result|vote\/|all\b|search\b)/, // all, search: filtered for the signed-in user
   /\/comments\/(add|upvote|downvote|update\/|delete\/)/,
   /\/users\/(profile|settings|preferences|me\b|favorites\/|follow\/|unfollow\/)/,
   /\/users\/\$\{path\}\//, // PublicProfileScreen: path is 'follow' or 'unfollow'
@@ -43,7 +43,7 @@ const AUTH_ROUTES = [
 ];
 
 const PUBLIC_ROUTES = [
-  /\/recipes\/(all|search|origins|detail)\b/,
+  /\/recipes\/(origins|detail)\b/,
   /\/ingredients\//,
   /\/users\/(public|recipes)\//,
   /\/users\/(signin|signup)\b/,
