@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import addressIp from './addressIp';
 import { authHeaders, jsonAuthHeaders } from './authHeaders';
-import { isSessionRefusal, reportRefusedToken } from './sessionExpiry';
+import { guardSession, isSessionRefusal, reportRefusedToken } from './sessionExpiry';
 import { addUserToStore } from '../reducers/user';
 
 /**
@@ -61,11 +61,15 @@ export async function restoreSession({ dispatch, getState }) {
  */
 export async function recordRecipeView(token, recipeId) {
   try {
-    await fetch(`${addressIp}/users/me/last-viewed`, {
-      method: 'POST',
-      headers: jsonAuthHeaders(token),
-      body: JSON.stringify({ recipeId }),
-    });
+    // Invisible to the user, yet a refused session still signs out.
+    await guardSession(
+      token,
+      fetch(`${addressIp}/users/me/last-viewed`, {
+        method: 'POST',
+        headers: jsonAuthHeaders(token),
+        body: JSON.stringify({ recipeId }),
+      }),
+    );
   } catch {
     // Silent: the recently viewed list is a convenience.
   }

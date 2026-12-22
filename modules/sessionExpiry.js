@@ -96,11 +96,22 @@ export function resetSessionExpiry() {
  */
 export function guardSession(token, fetchPromise, { abandon = true } = {}) {
   if (!token) return fetchPromise;
-  return fetchPromise.then(async (response) => {
+  return Promise.resolve(fetchPromise).then(async (response) => {
     if (!(await isSessionRefusal(response))) return response;
     reportRefusedToken(token);
-    return abandon ? new Promise(() => {}) : response;
+    return abandon ? abandonCall() : response;
   });
+}
+
+/**
+ * A promise that never settles: what a call refused for its session returns,
+ * so its caller neither shows an error nor changes any state (same condition
+ * as `guardSession`: never kept in a module or a provider).
+ *
+ * @returns {Promise<never>}
+ */
+export function abandonCall() {
+  return new Promise(() => {});
 }
 
 /**

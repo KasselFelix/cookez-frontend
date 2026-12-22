@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fetchSessionUser, recordRecipeView, restoreSession } from '../../modules/session';
 import { setSessionExpiryHandler } from '../../modules/sessionExpiry';
 import { addUserToStore } from '../../reducers/user';
+import { expectPending } from '../helpers/pending';
 import { makeStore } from '../helpers/renderWithProviders';
 import { makeResponse } from '../mocks/api';
 
@@ -161,5 +162,14 @@ describe('recordRecipeView', () => {
   it('swallows a network failure', async () => {
     global.fetch.mockReturnValue(Promise.reject(new Error('offline')));
     await expect(recordRecipeView('stored-token', 'recipe-1')).resolves.toBeUndefined();
+  });
+
+  it('reports a refused session, though the call is invisible', async () => {
+    const refusals = [];
+    setSessionExpiryHandler((refusal) => refusals.push(refusal));
+    global.fetch.mockReturnValue(respond(401, { result: false, error: 'Invalid token' }));
+
+    await expectPending(recordRecipeView('stale', 'recipe-1'));
+    expect(refusals).toEqual([{ token: 'stale', atStartup: false }]);
   });
 });

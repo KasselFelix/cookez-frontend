@@ -6,6 +6,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderWithProviders } from '../../helpers/renderWithProviders';
 import { mockFetchError, mockFetchJsonAlways } from '../../mocks/api';
 import LocationToggle from '../../../components/profile/LocationToggle';
+import { setSessionExpiryHandler } from '../../../modules/sessionExpiry';
 
 jest.mock('expo-location', () => ({
   hasServicesEnabledAsync: jest.fn(),
@@ -62,7 +63,6 @@ describe('LocationToggle', () => {
     // The shared text names a city or region, which the toggle never sends:
     // it reads like the other location errors, title included.
     ['Invalid location', 400, 'Could not retrieve your location.', 'Location error'],
-    ['Invalid token', 401, 'Your session has expired. Sign in again to save your changes.', null],
     ['Internal server error', 500, 'Your changes could not be saved. Please try again.', null],
   ])('translates the refusal "%s" in its error toast', async (error, status, text, title) => {
     mockFetchJsonAlways({ result: false, error }, { status, ok: false });
@@ -74,6 +74,20 @@ describe('LocationToggle', () => {
     expect(screen.queryByText(error)).toBeNull();
     if (title) expect(screen.getByText(title)).toBeTruthy();
     else expect(screen.queryByText('Location error')).toBeNull();
+  });
+
+  it('shows no toast of its own when the server refuses the session', async () => {
+    const onRefused = jest.fn();
+    setSessionExpiryHandler(onRefused);
+    mockFetchJsonAlways({ result: false, error: 'Invalid token' }, { status: 401, ok: false });
+    await render(true);
+
+    // Not awaited: fireEvent returns the handler's promise, abandoned on a
+    // refused session, which never settles.
+    fireEvent(screen.getByRole('switch'), 'valueChange', false);
+
+    await waitFor(() => expect(onRefused).toHaveBeenCalledWith({ token: 'tok', atStartup: false }));
+    expect(screen.queryByTestId('toast')).toBeNull();
   });
 });
 

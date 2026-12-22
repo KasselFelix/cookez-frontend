@@ -2,8 +2,13 @@ import {
   fetchCatalog,
   fetchRecipeResult,
   ApiError,
+  patchUserSettings,
   putUserProfile,
+  searchRecipes,
 } from '../../modules/recipesApi';
+import { setSessionExpiryHandler } from '../../modules/sessionExpiry';
+import { expectPending } from '../helpers/pending';
+import { makeResponse } from '../mocks/api';
 
 const ok = (body) => ({ ok: true, status: 200, json: async () => body });
 const err = (status, body) => ({ ok: false, status, json: async () => body });
@@ -99,5 +104,78 @@ describe('fetchCatalog session token', () => {
     global.fetch = jest.fn().mockResolvedValue(ok({ result: true, recipes: [] }));
     await fetchCatalog();
     expect(global.fetch.mock.calls[0][1].headers).toEqual({});
+  });
+});
+
+// A session the server refused: reported, then abandoned, so the screen shows
+// no error of its own (modules/sessionExpiry.js).
+describe('refused session', () => {
+  let onRefused;
+  const REFUSED = { result: false, error: 'Invalid token' };
+
+  beforeEach(() => {
+    onRefused = jest.fn();
+    setSessionExpiryHandler(onRefused);
+  });
+
+  const reported = () => expect(onRefused).toHaveBeenCalledWith({ token: 't', atStartup: false });
+
+  it('abandons a refused profile save or settings patch', async () => {
+    global.fetch = jest.fn().mockResolvedValue(makeResponse(REFUSED, { status: 401, ok: false }));
+    await expectPending(putUserProfile({ token: 't', updates: { bio: '' } }));
+    reported();
+    await expectPending(patchUserSettings({ token: 't', partial: { pantryReminders: false } }));
+    expect(onRefused).toHaveBeenCalledTimes(2);
+  });
+
+  it('abandons a recipe search answered as to a guest, which ResultScreen would cache', async () => {
+    global.fetch = jest.fn().mockResolvedValue(makeResponse({ result: true, isLogged: false }));
+    await expectPending(fetchRecipeResult({ ...args, token: 't' }));
+    reported();
+  });
+
+  it('returns the guest answer of a call that sent no token', async () => {
+    const body = { result: true, isLogged: false, recipes: [] };
+    global.fetch = jest.fn().mockResolvedValue(makeResponse(body));
+    await expect(fetchRecipeResult(args)).resolves.toEqual(body);
+    await expect(searchRecipes({ query: 'tatin' })).resolves.toEqual(body);
+    expect(onRefused).not.toHaveBeenCalled();
+  });
+
+  it('never abandons the catalog: a refused 401 throws, after the report', async () => {
+    global.fetch = jest.fn().mockResolvedValue(makeResponse(REFUSED, { status: 401, ok: false }));
+    await expect(fetchCatalog({ token: 't' })).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 401,
+    });
+    reported();
+  });
+
+  it('leaves the isLogged of the catalog to its callers', async () => {
+    const body = { result: true, isLogged: false, recipes: [] };
+    global.fetch = jest.fn().mockResolvedValue(makeResponse(body));
+    await expect(fetchCatalog({ token: 't' })).resolves.toEqual(body);
+    expect(onRefused).not.toHaveBeenCalled();
+  });
+});
+
+describe('searchRecipes', () => {
+  it('searches by name with the token in the header only', async () => {
+    const body = { result: true, isLogged: true, recipes: [] };
+    global.fetch = jest.fn().mockResolvedValue(makeResponse(body));
+    await expect(searchRecipes({ token: 'session-token', query: 'tarte tatin' })).resolves.toEqual(
+      body,
+    );
+    const [url, init] = global.fetch.mock.calls[0];
+    expect(url).toMatch(/\/recipes\/search\?q=tarte%20tatin&limit=50$/);
+    expect(init.headers).toEqual({ Authorization: 'Bearer session-token' });
+  });
+
+  it('abandons a search answered as to a guest when a token was sent', async () => {
+    const onRefused = jest.fn();
+    setSessionExpiryHandler(onRefused);
+    global.fetch = jest.fn().mockResolvedValue(makeResponse({ result: true, isLogged: false }));
+    await expectPending(searchRecipes({ token: 't', query: 'tatin' }));
+    expect(onRefused).toHaveBeenCalledWith({ token: 't', atStartup: false });
   });
 });

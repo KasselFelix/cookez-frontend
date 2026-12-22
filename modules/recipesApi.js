@@ -1,5 +1,6 @@
 import addressIp from './addressIp';
 import { authHeaders, jsonAuthHeaders } from './authHeaders';
+import { abandonCall, guardSession, refusedAsGuest } from './sessionExpiry';
 
 // Typed error so callers can tell a reachable-but-errored server (has .status)
 // apart from a true network failure (fetch reject / AbortError → .status
@@ -63,13 +64,16 @@ export async function fetchRecipeResult({ token, ingredients, filters, allergy, 
     manualServings: filters?.currentServings ?? undefined,
   };
 
-  const res = await fetch(`${addressIp}/recipes/result`, {
-    method: 'POST',
-    // Signed in: the header lets the server personalise; guest: no header.
-    headers: jsonAuthHeaders(token),
-    body: JSON.stringify(payload),
-    signal,
-  });
+  const res = await guardSession(
+    token,
+    fetch(`${addressIp}/recipes/result`, {
+      method: 'POST',
+      // Signed in: the header lets the server personalise; guest: no header.
+      headers: jsonAuthHeaders(token),
+      body: JSON.stringify(payload),
+      signal,
+    }),
+  );
   // A 5xx/4xx still carries a JSON body ({result:false,...}), so fetch does NOT
   // reject — without this check a server error silently becomes {result:false}
   // and the UI mistakes it for "offline".
@@ -77,6 +81,9 @@ export async function fetchRecipeResult({ token, ingredients, filters, allergy, 
   if (!res.ok) {
     throw new ApiError(data?.error || `HTTP ${res.status}`, { status: res.status, body: data });
   }
+  // Answered as to a guest: the results may hold what the user's filters
+  // exclude, and ResultScreen would cache them under the user. Abandoned.
+  if (refusedAsGuest(token, data)) return abandonCall();
   return data;
 }
 
@@ -101,11 +108,19 @@ export function catalogQuery(filters) {
 // whether it knew the token; a guest sends no header. Returns the parsed body
 // (`result: false` when no recipe matches). A non-2xx status or a body that
 // is not JSON (the WAF answers 429 in plain text) throws an ApiError.
+//
+// Never abandoned: catalogLoad shares this request through a module, and its
+// waiters must settle. A refused session is still reported, and its 401
+// throws like any other status; `isLogged: false` is left to the callers.
 export async function fetchCatalog({ token, filters, signal } = {}) {
-  const res = await fetch(`${addressIp}/recipes/all${catalogQuery(filters)}`, {
-    headers: authHeaders(token),
-    signal,
-  });
+  const res = await guardSession(
+    token,
+    fetch(`${addressIp}/recipes/all${catalogQuery(filters)}`, {
+      headers: authHeaders(token),
+      signal,
+    }),
+    { abandon: false },
+  );
   const data = await res.json().catch(() => null);
   if (!res.ok || !data) {
     throw new ApiError(data?.error || `HTTP ${res.status}`, { status: res.status, body: data });
@@ -125,11 +140,14 @@ export async function fetchOrigins({ signal } = {}) {
 // subset of the user-settings keys, so callers pass only what they
 // changed (e.g. `{ allergy: [...] }` or `{ pantryReminders: false }`).
 export async function patchUserSettings({ token, partial }) {
-  const res = await fetch(`${addressIp}/users/settings`, {
-    method: 'PATCH',
-    headers: jsonAuthHeaders(token),
-    body: JSON.stringify(partial),
-  });
+  const res = await guardSession(
+    token,
+    fetch(`${addressIp}/users/settings`, {
+      method: 'PATCH',
+      headers: jsonAuthHeaders(token),
+      body: JSON.stringify(partial),
+    }),
+  );
   return res.json();
 }
 
@@ -137,10 +155,30 @@ export async function patchUserSettings({ token, partial }) {
 // `settings`. Returns `{ result, updated, unrecognizedAllergies? }`, or
 // `{ result: false, error }`; callers dispatch `updated` as-is.
 export async function putUserProfile({ token, updates }) {
-  const res = await fetch(`${addressIp}/users/profile`, {
-    method: 'PUT',
-    headers: jsonAuthHeaders(token),
-    body: JSON.stringify(updates),
-  });
+  const res = await guardSession(
+    token,
+    fetch(`${addressIp}/users/profile`, {
+      method: 'PUT',
+      headers: jsonAuthHeaders(token),
+      body: JSON.stringify(updates),
+    }),
+  );
   return res.json();
+}
+
+// GET /recipes/search, the Dashboard's search by name over the whole catalog.
+// Signed in, the server leaves out what the saved allergies and diets
+// exclude; a token it no longer knows is answered as to a guest, which is a
+// refused session: the call is abandoned. Returns the parsed body.
+export async function searchRecipes({ token, query, signal }) {
+  const res = await guardSession(
+    token,
+    fetch(`${addressIp}/recipes/search?q=${encodeURIComponent(query)}&limit=50`, {
+      headers: authHeaders(token),
+      signal,
+    }),
+  );
+  const data = await res.json();
+  if (refusedAsGuest(token, data)) return abandonCall();
+  return data;
 }

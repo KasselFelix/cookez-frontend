@@ -1,6 +1,8 @@
 // A photo goes to POST /vision/analyze with the session token in
 // the header; the answer codes become statuses the scan slice understands.
+import { setSessionExpiryHandler } from '../../modules/sessionExpiry';
 import { analyzePhoto, analyzePhotoWithRetry } from '../../modules/visionApi';
+import { expectPending } from '../helpers/pending';
 
 const respond = (status, body, headers = {}) =>
   Promise.resolve({
@@ -8,6 +10,7 @@ const respond = (status, body, headers = {}) =>
     ok: status >= 200 && status < 300,
     headers: { get: (name) => headers[name] ?? null },
     json: () => Promise.resolve(body),
+    clone: () => ({ json: () => Promise.resolve(body) }),
   });
 
 const OK_BODY = {
@@ -55,13 +58,29 @@ describe('analyzePhoto', () => {
   });
 
   it.each([
-    [401, { status: 'unauthorized' }],
     [429, { status: 'quota' }],
     [502, { status: 'error' }],
     [500, { status: 'error' }],
   ])('maps %i', async (code, expected) => {
     global.fetch.mockReturnValue(respond(code, { result: false, error: 'x' }));
     expect(await analyzePhoto('file:///p.jpg', 't')).toEqual(expected);
+  });
+
+  it('abandons a call whose session the server refused, and reports it', async () => {
+    const onRefused = jest.fn();
+    setSessionExpiryHandler(onRefused);
+    global.fetch.mockReturnValue(respond(401, { result: false, error: 'Invalid token' }));
+
+    await expectPending(analyzePhoto('file:///p.jpg', 't'));
+    expect(onRefused).toHaveBeenCalledWith({ token: 't', atStartup: false });
+  });
+
+  it('maps a 401 without a token, or one that is not the server, to unauthorized', async () => {
+    global.fetch.mockReturnValue(respond(401, { result: false, error: 'Unauthorized' }));
+    expect(await analyzePhoto('file:///p.jpg', null)).toEqual({ status: 'unauthorized' });
+
+    global.fetch.mockReturnValue(respond(401, '<html>Authentication Required</html>'));
+    expect(await analyzePhoto('file:///p.jpg', 't')).toEqual({ status: 'unauthorized' });
   });
 
   it('reads Retry-After of a 503', async () => {
