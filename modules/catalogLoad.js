@@ -100,6 +100,14 @@ export function loadCatalog(dispatch, getState) {
 }
 
 /**
+ * Forgets the request in flight, at sign-out: the next caller sends its own
+ * request instead of joining one sent with the previous session's token.
+ */
+export function forgetCatalogLoad() {
+  inFlight = null;
+}
+
+/**
  * Whether a catalog loaded at `loadedAt` can be shown without asking again.
  *
  * @param {number | null | undefined} loadedAt - `state.recipe.catalogLoadedAt`

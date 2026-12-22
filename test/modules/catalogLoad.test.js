@@ -5,6 +5,7 @@ import {
   CATALOG_TIMEOUT_MS,
   GUEST_CATALOG_KEY,
   catalogKey,
+  forgetCatalogLoad,
   isCatalogFresh,
   loadCatalog,
 } from '../../modules/catalogLoad';
@@ -80,6 +81,19 @@ describe('loadCatalog', () => {
     global.fetch.mockImplementationOnce(() => Promise.reject(new Error('Network request failed')));
     await expect(store.dispatch(loadCatalog)).resolves.toBe('error');
     expect(store.getState().recipe.catalogLoadedAt).toBeNull();
+  });
+
+  it('sends a new request after forgetCatalogLoad (sign-out) instead of joining', async () => {
+    const store = makeStore();
+    const forgotten = store.dispatch(loadCatalog);
+    forgetCatalogLoad();
+
+    const next = store.dispatch(loadCatalog);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    answers[1](makeResponse({ result: true, recipes: RECIPES }));
+    await expect(next).resolves.toBe('loaded');
+    answers[0](makeResponse({ result: true, recipes: RECIPES }));
+    await forgotten;
   });
 });
 
