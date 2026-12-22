@@ -32,6 +32,7 @@
     "tooManySignIns": "Trop de tentatives de connexion. Réessayez dans quelques minutes.",
     "tooManySignUps": "Trop de comptes créés depuis ce réseau. Réessayez plus tard.",
     "passwordTooShort": "Le mot de passe doit contenir au moins {{min}} caractères.",
+    "sessionExpired": "Votre session a expiré. Reconnectez-vous.",
     "signUp": {
       "open": "S'INSCRIRE",
       "title": "Inscription",

@@ -26,13 +26,14 @@ import FloatingTabBar from './components/navigation/FloatingTabBar';
 // STORE
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider, useDispatch } from 'react-redux';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loadCatalog } from './modules/catalogLoad';
 import { installDevWarningFilter } from './modules/devWarnings';
-import { fetchSessionUser } from './modules/session';
+import { navigationRef, onNavigationReady } from './modules/navigationRef';
+import { restoreSession } from './modules/session';
 import { setupI18n } from './i18n';
 import { ThemeProvider } from './contexts/ThemeProvider';
 import ThemedStatusBar from './components/ThemedStatusBar';
+import SessionExpiryHandler from './components/session/SessionExpiryHandler';
 import AuthGateProvider from './contexts/AuthGateProvider';
 import ToastProvider from './contexts/ToastProvider';
 
@@ -65,7 +66,7 @@ import scan from './reducers/scan';
 import picture from './reducers/picture';
 import recipe from './reducers/recipe';
 import recipeFilters from './reducers/recipeFilters';
-import user, { addUserToStore } from './reducers/user';
+import user from './reducers/user';
 
 // Development-only modules: required under __DEV__ so release bundles drop them entirely.
 const DevThemeLink = __DEV__ ? require('./components/dev/DevThemeLink').default : null;
@@ -127,21 +128,6 @@ const TabNavigator = () => {
 const AppContent = ({ onLayout }) => {
   const dispatch = useDispatch();
   useEffect(() => {
-    const checkToken = async () => {
-      // 1. Récupére le token stocké sur le téléphone
-      const token = await AsyncStorage.getItem('userToken');
-
-      if (token) {
-        const session = await fetchSessionUser(token);
-        if (session.status === 'ok') {
-          dispatch(addUserToStore(session.user));
-        } else if (session.status === 'invalid') {
-          // Unknown token only: a server failure must not sign the user out
-          await AsyncStorage.removeItem('userToken');
-        }
-      }
-    };
-
     // Hydrate the i18n singleton from AsyncStorage and mirror the
     // resulting mode into the redux locale slice so React subscribers
     // re-render with the right language.
@@ -159,7 +145,7 @@ const AppContent = ({ onLayout }) => {
     // session check fails. The Dashboard joins this request if it mounts first.
     const boot = async () => {
       try {
-        await checkToken();
+        await restoreSession(store);
       } finally {
         dispatch(loadCatalog);
       }
@@ -174,7 +160,8 @@ const AppContent = ({ onLayout }) => {
         <ThemedStatusBar />
         {__DEV__ && <DevThemeLink />}
         <ToastProvider>
-          <NavigationContainer>
+          <SessionExpiryHandler />
+          <NavigationContainer ref={navigationRef} onReady={onNavigationReady}>
             <AuthGateProvider>
               <Stack.Navigator screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="Home" component={HomeScreen} />

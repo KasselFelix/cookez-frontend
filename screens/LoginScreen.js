@@ -1,13 +1,25 @@
 import { FontAwesome } from '@expo/vector-icons';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import InlineMessage from '../components/feedback/InlineMessage';
 import MySmallButton from '../components/MySmallButton';
 import SignIn from '../components/SignIn';
 import SignUp from '../components/SignUp';
+import useT from '../i18n/useT';
 import buttonStyles from '../styles/Button';
 import css from '../styles/Global';
 import StaticScreenStatusBar from '../components/StaticScreenStatusBar';
 
-export default function LoginScreen({ navigation }) {
+export default function LoginScreen({ navigation, route }) {
+  const t = useT();
+  const sessionExpired = route?.params?.sessionExpired === true;
+  // Set after the mount: TalkBack announces a change inside the live region,
+  // not always a region that appears with its text already in it.
+  const [notice, setNotice] = useState(null);
+  useEffect(() => {
+    setNotice(sessionExpired ? t('auth.sessionExpired') : null);
+  }, [sessionExpired, t]);
+
   return (
     <View testID="login-screen" style={styles.container}>
       <StaticScreenStatusBar />
@@ -15,10 +27,17 @@ export default function LoginScreen({ navigation }) {
         <MySmallButton
           dataFlow={() => navigation.goBack()}
           text={<FontAwesome name="angle-double-left" size={30} color={'white'} />}
-          buttonType={buttonStyles.buttonSmall}
+          buttonType={[buttonStyles.buttonSmall, styles.backButton]}
+          accessibilityLabel={t('common.back')}
         />
         <View style={styles.btnEmpty}></View>
       </View>
+      <InlineMessage
+        type="warning"
+        message={notice}
+        testID="login-session-expired"
+        style={styles.notice}
+      />
       <View style={styles.buttonContainer}>
         <SignIn navigation={navigation} style={styles.signin} />
         <SignUp navigation={navigation} style={styles.signup} />
@@ -40,6 +59,16 @@ const styles = StyleSheet.create({
     width: '90%',
     flexDirection: 'row',
     justifyContent: 'space-between',
+  },
+
+  backButton: {
+    width: 48,
+    height: 48,
+  },
+
+  notice: {
+    width: '90%',
+    alignSelf: 'center',
   },
 
   titlePage: {

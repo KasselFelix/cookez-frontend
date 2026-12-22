@@ -32,6 +32,7 @@
     "tooManySignIns": "Too many sign-in attempts. Please try again in a few minutes.",
     "tooManySignUps": "Too many accounts created from this network. Please try again later.",
     "passwordTooShort": "Password must be at least {{min}} characters.",
+    "sessionExpired": "Your session has expired. Please sign in again.",
     "signUp": {
       "open": "SIGN UP",
       "title": "Register",
