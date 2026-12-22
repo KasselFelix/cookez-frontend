@@ -17,6 +17,9 @@ export default function LoginScreen({ navigation, route }) {
   // not always a region that appears with its text already in it.
   const [notice, setNotice] = useState(null);
   useEffect(() => {
+    // The change after the mount is the point: rendering the text right away
+    // would leave TalkBack silent.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setNotice(sessionExpired ? t('auth.sessionExpired') : null);
   }, [sessionExpired, t]);
 
