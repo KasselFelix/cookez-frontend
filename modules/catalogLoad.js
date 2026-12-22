@@ -5,7 +5,13 @@
 // because the boot request can fail silently (Vercel cold start, network
 // blip). Both usually start within the same second: a caller that comes while
 // a request is in flight waits for it instead of sending a second one.
+//
+// Signed in, the server leaves out the recipes the saved allergies and diets
+// exclude: the catalog belongs to one user and one set of filters, its key
+// (catalogKey). A request is shared only between callers of the same key, and
+// an answer is stored only while its key is still the current user's.
 import { setCatalogRecipes } from '../reducers/recipe';
+import { userDiets } from './diets';
 import { fetchCatalog } from './recipesApi';
 
 // A catalog loaded this recently is not asked again when the Dashboard mounts.
@@ -16,20 +22,48 @@ export const CATALOG_FRESH_MS = 60 * 1000;
 // one stalled request (fetch has no timeout of its own) would hold them all.
 export const CATALOG_TIMEOUT_MS = 20 * 1000;
 
+// The key of a guest catalog.
+export const GUEST_CATALOG_KEY = 'anon';
+
+/**
+ * Who the catalog is for: a guest, or a user with their diets and allergies.
+ * A change of any of them asks for another catalog.
+ *
+ * @param {object | null | undefined} user - `state.user.value`
+ * @returns {string}
+ */
+export function catalogKey(user) {
+  if (!user?.token) return GUEST_CATALOG_KEY;
+  const allergies = Array.isArray(user.settings?.allergy)
+    ? [...new Set(user.settings.allergy.filter((term) => typeof term === 'string'))].sort()
+    : [];
+  return JSON.stringify([String(user._id ?? user.username ?? ''), userDiets(user), allergies]);
+}
+
 let inFlight = null;
 
-async function request(dispatch) {
+async function request(dispatch, getState, key, token) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CATALOG_TIMEOUT_MS);
   try {
-    const data = await fetchCatalog({ signal: controller.signal });
+    const data = await fetchCatalog({ token, signal: controller.signal });
+    // The user signed in or out, or changed their filters, meanwhile: this
+    // catalog is no longer theirs.
+    if (catalogKey(getState().user.value) !== key) return 'stale';
+    // The server did not know the token and answered as to a guest: that
+    // catalog is not the user's. Absent (a server not yet updated), the
+    // answer is stored as before.
+    if (token && data?.isLogged === false) return 'error';
     if (data?.result && Array.isArray(data.recipes)) {
-      dispatch(setCatalogRecipes(data.recipes));
+      dispatch(setCatalogRecipes(data.recipes, key));
       return 'loaded';
     }
-    // 200 with result false: the database has no recipe. Nothing is
-    // dispatched, so a catalog already loaded stays.
-    if (data?.result === false) return 'empty';
+    // 200 with result false: no recipe. A catalog of the same key already
+    // loaded stays; one of another key is replaced by an empty list.
+    if (data?.result === false) {
+      if (getState().recipe.catalogKey !== key) dispatch(setCatalogRecipes([], key));
+      return 'empty';
+    }
     return 'error';
   } catch (error) {
     console.error('loadCatalog:', error?.message);
@@ -40,18 +74,25 @@ async function request(dispatch) {
 }
 
 /**
- * Loads the catalog, or joins the request already in flight.
+ * Thunk: loads the catalog of the current user, or joins the request already
+ * in flight for the same key. `dispatch(loadCatalog)`.
  *
- * @param {Function} dispatch - the store's dispatch
- * @returns {Promise<'loaded' | 'empty' | 'error'>} never rejects
+ * @param {Function} dispatch
+ * @param {Function} getState
+ * @returns {Promise<'loaded' | 'empty' | 'error' | 'stale'>} never rejects;
+ *   'stale' when the user changed before the answer, which is then dropped
  */
-export function loadCatalog(dispatch) {
-  if (!inFlight) {
-    inFlight = request(dispatch).finally(() => {
-      inFlight = null;
+export function loadCatalog(dispatch, getState) {
+  const user = getState().user.value;
+  const key = catalogKey(user);
+  if (!inFlight || inFlight.key !== key) {
+    const entry = { key };
+    entry.promise = request(dispatch, getState, key, user?.token ?? null).finally(() => {
+      if (inFlight === entry) inFlight = null;
     });
+    inFlight = entry;
   }
-  return inFlight;
+  return inFlight.promise;
 }
 
 /**

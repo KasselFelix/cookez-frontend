@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
+import { catalogKey } from '../modules/catalogLoad';
 import { fetchCatalog } from '../modules/recipesApi';
 import { selectRecipesByIds, storeRecipes } from '../reducers/recipe';
 
@@ -41,9 +42,13 @@ export default function useFilteredCatalog(filters, { paused = false } = {}) {
   const { requiredTags, excludedTags, requiredOrigins, excludedOrigins } = filters;
   const isFiltered =
     requiredTags.length + excludedTags.length + requiredOrigins.length + excludedOrigins.length > 0;
+  // Signed in, the server also leaves out what the saved allergies and diets
+  // exclude: the user and their filters are part of the key (catalogKey).
+  const userKey = useSelector((state) => catalogKey(state.user.value));
+  const token = useSelector((state) => state.user.value?.token ?? null);
   // The filters as one value: new arrays with the same entries ask nothing.
   const key = isFiltered
-    ? JSON.stringify([requiredOrigins, excludedOrigins, requiredTags, excludedTags])
+    ? JSON.stringify([userKey, requiredOrigins, excludedOrigins, requiredTags, excludedTags])
     : null;
 
   // The last answer, with the filters it answers.
@@ -53,11 +58,12 @@ export default function useFilteredCatalog(filters, { paused = false } = {}) {
 
   useEffect(() => {
     if (key === null || paused || loaded.key === key) return undefined;
-    const [origins, notOrigins, tags, notTags] = JSON.parse(key);
+    const [, origins, notOrigins, tags, notTags] = JSON.parse(key);
     const controller = new AbortController();
     const load = async () => {
       try {
         const data = await fetchCatalog({
+          token,
           filters: {
             requiredOrigins: origins,
             excludedOrigins: notOrigins,
@@ -68,7 +74,11 @@ export default function useFilteredCatalog(filters, { paused = false } = {}) {
         });
         // An answer to filters changed since, or to an unmounted screen.
         if (controller.signal.aborted) return;
-        if (data.result === false) {
+        if (token && data.isLogged === false) {
+          // The server did not know the token and answered as to a guest:
+          // not this user's list. Absent (a server not yet updated), shown.
+          setFailedKey(key);
+        } else if (data.result === false) {
           // 200 with result false: no recipe matches these filters.
           setLoaded({ key, ids: NONE });
         } else if (Array.isArray(data.recipes)) {
@@ -91,7 +101,7 @@ export default function useFilteredCatalog(filters, { paused = false } = {}) {
       // spinner, not the old error.
       setFailedKey(null);
     };
-  }, [dispatch, key, paused, loaded.key, attempt]);
+  }, [dispatch, key, token, paused, loaded.key, attempt]);
 
   const recipes = useSelector((state) => selectRecipesByIds(state, loaded.ids));
   const isCurrent = isFiltered && loaded.key === key;

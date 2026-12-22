@@ -6,6 +6,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import useFilteredCatalog from '../../hooks/useFilteredCatalog';
 import { updateRecipeVote } from '../../reducers/recipe';
+import { updateUserInStore } from '../../reducers/user';
 import { makeStore } from '../helpers/renderWithProviders';
 import { makeRecipeState } from '../factories/recipe';
 
@@ -233,5 +234,45 @@ describe('useFilteredCatalog', () => {
     expect(result.current).toMatchObject({ isLoading: true, loadError: false });
     await answer(requests[1], { result: true, recipes: [recipe('ramen')] });
     await waitFor(() => expect(result.current.recipes.map((r) => r._id)).toEqual(['ramen']));
+  });
+});
+
+describe('useFilteredCatalog, signed in', () => {
+  const USER = { _id: 'u1', token: 'tok-1', dietRestrictions: [], settings: { allergy: [] } };
+  const signedIn = () => makeStore({ user: { value: USER } });
+
+  it('sends the token', async () => {
+    await renderFiltered({ filters: JAPAN, store: signedIn() });
+    expect(global.fetch.mock.calls[0][1].headers).toEqual({ Authorization: 'Bearer tok-1' });
+  });
+
+  it('sends no header for a guest', async () => {
+    await renderFiltered({ filters: JAPAN });
+    expect(global.fetch.mock.calls[0][1].headers).toEqual({});
+  });
+
+  it('asks again when a diet changes', async () => {
+    const store = signedIn();
+    const { result } = await renderFiltered({ filters: JAPAN, store });
+    await answer(requests[0], { result: true, isLogged: true, recipes: [recipe('ramen')] });
+    expect(result.current.recipes.map((r) => r._id)).toEqual(['ramen']);
+
+    await act(async () => store.dispatch(updateUserInStore({ dietRestrictions: ['no_pork'] })));
+    expect(requests).toHaveLength(2);
+    expect(result.current).toMatchObject({ recipes: [], isLoading: true });
+    await answer(requests[1], { result: true, isLogged: true, recipes: [recipe('udon')] });
+    expect(result.current.recipes.map((r) => r._id)).toEqual(['udon']);
+  });
+
+  it('shows nothing when the server did not know the token', async () => {
+    const { result } = await renderFiltered({ filters: JAPAN, store: signedIn() });
+    await answer(requests[0], { result: true, isLogged: false, recipes: [recipe('ramen')] });
+    expect(result.current).toMatchObject({ recipes: [], isLoading: false, loadError: true });
+  });
+
+  it('shows the answer of a server that sends no isLogged, as before', async () => {
+    const { result } = await renderFiltered({ filters: JAPAN, store: signedIn() });
+    await answer(requests[0], { result: true, recipes: [recipe('ramen')] });
+    expect(result.current.recipes.map((r) => r._id)).toEqual(['ramen']);
   });
 });

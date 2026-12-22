@@ -37,7 +37,19 @@ const catalog = [
 
 describe('recipe slice', () => {
   it('starts with an empty table and empty lists', () => {
-    expect(initial).toEqual({ value: [], catalogIds: [], resultIds: [], catalogLoadedAt: null });
+    expect(initial).toEqual({
+      value: [],
+      catalogIds: [],
+      resultIds: [],
+      catalogLoadedAt: null,
+      catalogKey: null,
+    });
+  });
+
+  it('stores whom the catalog was loaded for, and clearRecipes forgets it', () => {
+    const state = reducer(initial, setCatalogRecipes(catalog, 'anon'));
+    expect(state.catalogKey).toBe('anon');
+    expect(reducer(state, clearRecipes()).catalogKey).toBeNull();
   });
 
   it('dates each catalog load, and clearRecipes forgets the date', () => {
