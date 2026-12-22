@@ -128,4 +128,27 @@ describe('RecipeScreen by screen of origin', () => {
 
     expect(await screen.findByText('Recipe not found.')).toBeTruthy();
   });
+
+  // React Native's fetch rejects an aborted request with its own error, not
+  // always an AbortError: leaving the screen (a sign-out included) during the
+  // load logged it as a failure.
+  it('logs no failure when the screen closes during the load', async () => {
+    global.fetch = jest.fn(
+      (url, { signal }) =>
+        new Promise((resolve, reject) => {
+          signal.addEventListener('abort', () =>
+            reject(new TypeError('Fetch request has been canceled')),
+          );
+        }),
+    );
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const { unmount } = await renderRecipe({ navRecipe: listRecipe, stored: [listRecipe] });
+    await waitFor(() => expect(detailCalls()).toHaveLength(1));
+
+    await unmount();
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(error.mock.calls.filter(([m]) => String(m).includes('fetchRecipeDetail'))).toEqual([]);
+    error.mockRestore();
+  });
 });
