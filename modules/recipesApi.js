@@ -1,5 +1,5 @@
 import addressIp from './addressIp';
-import { jsonAuthHeaders } from './authHeaders';
+import { authHeaders, jsonAuthHeaders } from './authHeaders';
 
 // Typed error so callers can tell a reachable-but-errored server (has .status)
 // apart from a true network failure (fetch reject / AbortError → .status
@@ -93,11 +93,16 @@ export function catalogQuery(filters) {
 }
 
 // GET /recipes/all, filtered on the server before its 200-recipe cap, so a
-// filter reaches the whole catalog. Public endpoint. Returns the parsed body
+// filter reaches the whole catalog. Signed in, the server also removes the
+// recipes the user's saved allergies and diets exclude, and `isLogged` says
+// whether it knew the token; a guest sends no header. Returns the parsed body
 // (`result: false` when no recipe matches). A non-2xx status or a body that
 // is not JSON (the WAF answers 429 in plain text) throws an ApiError.
-export async function fetchCatalog({ filters, signal } = {}) {
-  const res = await fetch(`${addressIp}/recipes/all${catalogQuery(filters)}`, { signal });
+export async function fetchCatalog({ token, filters, signal } = {}) {
+  const res = await fetch(`${addressIp}/recipes/all${catalogQuery(filters)}`, {
+    headers: authHeaders(token),
+    signal,
+  });
   const data = await res.json().catch(() => null);
   if (!res.ok || !data) {
     throw new ApiError(data?.error || `HTTP ${res.status}`, { status: res.status, body: data });
