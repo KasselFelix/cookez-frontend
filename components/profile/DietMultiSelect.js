@@ -25,30 +25,7 @@ import { updateUserInStore } from '../../reducers/user';
 import { useTheme } from '../../contexts/ThemeProvider';
 import useT from '../../i18n/useT';
 import InlineMessage from '../feedback/InlineMessage';
-
-export const DIET_OPTIONS = [
-  'gluten_free',
-  'dairy_free',
-  'no_pork',
-  'no_meat',
-  'no_nuts',
-  'no_red_fruits',
-];
-
-/**
- * Resolve the user's current restrictions array, supporting both
- * the new `dietRestrictions[]` array and the legacy single string.
- */
-export function readDietRestrictions(user) {
-  if (Array.isArray(user?.dietRestrictions) && user.dietRestrictions.length > 0) {
-    return [...user.dietRestrictions];
-  }
-  const legacy = user?.settings?.diet;
-  if (typeof legacy === 'string' && legacy.trim().length > 0) {
-    return [legacy.trim()];
-  }
-  return [];
-}
+import { DIET_OPTIONS, readDietRestrictions } from '../../modules/diets';
 
 export default function DietMultiSelect({ visible, onClose }) {
   const css = useTheme();
