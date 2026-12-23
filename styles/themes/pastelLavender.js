@@ -42,6 +42,9 @@ const palette = {
   accent300: '#fcefdb',
   accent200: '#fef6eb',
 
+  // Deeper than the default warningInk, which falls to 2.7:1 on the lavender background.
+  warningInk: '#92400e',
+
   // Aubergine-tinted neutrals — paint feel
   neutral900: '#2c1e3e', // deep aubergine — primary text
   neutral700: '#4d3d65',

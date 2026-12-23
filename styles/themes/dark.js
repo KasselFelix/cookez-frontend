@@ -41,6 +41,11 @@ const palette = {
   primary700: '#33b5af',
   primary600: '#009e97',
   primary500: '#009e97',
+
+  // The light amber reads on charcoal; the default dark amber does not (2.9:1).
+  warningInk: '#f59e0b',
+  // A warm charcoal for the warning banner: the light cream default held light text at 1.1:1.
+  warningBg: '#3a2c12',
 };
 
 const card = {

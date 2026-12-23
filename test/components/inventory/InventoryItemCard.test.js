@@ -35,7 +35,8 @@ afterEach(async () => {
 
 describe('InventoryItemCard expiry label', () => {
   it.each([
-    [1, 'Expires in 1 day', 'accent500'],
+    [1, 'Expires in 1 day', 'warningInk'],
+    [0, 'Expires today', 'warningInk'],
     [-1, 'Expired', 'error'],
   ])(
     'writes "%s days" in neutral700, the urgency colour on the icon',
@@ -48,9 +49,9 @@ describe('InventoryItemCard expiry label', () => {
         expect(style.color).toBe(lavender.neutral700);
       });
       expect(StyleSheet.flatten(screen.getByText(label).props.style).fontWeight).toBe('600');
-      // The urgency colour (`token`) is on the icon, beside the label.
-      expect(token).toBeTruthy();
-      expect(screen.getByTestId('inventory-expiry-icon')).toBeTruthy();
+      // The urgency colour is the stroke of the icon beside the label.
+      const icon = screen.getByTestId('inventory-expiry-icon').children[0];
+      expect(icon.props.stroke).toBe(lavender[token]);
     },
   );
 
@@ -63,5 +64,13 @@ describe('InventoryItemCard expiry label', () => {
   it.each(THEME_KEYS)('keeps the label at 4.5:1 or more on the card in %s', (key) => {
     const { palette } = THEMES[key];
     expect(contrastRatio(palette.surfaceCard, palette.neutral700)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // accent500 drew the "expires soon" icon until 2026-12-23, at 1.1:1 on the lavender card and
+  // under 3:1 on every light card. An icon needs 3:1.
+  it.each(THEME_KEYS)('keeps the urgency icons at 3:1 or more on the card in %s', (key) => {
+    const { palette } = THEMES[key];
+    expect(contrastRatio(palette.surfaceCard, palette.warningInk)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(palette.surfaceCard, palette.error)).toBeGreaterThanOrEqual(3);
   });
 });

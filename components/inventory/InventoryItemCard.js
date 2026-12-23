@@ -47,11 +47,11 @@ export default function InventoryItemCard({ item, onEdit, onDelete }) {
       expiryLabel = t('profile.inventory.card.expired');
       ExpiryIcon = AlertOctagon;
     } else if (days === 0) {
-      iconColor = css.palette.accent500;
+      iconColor = css.palette.warningInk;
       expiryLabel = t('profile.inventory.card.expires_today');
       ExpiryIcon = AlertTriangle;
     } else if (days <= 2) {
-      iconColor = css.palette.accent500;
+      iconColor = css.palette.warningInk;
       expiryLabel = t('profile.inventory.card.expires_in', { count: days });
       ExpiryIcon = AlertTriangle;
     } else {

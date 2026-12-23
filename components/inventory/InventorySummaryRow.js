@@ -30,7 +30,7 @@ export default function InventorySummaryRow({ summary }) {
     expiringSoon > 0 && {
       key: 'expiringSoon',
       text: t('profile.inventory.summary.expiringSoon', { count: expiringSoon }),
-      dot: css.palette.accent500,
+      dot: css.palette.warningInk,
     },
     expired > 0 && {
       key: 'expired',
