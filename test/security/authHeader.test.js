@@ -76,13 +76,45 @@ describe('session token in the Authorization header only', () => {
     expect(app.guardProblems).toEqual([]);
   });
 
-  it('calls the optionalAuth routes from the module that reads a guest answer only', () => {
-    // modules/recipesApi.js checks refusedAsGuest after each of them.
+  // An unknown token on these routes answers as a guest (`isLogged: false`):
+  // only refusedAsGuest turns that into a sign-out.
+  it('calls the optionalAuth routes from modules/recipesApi.js only', () => {
+    // searchRecipes and fetchRecipeResult check refusedAsGuest themselves;
+    // fetchCatalog leaves it to its callers (next test).
     const optional = app.fetches.filter((f) => OPTIONAL_AUTH_ROUTES.some((r) => r.test(f.target)));
     expect(optional).toHaveLength(3);
     expect(optional.filter((f) => !f.at.startsWith('modules/recipesApi.js:')).map(label)).toEqual(
       [],
     );
+  });
+
+  it('reads a guest answer wherever the catalog is fetched', () => {
+    const fromRecipesApi = (stmt) => /(^|\/)recipesApi(\.js)?$/.test(stmt.source?.value ?? '');
+    const imports = (program, name) =>
+      program.node.body.some(
+        (s) =>
+          s.type === 'ImportDeclaration' &&
+          s.specifiers.some((spec) => (spec.imported?.name ?? spec.imported?.value) === name),
+      );
+    const files = Object.values(app.sources).filter(({ program }) => program);
+    // A namespace import or a re-export would hide a call of fetchCatalog.
+    const hidden = files.filter(({ program }) =>
+      program.node.body.some(
+        (s) =>
+          fromRecipesApi(s) &&
+          (s.type !== 'ImportDeclaration' ||
+            s.specifiers.some((spec) => spec.type === 'ImportNamespaceSpecifier')),
+      ),
+    );
+    expect(hidden.map(({ file }) => file)).toEqual([]);
+    const callers = files.filter(({ program }) => imports(program, 'fetchCatalog'));
+    expect(callers.map(({ file }) => file).sort()).toEqual([
+      'hooks/useFilteredCatalog.js',
+      'modules/catalogLoad.js',
+    ]);
+    expect(
+      callers.filter(({ program }) => !imports(program, 'refusedAsGuest')).map(({ file }) => file),
+    ).toEqual([]);
   });
 
   it('writes the Bearer scheme in the helper only', () => {
@@ -464,6 +496,33 @@ describe('the guardSession check', () => {
       'modules/api.js:8: guardSession used other than by a direct call',
       'modules/api.js:9: guardSession used other than by a direct call',
     ]);
+  });
+
+  // Security review of the same change: two names spelled alike, or a call
+  // that may answer another token, passed on their text.
+  it('compares the tokens by binding, not by name', () => {
+    const sources = {
+      'modules/api.js': `${head}export const a = (token) => {\n  const h = jsonAuthHeaders(token);\n  return (token) => guardSession(token, fetch('/inventory', { headers: h }));\n};\nexport const b = () => guardSession(getToken(), fetch('/inventory', { headers: jsonAuthHeaders(getToken()) }));\nexport const c = (user) => guardSession(user.token, fetch('/inventory', { headers: jsonAuthHeaders(user.token) }));\n`,
+    };
+    expect(guardsIn(sources)).toEqual([
+      '5: guardSession checks token, the headers send token',
+      '7: guardSession checks getToken(), not a name or a member of one',
+      '8: null',
+    ]);
+  });
+
+  it('reports a fetch bound in the file and a computed global, and finds self.fetch', () => {
+    const result = run({
+      'modules/a.js':
+        "import { fetch } from 'expo/fetch';\nexport const a = (t) => fetch('/inventory', { headers: t });\n",
+      'modules/b.js':
+        "export const b = (name) => globalThis[name]('/inventory');\nexport const c = () => self.fetch('/inventory');\n",
+    });
+    expect(result.fetchAliases).toEqual([
+      'modules/a.js:1: fetch bound in the file',
+      'modules/b.js:1: computed access to globalThis',
+    ]);
+    expect(result.fetches.map((f) => f.at)).toEqual(['modules/b.js:2']);
   });
 
   it('names the function that holds a fetch', () => {
