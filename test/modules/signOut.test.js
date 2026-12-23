@@ -138,13 +138,66 @@ describe('signOut', () => {
       .spyOn(AsyncStorage, 'removeItem')
       .mockImplementationOnce((key) => removal.promise.then(() => realRemove(key)));
 
+    const refusedToken = store.getState().user.value.token;
     const byHand = signOut({ dispatch: store.dispatch, exit });
-    const refused = signOut({ dispatch: store.dispatch, exit, force: true });
+    // The refused session is no longer the app's once the user signed out.
+    const refused = signOut({
+      dispatch: store.dispatch,
+      exit,
+      force: true,
+      stillCurrent: () => store.getState().user.value.token === refusedToken,
+    });
 
-    await expect(refused).resolves.toBe(false);
-    expect(exit).not.toHaveBeenCalled();
     removal.resolve();
     await expect(byHand).resolves.toBe(true);
+    await expect(refused).resolves.toBe(false);
     expect(exit).toHaveBeenCalledTimes(1);
+  });
+
+  // Code review: the refusal was dropped while the sign-out by hand ran; that
+  // one failed, and the dead session stayed, every call abandoned.
+  it('signs out a refused session after a sign-out by hand that failed', async () => {
+    await fillStorage();
+    const store = filledStore();
+    const exit = jest.fn();
+    const removal = deferred();
+    jest
+      .spyOn(AsyncStorage, 'removeItem')
+      .mockImplementationOnce(() =>
+        removal.promise.then(() => Promise.reject(new Error('disk full'))),
+      );
+
+    const refusedToken = store.getState().user.value.token;
+    const byHand = signOut({ dispatch: store.dispatch, exit });
+    const refused = signOut({
+      dispatch: store.dispatch,
+      exit,
+      force: true,
+      stillCurrent: () => store.getState().user.value.token === refusedToken,
+    });
+
+    removal.resolve();
+    await expect(byHand).rejects.toThrow('disk full');
+    await expect(refused).resolves.toBe(true);
+    expect(exit).toHaveBeenCalledTimes(1);
+    expect(slicesOf(store)).toEqual(slicesOf(makeStore()));
+  });
+
+  // A refused stored token at startup, and the user signs in while the
+  // storage is cleared: the new session must not be signed out.
+  it('stops after the storage when the session changed meanwhile', async () => {
+    await fillStorage();
+    const store = filledStore();
+    const before = slicesOf(store);
+    const exit = jest.fn();
+
+    await expect(
+      signOut({ dispatch: store.dispatch, exit, force: true, stillCurrent: () => false }),
+    ).resolves.toBe(false);
+
+    expect(exit).not.toHaveBeenCalled();
+    expect(slicesOf(store)).toEqual(before);
+    // Released: the next sign-out runs.
+    await expect(signOut({ dispatch: store.dispatch, exit })).resolves.toBe(true);
   });
 });

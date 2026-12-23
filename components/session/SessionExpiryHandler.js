@@ -8,6 +8,7 @@
 // sign-out, or after the user signed in again, concerns a token that is no
 // longer the app's. The token is read from the store when the refusal
 // arrives (`store.getState()`), never from a value captured at render.
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect } from 'react';
 import { useStore } from 'react-redux';
 
@@ -46,7 +47,15 @@ export default function SessionExpiryHandler() {
               hide();
             },
             force: true,
+            // A sign-in may land while the storage is cleared (a slow refusal
+            // at startup): that newer session stays.
+            stillCurrent: () => isCurrent(store, refusal),
           });
+          // Its token may have been removed with the refused one: put it back.
+          const current = store.getState().user.value?.token;
+          if (current && current !== refusal.token) {
+            await AsyncStorage.setItem('userToken', current);
+          }
         } catch (error) {
           console.error('session expiry:', error?.message);
         }

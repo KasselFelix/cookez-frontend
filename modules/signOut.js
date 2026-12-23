@@ -23,7 +23,8 @@ import { resetFilters } from '../reducers/recipeFilters';
 import { clearScan } from '../reducers/scan';
 import { removeUserToStore } from '../reducers/user';
 
-let signingOut = false;
+// The sign-out under way, if any.
+let running = null;
 
 /**
  * Signs the user out: storage first, then `exit` (navigation), then the slices.
@@ -32,6 +33,11 @@ let signingOut = false;
  * the Dashboard and the profile, still mounted under the tabs, empty for a
  * moment.
  *
+ * One at a time. A refused session (`force`) that comes during another
+ * sign-out waits for it, then signs out itself if the session is still the
+ * refused one: a sign-out by hand that failed must not leave a dead session
+ * whose every call is abandoned.
+ *
  * @param {object} options
  * @param {Function} options.dispatch - Redux dispatch
  * @param {() => void} options.exit - leaves the signed-in screens (a navigation reset)
@@ -39,30 +45,43 @@ let signingOut = false;
  *   storage failure is logged and the sign-out goes on, since the session is
  *   dead anyway (the token left on the phone is refused again at the next
  *   start). By hand, a storage failure stops before anything changed.
- * @returns {Promise<boolean>} false when another sign-out was already running
+ * @param {() => boolean} [options.stillCurrent] - whether the refused session
+ *   is still the app's: checked after a sign-out it waited for, and once the
+ *   storage is cleared (a sign-in may land meanwhile, which must not be
+ *   signed out)
+ * @returns {Promise<boolean>} true when this call signed out
  * @throws the storage error, when not forced
  */
-export async function signOut({ dispatch, exit, force = false }) {
-  if (signingOut) return false;
-  signingOut = true;
-  try {
-    await clearStorage(force);
-    forgetCatalogLoad();
-    exit();
-    dispatch(removeUserToStore());
-    dispatch(clearIngredients());
-    dispatch(clearRecipes());
-    dispatch(setComments([]));
-    dispatch(clearPicture());
-    dispatch(clearFollow());
-    dispatch(clearNotifications());
-    dispatch(clearPantry());
-    dispatch(clearScan());
-    dispatch(resetFilters());
-    return true;
-  } finally {
-    signingOut = false;
+export async function signOut(options) {
+  if (running) {
+    if (!options.force) return false;
+    await running.catch(() => {});
+    return options.stillCurrent?.() ? signOut(options) : false;
   }
+  running = run(options);
+  try {
+    return await running;
+  } finally {
+    running = null;
+  }
+}
+
+async function run({ dispatch, exit, force = false, stillCurrent }) {
+  await clearStorage(force);
+  if (stillCurrent && !stillCurrent()) return false;
+  forgetCatalogLoad();
+  exit();
+  dispatch(removeUserToStore());
+  dispatch(clearIngredients());
+  dispatch(clearRecipes());
+  dispatch(setComments([]));
+  dispatch(clearPicture());
+  dispatch(clearFollow());
+  dispatch(clearNotifications());
+  dispatch(clearPantry());
+  dispatch(clearScan());
+  dispatch(resetFilters());
+  return true;
 }
 
 // The token, then the recipe cache: awaited before the dispatches, so the

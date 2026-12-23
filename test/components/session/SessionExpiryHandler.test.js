@@ -10,6 +10,7 @@ import { act, screen, waitFor } from '@testing-library/react-native';
 import SessionExpiryHandler from '../../../components/session/SessionExpiryHandler';
 import { useToast } from '../../../contexts/ToastProvider';
 import { reportRefusedToken } from '../../../modules/sessionExpiry';
+import { addUserToStore } from '../../../reducers/user';
 import { makeLoggedOutUserState, makeUserState } from '../../factories/user';
 import { renderWithProviders } from '../../helpers/renderWithProviders';
 
@@ -138,6 +139,35 @@ describe('SessionExpiryHandler', () => {
     expect(mockNav.reset).not.toHaveBeenCalled();
     expect(store.getState().user.value.token).toBe('tok-2');
     expect(await AsyncStorage.getItem('userToken')).toBe('tok-2');
+  });
+
+  // A slow refusal at startup: the user signs in while the refused token is
+  // being removed. The new session stays, stored and in the store.
+  it('at startup, keeps a session signed in while the storage is cleared', async () => {
+    const { store } = await renderHandler(makeLoggedOutUserState());
+    let releaseRemoval;
+    const realRemove = AsyncStorage.removeItem;
+    jest.spyOn(AsyncStorage, 'removeItem').mockImplementationOnce(
+      (key) =>
+        new Promise((resolve) => {
+          releaseRemoval = () => resolve(realRemove(key));
+        }),
+    );
+
+    reportRefusedToken('tok-1', { atStartup: true });
+    await waitFor(() => expect(releaseRemoval).toBeDefined());
+    // SignIn: the token is stored, then the user enters the store.
+    await AsyncStorage.setItem('userToken', 'tok-2');
+    await act(async () => {
+      store.dispatch(addUserToStore(makeUserState({ token: 'tok-2' }).value));
+    });
+    releaseRemoval();
+    await flush();
+
+    expect(mockNav.reset).not.toHaveBeenCalled();
+    expect(store.getState().user.value.token).toBe('tok-2');
+    expect(await AsyncStorage.getItem('userToken')).toBe('tok-2');
+    jest.restoreAllMocks();
   });
 
   it('hides the toast the screen left showed', async () => {
