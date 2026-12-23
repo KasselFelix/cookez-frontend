@@ -1,12 +1,15 @@
 // useFilteredCatalog: one server request per closing of the filters panel,
 // cancelled when the filters change, read back from the slice's table.
+import path from 'node:path';
 import React from 'react';
 import { Provider } from 'react-redux';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import useFilteredCatalog from '../../hooks/useFilteredCatalog';
+import { setSessionExpiryHandler } from '../../modules/sessionExpiry';
 import { updateRecipeVote } from '../../reducers/recipe';
 import { updateUserInStore } from '../../reducers/user';
+import { requireCompiled } from '../helpers/reactCompiler';
 import { makeStore } from '../helpers/renderWithProviders';
 import { makeRecipeState } from '../factories/recipe';
 
@@ -264,20 +267,104 @@ describe('useFilteredCatalog, signed in', () => {
     expect(result.current.recipes.map((r) => r._id)).toEqual(['udon']);
   });
 
-  it('shows nothing when the server did not know the token', async () => {
-    const { result } = await renderFiltered({ filters: JAPAN, store: signedIn() });
-    await answer(requests[0], { result: true, isLogged: false, recipes: [recipe('ramen')] });
-    expect(result.current).toMatchObject({
-      recipes: [],
-      isLoading: false,
-      loadError: true,
-      sessionExpired: true,
-    });
-  });
-
   it('shows the answer of a server that sends no isLogged, as before', async () => {
     const { result } = await renderFiltered({ filters: JAPAN, store: signedIn() });
     await answer(requests[0], { result: true, recipes: [recipe('ramen')] });
     expect(result.current.recipes.map((r) => r._id)).toEqual(['ramen']);
   });
 });
+
+// The React Compiler skips this hook ("value blocks within a try/catch"), so
+// the app runs it as written, which the tests above and below cover. Compiled
+// one day, this fails: run the refused-session cases on requireCompiled too.
+it('is run as written by the app: the React Compiler skips it', () => {
+  const HOOK = path.resolve(__dirname, '../../hooks/useFilteredCatalog.js');
+  expect(() => requireCompiled(HOOK)).toThrow('React Compiler did not compile');
+});
+
+// A session the server no longer knows signs out: the hook reports it and
+// changes nothing meanwhile.
+describe.each([['as written', () => useFilteredCatalog]])(
+  'useFilteredCatalog, refused session, %s',
+  (_label, loadHook) => {
+    const USER = { _id: 'u1', token: 'tok-1', dietRestrictions: [], settings: { allergy: [] } };
+    const FRANCE = { ...NO_FILTER, requiredOrigins: ['France'] };
+    let onRefused;
+
+    beforeEach(() => {
+      onRefused = jest.fn();
+      setSessionExpiryHandler(onRefused);
+    });
+
+    const render = (filters) => {
+      const useHook = loadHook();
+      const store = makeStore({ user: { value: USER } });
+      return renderHook((props) => useHook(props.filters, { paused: false }), {
+        initialProps: { filters },
+        wrapper: ({ children }) => <Provider store={store}>{children}</Provider>,
+      });
+    };
+
+    // The headers are in, the body is still on its way: it can come after the
+    // filters changed, once the request is aborted.
+    const answerHeaders = async (request) => {
+      let sendBody;
+      let failBody;
+      await act(async () => {
+        request.answer({
+          ok: true,
+          status: 200,
+          json: () =>
+            new Promise((resolve, reject) => {
+              sendBody = resolve;
+              failBody = reject;
+            }),
+        });
+      });
+      return {
+        send: (body) => act(async () => sendBody(body)),
+        fail: (error) => act(async () => failBody(error)),
+      };
+    };
+
+    it('reports the refusal and changes nothing', async () => {
+      const { result } = await render(JAPAN);
+      await answer(requests[0], { result: true, isLogged: false, recipes: [recipe('ramen')] });
+
+      expect(onRefused).toHaveBeenCalledWith({ token: 'tok-1', atStartup: false });
+      expect(result.current).toMatchObject({ recipes: [], isLoading: true, loadError: false });
+    });
+
+    // Filters A → B → A before B answers: the list of A shows, without a
+    // spinner, and B's refused answer changes nothing on screen.
+    it('stays on the filters back on screen when the left ones are refused late', async () => {
+      const { result, rerender } = await render(JAPAN);
+      await answer(requests[0], { result: true, isLogged: true, recipes: [recipe('ramen')] });
+      await rerender({ filters: FRANCE });
+      const france = await answerHeaders(requests[1]);
+      await rerender({ filters: JAPAN });
+      expect(result.current).toMatchObject({ isLoading: false, loadError: false });
+
+      await france.send({ result: true, isLogged: false, recipes: [recipe('crepe')] });
+
+      expect(onRefused).toHaveBeenCalledTimes(1);
+      expect(requests).toHaveLength(2);
+      expect(result.current).toMatchObject({ isLoading: false, loadError: false });
+      expect(result.current.recipes.map((r) => r._id)).toEqual(['ramen']);
+    });
+
+    // A request left by a change of filters fails: no error over the new ones.
+    it('shows no failure of filters left meanwhile over the new ones', async () => {
+      const { result, rerender } = await render(JAPAN);
+      const japan = await answerHeaders(requests[0]);
+      await rerender({ filters: FRANCE });
+      await answer(requests[1], { result: true, isLogged: true, recipes: [recipe('crepe')] });
+
+      await japan.fail(new SyntaxError('Unexpected end of JSON input'));
+
+      expect(result.current).toMatchObject({ isLoading: false, loadError: false });
+      expect(result.current.recipes.map((r) => r._id)).toEqual(['crepe']);
+      expect(onRefused).not.toHaveBeenCalled();
+    });
+  },
+);

@@ -12,6 +12,7 @@ import { BottomSheetView, BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import * as Haptics from 'expo-haptics';
 import addressIp from '../../modules/addressIp';
 import { jsonAuthHeaders } from '../../modules/authHeaders';
+import { guardSession } from '../../modules/sessionExpiry';
 import { addCommentToRecipe } from '../../reducers/recipe';
 import { useTheme } from '../../contexts/ThemeProvider';
 
@@ -47,14 +48,17 @@ export default function CommentComposer({ recipeId, onClose }) {
     setSubmitting(true);
     setError(null);
     try {
-      const response = await fetch(`${addressIp}/comments/add`, {
-        method: 'POST',
-        headers: jsonAuthHeaders(user.token),
-        body: JSON.stringify({
-          message: trimmed,
-          recipe: recipeId,
+      const response = await guardSession(
+        user.token,
+        fetch(`${addressIp}/comments/add`, {
+          method: 'POST',
+          headers: jsonAuthHeaders(user.token),
+          body: JSON.stringify({
+            message: trimmed,
+            recipe: recipeId,
+          }),
         }),
-      });
+      );
       const data = await response.json();
       if (data.result && data.comment) {
         dispatch(addCommentToRecipe({ recipeId, comment: data.comment }));

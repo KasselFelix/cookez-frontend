@@ -5,9 +5,12 @@ import {
   CATALOG_TIMEOUT_MS,
   GUEST_CATALOG_KEY,
   catalogKey,
+  forgetCatalogLoad,
   isCatalogFresh,
   loadCatalog,
 } from '../../modules/catalogLoad';
+import { setSessionExpiryHandler } from '../../modules/sessionExpiry';
+import { signOut } from '../../modules/signOut';
 import { selectCatalogRecipes, setCatalogRecipes } from '../../reducers/recipe';
 import { addUserToStore } from '../../reducers/user';
 import { makeStore } from '../helpers/renderWithProviders';
@@ -81,6 +84,19 @@ describe('loadCatalog', () => {
     await expect(store.dispatch(loadCatalog)).resolves.toBe('error');
     expect(store.getState().recipe.catalogLoadedAt).toBeNull();
   });
+
+  it('sends a new request after forgetCatalogLoad (sign-out) instead of joining', async () => {
+    const store = makeStore();
+    const forgotten = store.dispatch(loadCatalog);
+    forgetCatalogLoad();
+
+    const next = store.dispatch(loadCatalog);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    answers[1](makeResponse({ result: true, recipes: RECIPES }));
+    await expect(next).resolves.toBe('loaded');
+    answers[0](makeResponse({ result: true, recipes: RECIPES }));
+    await forgotten;
+  });
 });
 
 describe('catalog of a user', () => {
@@ -153,6 +169,56 @@ describe('catalog of a user', () => {
     await expect(load).resolves.toBe('signedOut');
     expect(store.getState().recipe.catalogKey).toBeNull();
     expect(selectCatalogRecipes(store.getState())).toHaveLength(0);
+  });
+
+  it('reports the refused session, even when the user changed meanwhile', async () => {
+    const refusals = [];
+    setSessionExpiryHandler((refusal) => refusals.push(refusal));
+    const store = signedIn();
+    const load = store.dispatch(loadCatalog);
+    store.dispatch(addUserToStore({ ...USER, dietRestrictions: [] }));
+
+    answers[0](makeResponse({ result: true, isLogged: false, recipes: RECIPES }));
+
+    await expect(load).resolves.toBe('stale');
+    expect(refusals).toEqual([{ token: 'tok-1', atStartup: false }]);
+  });
+
+  it('does not share a request between two sessions of the same account', async () => {
+    const store = signedIn();
+    const first = store.dispatch(loadCatalog);
+    // Signed in again on the same account: same key, another token.
+    store.dispatch(addUserToStore({ ...USER, token: 'tok-2' }));
+    const second = store.dispatch(loadCatalog);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(global.fetch.mock.calls[1][1].headers).toEqual({ Authorization: 'Bearer tok-2' });
+
+    answers[1](makeResponse({ result: true, isLogged: true, recipes: RECIPES }));
+    await expect(second).resolves.toBe('loaded');
+    // The answer to the old token is no longer the session's.
+    answers[0](makeResponse({ result: true, isLogged: true, recipes: [RECIPES[0]] }));
+    await expect(first).resolves.toBe('stale');
+    expect(selectCatalogRecipes(store.getState())).toHaveLength(2);
+  });
+
+  it('lets the next session load its own catalog after a refusal (sign-out, then sign-in)', async () => {
+    const store = signedIn();
+    // T1 in flight when another call's refusal signs the user out.
+    const t1 = store.dispatch(loadCatalog);
+    await signOut({ dispatch: store.dispatch, exit: () => {}, force: true });
+    store.dispatch(addUserToStore({ ...USER, token: 'tok-2' }));
+
+    // The Dashboard of T2 sends its own request and ends loaded.
+    const t2 = store.dispatch(loadCatalog);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    answers[1](makeResponse({ result: true, isLogged: true, recipes: RECIPES }));
+    await expect(t2).resolves.toBe('loaded');
+
+    // T1 answers as to a guest at last: dropped, T2's catalog stays.
+    answers[0](makeResponse({ result: true, isLogged: false, recipes: [RECIPES[0]] }));
+    await expect(t1).resolves.toBe('stale');
+    expect(store.getState().recipe.catalogKey).toBe(catalogKey(USER));
+    expect(selectCatalogRecipes(store.getState())).toHaveLength(2);
   });
 
   it('stores the answer of a server that sends no isLogged, as before', async () => {

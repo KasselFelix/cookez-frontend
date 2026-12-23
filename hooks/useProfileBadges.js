@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 
 import addressIp from '../modules/addressIp';
 import { authHeaders } from '../modules/authHeaders';
+import { guardSession } from '../modules/sessionExpiry';
 
 /**
  * @param {string|undefined} token - the signed-in user's token
@@ -18,9 +19,12 @@ export default function useProfileBadges(token) {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(`${addressIp}/users/me/badges`, {
-          headers: authHeaders(token),
-        });
+        const res = await guardSession(
+          token,
+          fetch(`${addressIp}/users/me/badges`, {
+            headers: authHeaders(token),
+          }),
+        );
         const data = await res.json();
         if (!cancelled && data.result) {
           setBadges(data.badges || []);

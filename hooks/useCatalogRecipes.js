@@ -23,7 +23,6 @@ const NONE = [];
  *   recipes: object[],
  *   isLoading: boolean,
  *   loadError: boolean,
- *   sessionExpired: boolean,
  *   reload: () => Promise<void>,
  * }}
  */
@@ -39,12 +38,10 @@ export default function useCatalogRecipes() {
     return !(isCurrent && (catalog.length > 0 || isCatalogFresh(catalogLoadedAt)));
   });
   const [loadError, setLoadError] = useState(false);
-  const [sessionExpired, setSessionExpired] = useState(false);
 
   // Two taps on retry during a load share its request (loadCatalog).
   const reload = useCallback(async () => {
     setLoadError(false);
-    setSessionExpired(false);
     setIsLoading(true);
     const outcome = await dispatch(loadCatalog);
     // An answer for a user who changed meanwhile: the load of the new key,
@@ -58,11 +55,12 @@ export default function useCatalogRecipes() {
       }
       return;
     }
+    // 'signedOut': the server refused the session, which signs out and leaves
+    // the Dashboard; nothing changes here meanwhile.
+    if (outcome === 'signedOut') return;
     // 'empty': no recipe; with no catalog loaded, the screen shows its empty
-    // state (not loading, no error). 'signedOut': an error the user fixes by
-    // signing in again, said as such.
-    setLoadError(outcome === 'error' || outcome === 'signedOut');
-    setSessionExpired(outcome === 'signedOut');
+    // state (not loading, no error).
+    setLoadError(outcome === 'error');
     setIsLoading(false);
   }, [dispatch, store]);
 
@@ -80,8 +78,6 @@ export default function useCatalogRecipes() {
     // A catalog of another key is on its way: loading, unless it failed.
     isLoading: isLoading || (!isCurrent && !loadError),
     loadError,
-    // The load failed because the server no longer knows the session.
-    sessionExpired: loadError && sessionExpired,
     reload,
   };
 }

@@ -21,6 +21,8 @@ export function makeResponse(body, { status = 200, ok = true } = {}) {
     status,
     json: () => Promise.resolve(body),
     text: () => Promise.resolve(typeof body === 'string' ? body : JSON.stringify(body)),
+    // isSessionRefusal (modules/sessionExpiry.js) reads a 401's body on a clone.
+    clone: () => makeResponse(body, { status, ok }),
   };
 }
 

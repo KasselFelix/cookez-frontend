@@ -29,7 +29,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import {
   Ban,
@@ -56,19 +55,10 @@ import { useDispatch, useSelector } from 'react-redux';
 import { joinAllergies, replaceLastAllergyTerm, splitAllergies } from '../modules/allergenOptions';
 import { patchUserSettings, putUserProfile } from '../modules/recipesApi';
 import { profileErrorKey } from '../modules/profileErrors';
-import { clearCache as clearRecipeCache } from '../modules/recipeCache';
 import { inviteMessage } from '../modules/shareLinks';
 import { exitToHome } from '../modules/sessionNavigation';
-import { setComments } from '../reducers/comment';
-import { clearIngredients } from '../reducers/ingredient';
-import { clearPicture } from '../reducers/picture';
-import { clearRecipes } from '../reducers/recipe';
-import { resetFilters } from '../reducers/recipeFilters';
-import { clearFollow } from '../reducers/follow';
-import { clearNotifications } from '../reducers/notifications';
-import { clearPantry } from '../reducers/pantry';
-import { clearScan } from '../reducers/scan';
-import { removeUserToStore, updateUserInStore } from '../reducers/user';
+import { signOut } from '../modules/signOut';
+import { updateUserInStore } from '../reducers/user';
 import DietMultiSelect from '../components/profile/DietMultiSelect';
 import { readDietRestrictions } from '../modules/diets';
 import ExpandableSettingsRow from '../components/profile/ExpandableSettingsRow';
@@ -206,25 +196,7 @@ export default function SettingsScreen({ navigation }) {
 
   const handleLogout = async () => {
     try {
-      await AsyncStorage.removeItem('userToken');
-      // Purge the offline recipe cache BEFORE clearing the user from
-      // redux. If the dispatch runs first the screen may unmount mid-
-      // logout and the cache write is left dangling — the await here
-      // guarantees the AsyncStorage cleanup completes first.
-      await clearRecipeCache();
-      // Leave the tabs first: emptied below, the slices would show the
-      // Dashboard and the profile, still mounted, empty for a moment.
-      exitToHome(navigation);
-      dispatch(removeUserToStore());
-      dispatch(clearIngredients());
-      dispatch(clearRecipes());
-      dispatch(setComments([]));
-      dispatch(clearPicture());
-      dispatch(clearFollow());
-      dispatch(clearNotifications());
-      dispatch(clearPantry());
-      dispatch(clearScan());
-      dispatch(resetFilters());
+      await signOut({ dispatch, exit: () => exitToHome(navigation) });
     } catch {
       showToast({ type: 'error', message: t('common.logoutFailed') });
     }

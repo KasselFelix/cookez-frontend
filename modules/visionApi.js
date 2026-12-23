@@ -1,5 +1,6 @@
 import addressIp from './addressIp';
 import { authHeaders } from './authHeaders';
+import { guardSession } from './sessionExpiry';
 
 // Longest wait the app accepts before its single retry of a busy answer.
 const MAX_RETRY_WAIT_S = 30;
@@ -28,12 +29,17 @@ export async function analyzePhoto(uri, token) {
   const body = new FormData();
   body.append('image', { uri, type: 'image/jpeg', name: 'photo.jpg' });
   try {
-    // No Content-Type: fetch sets the multipart boundary itself.
-    const response = await fetch(`${addressIp}/vision/analyze`, {
-      method: 'POST',
-      headers: authHeaders(token),
-      body,
-    });
+    // No Content-Type: fetch sets the multipart boundary itself. A session
+    // the server refused is abandoned (sign-out); a 401 without a token, or
+    // one that is not the server's, stays `unauthorized`.
+    const response = await guardSession(
+      token,
+      fetch(`${addressIp}/vision/analyze`, {
+        method: 'POST',
+        headers: authHeaders(token),
+        body,
+      }),
+    );
     if (response.status === 401) return { status: 'unauthorized' };
     if (response.status === 429) return { status: 'quota' };
     if (response.status === 503) {

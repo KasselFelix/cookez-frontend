@@ -24,6 +24,7 @@ import addressIp from '../modules/addressIp';
 import { userRecipeVote } from '../modules/commentVotes';
 import { enterApp, exitToHome } from '../modules/sessionNavigation';
 import { jsonAuthHeaders } from '../modules/authHeaders';
+import { guardSession } from '../modules/sessionExpiry';
 import { recordRecipeView } from '../modules/session';
 import { fetchRecipeDetail, isRecipeComplete } from '../modules/recipeDetail';
 import { useTheme } from '../contexts/ThemeProvider';
@@ -118,7 +119,9 @@ export default function RecipeScreen({ route, navigation }) {
         if (detail && !controller.signal.aborted) dispatch(setRecipeDetail(detail));
       })
       .catch((error) => {
-        if (error?.name !== 'AbortError') {
+        // React Native rejects an aborted request with its own error ("Fetch
+        // request has been canceled"), not always an AbortError.
+        if (!controller.signal.aborted && error?.name !== 'AbortError') {
           console.error('RecipeScreen.fetchRecipeDetail:', error?.message);
         }
       })
@@ -231,11 +234,14 @@ export default function RecipeScreen({ route, navigation }) {
     async (note) => {
       if (!user.token || !selectedRecipeId) return;
       try {
-        const response = await fetch(`${addressIp}/recipes/vote/${selectedRecipeId}`, {
-          method: 'POST',
-          headers: jsonAuthHeaders(user.token),
-          body: JSON.stringify({ note }),
-        });
+        const response = await guardSession(
+          user.token,
+          fetch(`${addressIp}/recipes/vote/${selectedRecipeId}`, {
+            method: 'POST',
+            headers: jsonAuthHeaders(user.token),
+            body: JSON.stringify({ note }),
+          }),
+        );
         const data = await response.json();
         if (data.result) {
           dispatch(
@@ -283,11 +289,14 @@ export default function RecipeScreen({ route, navigation }) {
     if (!requireAuth('favorite')) return;
     const action = isFavorite ? 'remove' : 'add';
     try {
-      const response = await fetch(`${addressIp}/users/favorites/${action}`, {
-        method: 'PATCH',
-        headers: jsonAuthHeaders(user.token),
-        body: JSON.stringify({ recipeId: selectedRecipeId }),
-      });
+      const response = await guardSession(
+        user.token,
+        fetch(`${addressIp}/users/favorites/${action}`, {
+          method: 'PATCH',
+          headers: jsonAuthHeaders(user.token),
+          body: JSON.stringify({ recipeId: selectedRecipeId }),
+        }),
+      );
       const data = await response.json();
       if (data.result) {
         dispatch(toggleFavorite(recipe));

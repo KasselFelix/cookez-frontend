@@ -29,6 +29,8 @@ const SOURCE_DIRS = [
   'styles',
 ];
 const HELPER_FILE = 'modules/authHeaders.js';
+// guardSession: a call that sends the token signs out when the session is refused.
+const GUARD_FILE = 'modules/sessionExpiry.js';
 
 // Routes behind requireAuth or optionalAuth on the backend.
 const AUTH_ROUTES = [
@@ -41,6 +43,10 @@ const AUTH_ROUTES = [
   /\/inventory/,
   /\/vision\//,
 ];
+
+// Routes behind optionalAuth: an unknown token answers as a guest
+// (`isLogged: false`), which only refusedAsGuest reads.
+const OPTIONAL_AUTH_ROUTES = [/\/recipes\/(result|all|search)\b/];
 
 const PUBLIC_ROUTES = [
   /\/recipes\/(origins|detail)\b/,
@@ -138,25 +144,40 @@ function analyze(sources) {
       stringifies: [],
       fetchAliases: [],
     };
-    // `fetch`, or `globalThis.fetch` / `window.fetch` / `global.fetch`, unshadowed.
+    // `fetch`, or `globalThis.fetch` / `window.fetch` / `global.fetch` /
+    // `self.fetch`, unshadowed.
+    const GLOBALS = ['globalThis', 'window', 'global', 'self'];
+    const isGlobalObject = (p) =>
+      p.isIdentifier() && GLOBALS.includes(p.node.name) && !p.scope.getBinding(p.node.name);
     const isGlobalFetch = (p) =>
       (p.isIdentifier({ name: 'fetch' }) && !p.scope.getBinding('fetch')) ||
-      (isMember(p) &&
-        propName(p) === 'fetch' &&
-        p.get('object').isIdentifier() &&
-        ['globalThis', 'window', 'global'].includes(p.node.object.name) &&
-        !p.scope.getBinding(p.node.object.name));
+      (isMember(p) && propName(p) === 'fetch' && isGlobalObject(p.get('object')));
+    // A fetch the analysis would not see: one bound in the file (imported, as
+    // `expo/fetch` exports one, or declared), or reached by a computed name.
+    const shadows = new Set();
     traverse(ast, {
       Program(p) {
         entry.program = p;
       },
       'Identifier|MemberExpression|OptionalMemberExpression'(p) {
+        if (p.isIdentifier({ name: 'fetch' }) && p.isReferencedIdentifier()) {
+          const binding = p.scope.getBinding('fetch');
+          if (binding && !shadows.has(binding)) {
+            shadows.add(binding);
+            entry.fetchAliases.push({ p: binding.path, why: 'fetch bound in the file' });
+          }
+        }
+        if (isMember(p) && p.node.computed && propName(p) === null) {
+          if (isGlobalObject(p.get('object'))) {
+            entry.fetchAliases.push({ p, why: `computed access to ${p.node.object.name}` });
+          }
+        }
         if (!isGlobalFetch(p) || (p.isIdentifier() && !p.isReferencedIdentifier())) return;
         if (isMember(p.parentPath) && p.key === 'property') return;
         const call = p.parentPath;
         if ((call.isCallExpression() || call.isOptionalCallExpression()) && p.key === 'callee') {
           entry.fetches.push(call);
-        } else entry.fetchAliases.push(p);
+        } else entry.fetchAliases.push({ p, why: 'fetch used as a value' });
       },
       CallExpression(p) {
         if (isCallOf(p, 'JSON', 'stringify')) entry.stringifies.push(p);
@@ -858,6 +879,112 @@ function analyze(sources) {
     return p.isCallExpression() && names.includes(calleeName(p));
   };
 
+  // The arguments given to the header helpers (both sides of a conditional).
+  const helperArgs = (p) => {
+    if (!p || !p.node) return [];
+    if (p.isIdentifier()) {
+      const binding = p.scope.getBinding(p.node.name);
+      if (!binding?.path.isVariableDeclarator() || binding.constantViolations.length > 0) return [];
+      return helperArgs(binding.path.get('init'));
+    }
+    if (p.isConditionalExpression()) {
+      return [...helperArgs(p.get('consequent')), ...helperArgs(p.get('alternate'))];
+    }
+    if (p.isCallExpression() && HELPERS.includes(calleeName(p))) {
+      const [arg] = p.get('arguments');
+      return arg?.node ? [arg] : [];
+    }
+    return [];
+  };
+
+  // A token as the binding it is read from and the members after it
+  // (`user.token`: the binding of user, then "token"), so that two names
+  // spelled alike in different scopes stay apart. Null for anything else (a
+  // call may answer differently each time).
+  const tokenRef = (p) => {
+    const members = [];
+    let q = p;
+    while (isMember(q) && !q.node.computed && q.get('property').isIdentifier()) {
+      members.unshift(q.node.property.name);
+      q = q.get('object');
+    }
+    const binding = q.isIdentifier() ? q.scope.getBinding(q.node.name) : null;
+    return binding ? { binding, members: members.join('.') } : null;
+  };
+  const sameToken = (a, b) => {
+    const [x, y] = [tokenRef(a), tokenRef(b)];
+    return !!x && !!y && x.binding === y.binding && x.members === y.members;
+  };
+
+  // The guardSession of GUARD_FILE, through imports (renamed or not),
+  // namespaces and re-exports: the callees of its direct calls. Any other use
+  // (held in a variable, `.call`, `.apply`, passed as a value) is a problem.
+  const guardCallees = new Set();
+  const guardProblems = [];
+  const guardBinding = files[GUARD_FILE]?.program.scope.getBinding('guardSession');
+  if (guardBinding) {
+    const uses = usesOf(guardBinding);
+    guardProblems.push(...uses.problems);
+    for (const r of uses.refs) {
+      const parent = r.parentPath;
+      if (parent.isCallExpression() && r.key === 'callee') guardCallees.add(r.node);
+      else if (!parent.isExportSpecifier() && !r.isDeclaration()) {
+        guardProblems.push(`${loc(r)}: guardSession used other than by a direct call`);
+      }
+    }
+  }
+
+  // Why a fetch is not the second argument of a direct call to the shared
+  // guardSession with the token of its headers, or null when it is.
+  const guardOf = (call, headers) => {
+    const parent = call.parentPath;
+    const callee = parent.isCallExpression() ? parent.get('callee') : null;
+    if (callee && guardCallees.has(callee.node)) {
+      if (call.listKey !== 'arguments' || call.key !== 1) {
+        return 'fetch is not the second argument of guardSession';
+      }
+      const args = parent.get('arguments');
+      if (args.slice(0, 2).some((a) => a.isSpreadElement())) {
+        return 'spread arguments to guardSession';
+      }
+      if (!tokenRef(args[0])) {
+        return `guardSession checks ${textOf(args[0])}, not a name or a member of one`;
+      }
+      const sent = helperArgs(headers);
+      if (sent.length === 0 || sent.some((t) => !sameToken(args[0], t))) {
+        const names = sent.map(textOf).join(' or ') || 'no helper token';
+        return `guardSession checks ${textOf(args[0])}, the headers send ${names}`;
+      }
+      return null;
+    }
+    if (callee && calleeName(parent) === 'guardSession') {
+      return `guardSession is not the one of ${GUARD_FILE}`;
+    }
+    if (callee && isMember(callee) && ['call', 'apply'].includes(propName(callee))) {
+      return 'fetch passed through call or apply';
+    }
+    if (parent.isAwaitExpression()) return 'fetch awaited outside guardSession';
+    if (isMember(parent) && call.key === 'object') return 'fetch chained outside guardSession';
+    if (parent.isVariableDeclarator() || parent.isAssignmentExpression()) {
+      return 'fetch held in a variable';
+    }
+    if (parent.isConditionalExpression() || parent.isLogicalExpression()) {
+      return 'fetch under a conditional';
+    }
+    return 'fetch outside guardSession';
+  };
+
+  // Name of the function that holds a call: `function f`, `const f = …`.
+  const functionName = (call) => {
+    const fn = call.getFunctionParent();
+    if (!fn) return null;
+    if (fn.node.id) return fn.node.id.name;
+    const holder = fn.parentPath;
+    return holder.isVariableDeclarator() && holder.get('id').isIdentifier()
+      ? holder.node.id.name
+      : null;
+  };
+
   const fetches = Object.values(files).flatMap((entry) =>
     entry.fetches.map((call) => {
       const [url, opts] = call.get('arguments');
@@ -877,6 +1004,8 @@ function analyze(sources) {
         public: PUBLIC_ROUTES.some((r) => r.test(target)),
         usesHelper: builtBy(headers, HELPERS),
         multipartHeaders: builtBy(headers, ['authHeaders']),
+        guard: guardOf(call, headers),
+        inFunction: functionName(call),
         keys: body.keys,
         problems: [...problems, ...body.problems],
       };
@@ -886,9 +1015,9 @@ function analyze(sources) {
     entry.stringifies.flatMap((call) => keysOf(call.get('arguments')[0]).keys),
   );
   const fetchAliases = Object.values(files).flatMap((entry) =>
-    entry.fetchAliases.map((p) => `${loc(p)}: fetch used as a value`),
+    entry.fetchAliases.map(({ p, why }) => `${loc(p)}: ${why}`),
   );
-  return { fetches, stringified, sources: files, unresolvedImports, fetchAliases };
+  return { fetches, stringified, sources: files, unresolvedImports, fetchAliases, guardProblems };
 }
 
 const label = ({ at, target }) => `${at}: ${target.split('\n')[0]}`;
@@ -898,7 +1027,9 @@ const keyLabels = (keys, test) => [
 const fetchKeys = (fetches) => fetches.flatMap((f) => f.keys);
 
 module.exports = {
+  GUARD_FILE,
   HELPER_FILE,
+  OPTIONAL_AUTH_ROUTES,
   analyze,
   appSources,
   fetchKeys,

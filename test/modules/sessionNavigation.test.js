@@ -1,7 +1,7 @@
 // HomeScreen (SNAP / CONNECT) is the start screen only: once signed in, the
 // back gesture must never return to it, so entering the app resets the root
 // stack instead of pushing the tabs over HomeScreen.
-import { enterApp, exitToHome } from '../../modules/sessionNavigation';
+import { enterApp, exitToHome, exitToLogin } from '../../modules/sessionNavigation';
 
 const makeNav = (parent) => ({ reset: jest.fn(), getParent: () => parent });
 
@@ -25,6 +25,21 @@ describe('sessionNavigation', () => {
     const nav = makeNav();
     exitToHome(nav);
     expect(nav.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Home' }] });
+  });
+
+  it('exitToLogin leaves Home → Login, Login saying the session expired', () => {
+    const nav = makeNav();
+    exitToLogin(nav);
+    expect(nav.reset).toHaveBeenCalledWith({
+      index: 1,
+      routes: [{ name: 'Home' }, { name: 'Login', params: { sessionExpired: true } }],
+    });
+  });
+
+  it('exitToLogin resets the root navigation ref itself (no parent)', () => {
+    const ref = { reset: jest.fn(), getParent: () => undefined };
+    exitToLogin(ref);
+    expect(ref.reset).toHaveBeenCalledTimes(1);
   });
 
   it('resets the root stack when called from a tab screen', () => {

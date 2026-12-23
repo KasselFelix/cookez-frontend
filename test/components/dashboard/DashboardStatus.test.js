@@ -1,5 +1,6 @@
-// DashboardLoadError: a network failure asks to check the connection, a
-// session the server no longer knows asks to sign in again.
+// DashboardLoadError: a failed load asks to check the connection. A session
+// the server no longer knows never reaches it: it signs out
+// (modules/sessionExpiry.js).
 import React from 'react';
 import { fireEvent, screen } from '@testing-library/react-native';
 
@@ -13,13 +14,5 @@ describe('DashboardLoadError', () => {
     expect(screen.getByText('Check your connection and try again.')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Retry loading recipes'));
     expect(onRetry).toHaveBeenCalledTimes(1);
-  });
-
-  it('asks to sign in again when the session expired', async () => {
-    await renderWithProviders(<DashboardLoadError onRetry={jest.fn()} sessionExpired />);
-    expect(
-      screen.getByText('Your session has expired. Sign out in Settings, then sign in again.'),
-    ).toBeTruthy();
-    expect(screen.queryByText('Check your connection and try again.')).toBeNull();
   });
 });

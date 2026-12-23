@@ -83,6 +83,11 @@ global.__reanimatedWorkletInit = () => {};
 afterEach(() => {
   global.__reanimatedHeld = null;
 });
+// A refusal handler or a pending refusal (modules/sessionExpiry.js) never
+// leaks into the next test.
+afterEach(() => {
+  require('../modules/sessionExpiry').resetSessionExpiry();
+});
 
 // ---------------------------------------------------------------------------
 // react-native-worklets — reanimated 4 split the worklet runtime out into

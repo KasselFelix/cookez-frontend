@@ -13,6 +13,7 @@
 import { setCatalogRecipes } from '../reducers/recipe';
 import { userDiets } from './diets';
 import { fetchCatalog } from './recipesApi';
+import { refusedAsGuest } from './sessionExpiry';
 
 // A catalog loaded this recently is not asked again when the Dashboard mounts.
 export const CATALOG_FRESH_MS = 60 * 1000;
@@ -42,18 +43,28 @@ export function catalogKey(user) {
 
 let inFlight = null;
 
+// The catalog of this request is still the current user's: same key, and
+// same session (signed in again on the same account, the key is the same
+// but the token is not).
+function isCurrent(getState, key, token) {
+  const user = getState().user.value;
+  return catalogKey(user) === key && (user?.token ?? null) === token;
+}
+
 async function request(dispatch, getState, key, token) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CATALOG_TIMEOUT_MS);
   try {
     const data = await fetchCatalog({ token, signal: controller.signal });
+    // The server did not know the token (a sign-in on another device replaced
+    // it) and answered as to a guest: a refused session, reported whatever
+    // the user did meanwhile (the handler ignores a token no longer current).
+    // Absent (a server not yet updated), the answer is stored as before.
+    const refused = refusedAsGuest(token, data);
     // The user signed in or out, or changed their filters, meanwhile: this
     // catalog is no longer theirs.
-    if (catalogKey(getState().user.value) !== key) return 'stale';
-    // The server did not know the token (a sign-in on another device replaced
-    // it) and answered as to a guest: that catalog is not the user's. Absent
-    // (a server not yet updated), the answer is stored as before.
-    if (token && data?.isLogged === false) return 'signedOut';
+    if (!isCurrent(getState, key, token)) return 'stale';
+    if (refused) return 'signedOut';
     if (data?.result && Array.isArray(data.recipes)) {
       dispatch(setCatalogRecipes(data.recipes, key));
       return 'loaded';
@@ -68,7 +79,7 @@ async function request(dispatch, getState, key, token) {
   } catch (error) {
     // A failure for a key that is no longer the user's says nothing about the
     // catalog shown now: the load of the new key sets the state.
-    if (catalogKey(getState().user.value) !== key) return 'stale';
+    if (!isCurrent(getState, key, token)) return 'stale';
     console.error('loadCatalog:', error?.message);
     return 'error';
   } finally {
@@ -78,25 +89,38 @@ async function request(dispatch, getState, key, token) {
 
 /**
  * Thunk: loads the catalog of the current user, or joins the request already
- * in flight for the same key. `dispatch(loadCatalog)`.
+ * in flight for the same key and the same token. `dispatch(loadCatalog)`.
+ *
+ * The request is shared through this module: it never abandons on a refused
+ * session (fetchCatalog), so every waiter settles.
  *
  * @param {Function} dispatch
  * @param {Function} getState
  * @returns {Promise<'loaded' | 'empty' | 'error' | 'signedOut' | 'stale'>}
  *   never rejects; 'signedOut' when the server no longer knows the token,
- *   'stale' when the user changed before the answer, which is then dropped
+ *   'stale' when the user or the session changed before the answer, which is
+ *   then dropped
  */
 export function loadCatalog(dispatch, getState) {
   const user = getState().user.value;
   const key = catalogKey(user);
-  if (!inFlight || inFlight.key !== key) {
-    const entry = { key };
-    entry.promise = request(dispatch, getState, key, user?.token ?? null).finally(() => {
+  const token = user?.token ?? null;
+  if (!inFlight || inFlight.key !== key || inFlight.token !== token) {
+    const entry = { key, token };
+    entry.promise = request(dispatch, getState, key, token).finally(() => {
       if (inFlight === entry) inFlight = null;
     });
     inFlight = entry;
   }
   return inFlight.promise;
+}
+
+/**
+ * Forgets the request in flight, at sign-out: the next caller sends its own
+ * request instead of joining one sent with the previous session's token.
+ */
+export function forgetCatalogLoad() {
+  inFlight = null;
 }
 
 /**

@@ -35,6 +35,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import addressIp from '../modules/addressIp';
 import { authHeaders, jsonAuthHeaders } from '../modules/authHeaders';
+import { guardSession } from '../modules/sessionExpiry';
 import { getAvatarSource } from '../modules/avatars';
 import { navigateToProfile } from '../modules/profileNavigation';
 import {
@@ -72,9 +73,12 @@ export default function NotificationsScreen({ navigation }) {
       const url = `${addressIp}/notifications?${params.join('&')}`;
 
       try {
-        const res = await fetch(url, {
-          headers: authHeaders(user.token),
-        });
+        const res = await guardSession(
+          user.token,
+          fetch(url, {
+            headers: authHeaders(user.token),
+          }),
+        );
         const data = await res.json();
         if (!data.result) {
           setError(data.error || t('common.error'));
@@ -137,11 +141,14 @@ export default function NotificationsScreen({ navigation }) {
   const sendMarkRead = async (payload) => {
     if (!user?.token) return;
     try {
-      const res = await fetch(`${addressIp}/notifications/read`, {
-        method: 'PATCH',
-        headers: jsonAuthHeaders(user.token),
-        body: JSON.stringify({ ids: payload }),
-      });
+      const res = await guardSession(
+        user.token,
+        fetch(`${addressIp}/notifications/read`, {
+          method: 'PATCH',
+          headers: jsonAuthHeaders(user.token),
+          body: JSON.stringify({ ids: payload }),
+        }),
+      );
       const data = await res.json();
       if (data.result && typeof data.unread === 'number') {
         dispatch(setUnread(data.unread));
@@ -163,10 +170,13 @@ export default function NotificationsScreen({ navigation }) {
     if (!notif?._id || !user?.token) return;
     dispatch(removeNotification(notif._id));
     try {
-      const res = await fetch(`${addressIp}/notifications/${notif._id}`, {
-        method: 'DELETE',
-        headers: authHeaders(user.token),
-      });
+      const res = await guardSession(
+        user.token,
+        fetch(`${addressIp}/notifications/${notif._id}`, {
+          method: 'DELETE',
+          headers: authHeaders(user.token),
+        }),
+      );
       const data = await res.json();
       if (data?.result && typeof data.unread === 'number') {
         dispatch(setUnread(data.unread));

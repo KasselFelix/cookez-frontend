@@ -2,13 +2,17 @@
 // Every call to an authenticated route builds its headers with
 // modules/authHeaders.js, and no body carries a token. No
 // authenticated body carries a `username` either (the backend reads the author
-// from the token).
+// from the token). Each call that sends the token goes through guardSession
+// (modules/sessionExpiry.js), so that a refused session signs out from any
+// of them.
 //
 // The analysis lives in helpers/bodyAnalysis.js. A body or an option object
 // that cannot be followed fails the test with its location: make it followable
 // or extend the analysis, never skip it.
 const {
+  GUARD_FILE,
   HELPER_FILE,
+  OPTIONAL_AUTH_ROUTES,
   analyze,
   appSources,
   fetchKeys,
@@ -55,6 +59,62 @@ describe('session token in the Authorization header only', () => {
 
   it('sends no username in the body of an authenticated call', () => {
     expect(keyLabels(fetchKeys(authCalls), isUsernameKey)).toEqual([]);
+  });
+
+  // A refused session signs out from any call that sends the token: each one
+  // goes through guardSession, with the token its headers carry. Only the
+  // startup check of the session reads the refusal itself.
+  it('guards every call that sends the token', () => {
+    const unguarded = app.fetches.filter((f) => f.usesHelper && f.guard);
+    const startup = unguarded.filter(
+      (f) => f.at.startsWith('modules/session.js:') && f.inFunction === 'fetchSessionUser',
+    );
+    expect(startup).toHaveLength(1);
+    expect(
+      unguarded.filter((f) => !startup.includes(f)).map((f) => `${label(f)}: ${f.guard}`),
+    ).toEqual([]);
+    expect(app.guardProblems).toEqual([]);
+  });
+
+  // An unknown token on these routes answers as a guest (`isLogged: false`):
+  // only refusedAsGuest turns that into a sign-out.
+  it('calls the optionalAuth routes from modules/recipesApi.js only', () => {
+    // searchRecipes and fetchRecipeResult check refusedAsGuest themselves;
+    // fetchCatalog leaves it to its callers (next test).
+    const optional = app.fetches.filter((f) => OPTIONAL_AUTH_ROUTES.some((r) => r.test(f.target)));
+    expect(optional).toHaveLength(3);
+    expect(optional.filter((f) => !f.at.startsWith('modules/recipesApi.js:')).map(label)).toEqual(
+      [],
+    );
+  });
+
+  it('reads a guest answer wherever the catalog is fetched', () => {
+    const fromRecipesApi = (stmt) => /(^|\/)recipesApi(\.js)?$/.test(stmt.source?.value ?? '');
+    const imports = (program, name) =>
+      program.node.body.some(
+        (s) =>
+          s.type === 'ImportDeclaration' &&
+          s.specifiers.some((spec) => (spec.imported?.name ?? spec.imported?.value) === name),
+      );
+    const files = Object.values(app.sources).filter(({ program }) => program);
+    // A namespace import or a re-export would hide a call of fetchCatalog.
+    const hidden = files.filter(({ program }) =>
+      program.node.body.some(
+        (s) =>
+          fromRecipesApi(s) &&
+          (s.type !== 'ImportDeclaration' ||
+            s.specifiers.some((spec) => spec.type === 'ImportNamespaceSpecifier')),
+      ),
+    );
+    expect(hidden.map(({ file }) => file)).toEqual([]);
+    const callers = files.filter(({ program }) => imports(program, 'fetchCatalog'));
+    expect(callers.map(({ file }) => file).sort()).toEqual([
+      'hooks/useFilteredCatalog.js',
+      'modules/catalogLoad.js',
+    ]);
+    expect(
+      callers.filter(({ program }) => !imports(program, 'refusedAsGuest')).map(({ file }) => file),
+    ).toEqual([]);
   });
 
   it('writes the Bearer scheme in the helper only', () => {
@@ -367,5 +427,108 @@ describe('the analysis behind the guard', () => {
     });
     expect(/Bearer\s/.test(sources['a.js'].code)).toBe(false);
     expect(/Bearer\s/.test(sources['b.js'].code)).toBe(true);
+  });
+});
+
+describe('the guardSession check', () => {
+  const HELPER = 'export const jsonAuthHeaders = (t) => t;\n';
+  const GUARD = 'export function guardSession(token, call) {\n  return call;\n}\n';
+  const head =
+    "import { jsonAuthHeaders } from './authHeaders';\nimport { guardSession } from './sessionExpiry';\n";
+  const call = (token = 't') => `fetch(\`/inventory\`, { headers: jsonAuthHeaders(${token}) })`;
+  const run = (sources) =>
+    analyze({ 'modules/authHeaders.js': HELPER, [GUARD_FILE]: GUARD, ...sources });
+  // Each fetch of the sources, as `line: why it is not guarded` (null when it is).
+  const guardsIn = (sources) =>
+    run(sources).fetches.map((f) => `${f.at.split(':')[1]}: ${f.guard}`);
+
+  it('accepts a direct call, a renamed import, a namespace and a re-export', () => {
+    const sources = {
+      'modules/index.js': "export { guardSession as guard } from './sessionExpiry';\n",
+      'modules/api.js': `${head}import { guardSession as g } from './sessionExpiry';\nimport * as session from './sessionExpiry';\nimport { guard } from './index';\nexport const a = (t) => guardSession(t, ${call()});\nexport const b = (t) => g(t, ${call()});\nexport const c = (t) => session.guardSession(t, ${call()}, { abandon: false });\nexport const d = (t) => guard(t, ${call()});\nexport const e = async (user) => (await guardSession(user.token, ${call('user.token')})).json();\n`,
+    };
+    expect(guardsIn(sources)).toEqual(['6: null', '7: null', '8: null', '9: null', '10: null']);
+    expect(run(sources).guardProblems).toEqual([]);
+  });
+
+  it('reports a fetch outside guardSession, held in a variable, awaited, chained or under a conditional', () => {
+    const sources = {
+      'modules/api.js': `${head}export const a = (t) => ${call()};\nexport const b = async (t) => {\n  const p = ${call()};\n  return guardSession(t, p);\n};\nexport const c = async (t) => guardSession(t, await ${call()});\nexport const d = (t) => guardSession(t, ${call()}.then((r) => r));\nexport const e = (t, x) => guardSession(t, x ? ${call()} : null);\nexport const f = (t, x) => guardSession(t, x && ${call()});\n`,
+    };
+    expect(guardsIn(sources)).toEqual([
+      '3: fetch outside guardSession',
+      '5: fetch held in a variable',
+      '8: fetch awaited outside guardSession',
+      '9: fetch chained outside guardSession',
+      '10: fetch under a conditional',
+      '11: fetch under a conditional',
+    ]);
+  });
+
+  it('reports another token, spread arguments and the fetch in another place', () => {
+    const sources = {
+      'modules/api.js': `${head}export const a = (t, u) => guardSession(u, ${call()});\nexport const b = (t, args) => guardSession(...args, ${call()});\nexport const c = (t) => guardSession(${call()}, t);\nexport const d = (t) => guardSession(t, fetch('/inventory', { headers: { a: 1 } }));\n`,
+    };
+    expect(guardsIn(sources)).toEqual([
+      '3: guardSession checks u, the headers send t',
+      '4: spread arguments to guardSession',
+      '5: fetch is not the second argument of guardSession',
+      '6: guardSession checks t, the headers send no helper token',
+    ]);
+  });
+
+  it('reports a local guardSession, call, apply and a computed namespace access', () => {
+    const sources = {
+      'modules/api.js': `${head}import * as session from './sessionExpiry';\nexport const a = (t) => {\n  const guardSession = (x, p) => p;\n  return guardSession(t, ${call()});\n};\nexport const b = (t) => guardSession.call(null, t, ${call()});\nexport const c = (t) => guardSession.apply(null, [t, ${call()}]);\nconst name = 'guardSession';\nexport const d = (t) => session[name](t, ${call()});\nexport const e = guardSession;\n`,
+      'modules/other.js':
+        "import { jsonAuthHeaders } from './authHeaders';\nfunction guardSession(t, p) {\n  return p;\n}\nexport const f = (t) => guardSession(t, fetch('/inventory', { headers: jsonAuthHeaders(t) }));\n",
+    };
+    expect(guardsIn(sources)).toEqual([
+      '6: guardSession is not the one of modules/sessionExpiry.js',
+      '8: fetch passed through call or apply',
+      '9: fetch outside guardSession',
+      '11: fetch outside guardSession',
+      '5: guardSession is not the one of modules/sessionExpiry.js',
+    ]);
+    expect(run(sources).guardProblems.sort()).toEqual([
+      'modules/api.js:11: computed access to a namespace import',
+      'modules/api.js:12: guardSession used other than by a direct call',
+      'modules/api.js:8: guardSession used other than by a direct call',
+      'modules/api.js:9: guardSession used other than by a direct call',
+    ]);
+  });
+
+  // Security review of the same change: two names spelled alike, or a call
+  // that may answer another token, passed on their text.
+  it('compares the tokens by binding, not by name', () => {
+    const sources = {
+      'modules/api.js': `${head}export const a = (token) => {\n  const h = jsonAuthHeaders(token);\n  return (token) => guardSession(token, fetch('/inventory', { headers: h }));\n};\nexport const b = () => guardSession(getToken(), fetch('/inventory', { headers: jsonAuthHeaders(getToken()) }));\nexport const c = (user) => guardSession(user.token, fetch('/inventory', { headers: jsonAuthHeaders(user.token) }));\n`,
+    };
+    expect(guardsIn(sources)).toEqual([
+      '5: guardSession checks token, the headers send token',
+      '7: guardSession checks getToken(), not a name or a member of one',
+      '8: null',
+    ]);
+  });
+
+  it('reports a fetch bound in the file and a computed global, and finds self.fetch', () => {
+    const result = run({
+      'modules/a.js':
+        "import { fetch } from 'expo/fetch';\nexport const a = (t) => fetch('/inventory', { headers: t });\n",
+      'modules/b.js':
+        "export const b = (name) => globalThis[name]('/inventory');\nexport const c = () => self.fetch('/inventory');\n",
+    });
+    expect(result.fetchAliases).toEqual([
+      'modules/a.js:1: fetch bound in the file',
+      'modules/b.js:1: computed access to globalThis',
+    ]);
+    expect(result.fetches.map((f) => f.at)).toEqual(['modules/b.js:2']);
+  });
+
+  it('names the function that holds a fetch', () => {
+    const sources = {
+      'modules/api.js': `${head}export async function fetchSessionUser(t) {\n  return ${call()};\n}\nexport const other = (t) => ${call()};\n`,
+    };
+    expect(run(sources).fetches.map((f) => f.inFunction)).toEqual(['fetchSessionUser', 'other']);
   });
 });

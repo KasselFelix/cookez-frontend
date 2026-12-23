@@ -40,7 +40,7 @@ export default function UserDashboardScreen({ navigation }) {
 
   // The catalog has its own list in the slice: a ResultScreen search never
   // empties or replaces it.
-  const { recipes, isLoading, loadError, sessionExpired, reload } = useCatalogRecipes();
+  const { recipes, isLoading, loadError, reload } = useCatalogRecipes();
   const recentlyViewed = useRecentlyViewed(user?.token);
 
   const [activeFilter, setActiveFilter] = useState('All');
@@ -51,11 +51,7 @@ export default function UserDashboardScreen({ navigation }) {
   const [excludedOrigins, setExcludedOrigins] = useState([]);
   const [filtersModalVisible, setFiltersModalVisible] = useState(false);
 
-  const {
-    isSearching,
-    searchResults,
-    sessionExpired: searchSessionExpired,
-  } = useRecipeSearch(searchQuery);
+  const { isSearching, searchResults } = useRecipeSearch(searchQuery);
   // With a tag or origin filter, the list comes from the server, which reaches
   // past the 200 recipes of the catalog. Asked once the panel is closed.
   const filtered = useFilteredCatalog(
@@ -133,7 +129,7 @@ export default function UserDashboardScreen({ navigation }) {
   if (recipes.length === 0) {
     if (isLoading) return <DashboardLoading />;
     // Cache cold AND fetch failed.
-    if (loadError) return <DashboardLoadError onRetry={reload} sessionExpired={sessionExpired} />;
+    if (loadError) return <DashboardLoadError onRetry={reload} />;
     // Loaded, and the database really has no recipe.
     return <DashboardEmpty onAddRecipe={() => navigation.navigate('AddRecipe')} />;
   }
@@ -224,11 +220,7 @@ export default function UserDashboardScreen({ navigation }) {
                   color: css.palette.neutral500,
                 }}
               >
-                {t(
-                  filtered.sessionExpired
-                    ? 'userDashboard.error.sessionExpired'
-                    : 'userDashboard.error.title',
-                )}
+                {t('userDashboard.error.title')}
               </Text>
               <TouchableOpacity
                 onPress={filtered.retry}
@@ -262,11 +254,7 @@ export default function UserDashboardScreen({ navigation }) {
                   color: css.palette.neutral500,
                 }}
               >
-                {t(
-                  isSearching && searchSessionExpired
-                    ? 'userDashboard.error.sessionExpired'
-                    : 'userDashboard.emptyFilter',
-                )}
+                {t('userDashboard.emptyFilter')}
               </Text>
             </View>
           ) : (

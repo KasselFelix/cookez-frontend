@@ -10,6 +10,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import addressIp from '../modules/addressIp';
 import { authHeaders } from '../modules/authHeaders';
+import { guardSession } from '../modules/sessionExpiry';
 import { setUnread } from '../reducers/notifications';
 
 /**
@@ -26,9 +27,12 @@ export default function useUnreadNotifications(token) {
       let cancelled = false;
       (async () => {
         try {
-          const res = await fetch(`${addressIp}/notifications?limit=1`, {
-            headers: authHeaders(token),
-          });
+          const res = await guardSession(
+            token,
+            fetch(`${addressIp}/notifications?limit=1`, {
+              headers: authHeaders(token),
+            }),
+          );
           const data = await res.json();
           if (!cancelled && data?.result && typeof data.unread === 'number') {
             dispatch(setUnread(data.unread));
