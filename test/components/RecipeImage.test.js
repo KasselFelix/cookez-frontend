@@ -30,6 +30,22 @@ describe('RecipeImage', () => {
     expect(screen.queryByTestId('recipe-image')).toBeNull();
   });
 
+  // A public profile tile is only its picture: without the name, a recipe without a photo was
+  // read "No photo yet for this recipe", like every other one.
+  it('gives the placeholder the recipe name for a screen reader', async () => {
+    await render(<RecipeImage source={null} accessibilityLabel="Ratatouille" />);
+    expect(screen.getByTestId('recipe-image-placeholder').props.accessibilityLabel).toBe(
+      'Ratatouille',
+    );
+  });
+
+  it('keeps the "no photo" label when no name is given', async () => {
+    await render(<RecipeImage source={null} />);
+    expect(screen.getByTestId('recipe-image-placeholder').props.accessibilityLabel).toBe(
+      'No photo for this recipe yet',
+    );
+  });
+
   it('falls back to the placeholder when the photo fails to load', async () => {
     await render(<RecipeImage source={{ uri: 'https://example.com/missing.jpg' }} />);
     await fireEvent(screen.getByTestId('recipe-image'), 'error', {

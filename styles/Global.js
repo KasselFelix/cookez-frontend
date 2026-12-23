@@ -66,6 +66,10 @@ const palette = {
   errorBg: '#fee2e2',
   warning: '#f59e0b',
   warningBg: '#fef3c7',
+  // Warning as an icon or a dot ("expires soon"): 3:1 or more on surfaceCard, background and
+  // warningBg in every theme. `warning` (1.8 to 2.2:1) and accent500 (1.1 to 2.3:1, teal in
+  // peach) are too pale for that on the light themes.
+  warningInk: '#b45309',
   favorite: '#c0392b', // saved/loved semantic — distinct from error red
 
   // Always

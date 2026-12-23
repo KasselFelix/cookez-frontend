@@ -28,19 +28,18 @@ export default function ExpiryAlert({ ingredients = [] }) {
     <Animatable.View
       animation="fadeInDown"
       duration={400}
-      // Soft amber background + amber left border = standard warning treatment.
-      // Falls back to a hardcoded hex only if the palette lacks a warningBg
-      // token (defensive — current Global.js provides one).
+      // Soft amber background + amber left border = standard warning treatment. warningInk, not
+      // accent500: the border and the icon must read at 3:1 on warningBg in every theme.
       style={[
         styles.alert,
         {
-          backgroundColor: css.palette.warningBg || '#FFF3CD',
-          borderLeftColor: css.palette.accent500,
+          backgroundColor: css.palette.warningBg,
+          borderLeftColor: css.palette.warningInk,
         },
       ]}
       accessibilityRole="alert"
     >
-      <FontAwesome name="exclamation-triangle" size={18} color={css.palette.accent500} />
+      <FontAwesome name="exclamation-triangle" size={18} color={css.palette.warningInk} />
       <View style={styles.body}>
         <Text
           style={[

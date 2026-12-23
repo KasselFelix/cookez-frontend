@@ -137,6 +137,15 @@ describe('PublicProfileScreen, tag chips', () => {
     expect(screen.getByLabelText('Soupe')).toBeTruthy();
   });
 
+  // The tiles have no title: the picture's label is all a screen reader says. Without a photo,
+  // it said "no photo yet" for every recipe.
+  it('names a recipe without a photo by its title', async () => {
+    await renderWithRecipes([{ _id: 'r4', title: 'Gratin', image: null, tags: [] }]);
+
+    const tile = await screen.findByLabelText('Gratin');
+    expect(tile.props.testID).toBe('recipe-image-placeholder');
+  });
+
   it('shows no chip row when no recipe has a tag', async () => {
     await renderWithRecipes([
       { _id: 'r3', title: 'Soupe', image: 'https://img.invalid/soupe.jpg' },

@@ -13,12 +13,14 @@ import { useTheme } from '../../contexts/ThemeProvider';
 import useT from '../../i18n/useT';
 
 /**
- * @param {{ iconSize?: number, style?: any, testID?: string }} props
+ * @param {{ iconSize?: number, style?: any, accessibilityLabel?: string, testID?: string }} props
  *   iconSize: icon size in points (the medallion is twice as large).
+ *   accessibilityLabel: what the photo would be (the recipe name); without it, "no photo yet".
  */
 export default function RecipeImagePlaceholder({
   iconSize = 40,
   style,
+  accessibilityLabel,
   testID = 'recipe-image-placeholder',
 }) {
   const css = useTheme();
@@ -29,7 +31,7 @@ export default function RecipeImagePlaceholder({
       testID={testID}
       accessible
       accessibilityRole="image"
-      accessibilityLabel={t('recipe.image.placeholder')}
+      accessibilityLabel={accessibilityLabel || t('recipe.image.placeholder')}
       colors={css.card.placeholderGradient}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
