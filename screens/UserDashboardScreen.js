@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 
 import CategoryFilterBar from '../components/dashboard/CategoryFilterBar';
@@ -20,6 +21,7 @@ import {
 } from '../components/dashboard/DashboardStatus';
 import RecentlyViewedSection from '../components/dashboard/RecentlyViewedSection';
 import FiltersModal from '../components/FiltersModal';
+import StaticScreenStatusBar from '../components/StaticScreenStatusBar';
 import { useTheme } from '../contexts/ThemeProvider';
 import useCatalogRecipes from '../hooks/useCatalogRecipes';
 import useFilteredCatalog from '../hooks/useFilteredCatalog';
@@ -37,6 +39,20 @@ export default function UserDashboardScreen({ navigation }) {
   const t = useT();
   const css = useTheme();
   const tabBarHeight = useTabBarHeight();
+  const insets = useSafeAreaInsets();
+
+  // The hero header scrolls away with the list: the status bar takes the hero
+  // style while the header is behind it, then the theme style over the surface.
+  const headerHeight = useRef(0);
+  const [isHeaderBehindStatusBar, setIsHeaderBehindStatusBar] = useState(true);
+  const handleHeaderLayout = (e) => {
+    headerHeight.current = e.nativeEvent.layout.height;
+  };
+  const handleScroll = (e) => {
+    // The clock sits in the middle of the status bar: that line decides.
+    const headerBottom = headerHeight.current - e.nativeEvent.contentOffset.y;
+    setIsHeaderBehindStatusBar(headerBottom > insets.top / 2);
+  };
 
   // The catalog has its own list in the slice: a ResultScreen search never
   // empties or replaces it.
@@ -139,12 +155,20 @@ export default function UserDashboardScreen({ navigation }) {
       testID="dashboard-screen"
       style={[styles.container, { backgroundColor: css.palette.surface }]}
     >
+      <StaticScreenStatusBar
+        style={isHeaderBehindStatusBar ? css.heroStatusBarStyle : css.statusBarStyle}
+      />
       <ScrollView
+        testID="dashboard-scroll"
         style={styles.container}
         contentContainerStyle={{ paddingBottom: tabBarHeight + css.spacing.lg }}
         showsVerticalScrollIndicator={false}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
       >
         <LinearGradient
+          testID="dashboard-header"
+          onLayout={handleHeaderLayout}
           colors={css.gradient.hero.colors}
           locations={css.gradient.hero.locations}
           style={[

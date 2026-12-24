@@ -233,6 +233,9 @@ const pastelMint = {
   border,
   surface,
   elevation,
+
+  // The mint hero is too pale for white status bar icons.
+  heroStatusBarStyle: 'dark',
 };
 
 export default pastelMint;
