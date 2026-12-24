@@ -632,6 +632,9 @@ const css = {
   // Status bar icons and clock (expo-status-bar style): dark ink on the
   // light surfaces of this theme and the pastel ones.
   statusBarStyle: 'dark',
+  // Same, over the top of gradient.hero: white reads on its deep teal. A theme
+  // with a pale hero sets 'dark'.
+  heroStatusBarStyle: 'light',
 };
 
 export default css;

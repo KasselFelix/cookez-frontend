@@ -1,13 +1,5 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 
 import CategoryFilterBar from '../components/dashboard/CategoryFilterBar';
@@ -18,6 +10,7 @@ import {
   DashboardLoadError,
   DashboardLoading,
 } from '../components/dashboard/DashboardStatus';
+import HeroScrollView from '../components/dashboard/HeroScrollView';
 import RecentlyViewedSection from '../components/dashboard/RecentlyViewedSection';
 import FiltersModal from '../components/FiltersModal';
 import { useTheme } from '../contexts/ThemeProvider';
@@ -26,7 +19,6 @@ import useFilteredCatalog from '../hooks/useFilteredCatalog';
 import useRecentlyViewed from '../hooks/useRecentlyViewed';
 import useRecipeOrigins from '../hooks/useRecipeOrigins';
 import useRecipeSearch from '../hooks/useRecipeSearch';
-import useTabBarHeight from '../hooks/useTabBarHeight';
 import useT from '../i18n/useT';
 import { selectCommunityRecipes } from '../modules/dashboardFilters';
 import { addRecipe } from '../reducers/recipe';
@@ -36,7 +28,6 @@ export default function UserDashboardScreen({ navigation }) {
   const user = useSelector((state) => state.user.value);
   const t = useT();
   const css = useTheme();
-  const tabBarHeight = useTabBarHeight();
 
   // The catalog has its own list in the slice: a ResultScreen search never
   // empties or replaces it.
@@ -139,44 +130,10 @@ export default function UserDashboardScreen({ navigation }) {
       testID="dashboard-screen"
       style={[styles.container, { backgroundColor: css.palette.surface }]}
     >
-      <ScrollView
-        style={styles.container}
-        contentContainerStyle={{ paddingBottom: tabBarHeight + css.spacing.lg }}
-        showsVerticalScrollIndicator={false}
+      <HeroScrollView
+        title={`${greeting}, ${user?.username || t('userDashboard.greeting.fallbackUsername')}`}
+        subtitle={t('userDashboard.greeting.subtitle')}
       >
-        <LinearGradient
-          colors={css.gradient.hero.colors}
-          locations={css.gradient.hero.locations}
-          style={[
-            styles.headerGradient,
-            {
-              paddingBottom: css.spacing.lg,
-              paddingHorizontal: css.spacing.md,
-            },
-          ]}
-        >
-          <Text
-            style={{
-              fontFamily: css.typography.fontHeading,
-              fontSize: css.typography.h2Size,
-              lineHeight: css.typography.h2Line,
-              color: css.palette.white,
-            }}
-          >
-            {greeting}, {user?.username || t('userDashboard.greeting.fallbackUsername')}
-          </Text>
-          <Text
-            style={{
-              fontFamily: css.typography.fontBody,
-              fontSize: css.typography.captionSize,
-              color: css.palette.secondary200,
-              marginTop: css.spacing.xs,
-            }}
-          >
-            {t('userDashboard.greeting.subtitle')}
-          </Text>
-        </LinearGradient>
-
         <RecentlyViewedSection recipes={recentlyViewed} onOpen={navigateToRecipe} />
 
         <DashboardSearchBar
@@ -263,7 +220,7 @@ export default function UserDashboardScreen({ navigation }) {
             ))
           )}
         </View>
-      </ScrollView>
+      </HeroScrollView>
 
       <FiltersModal
         visible={filtersModalVisible}
@@ -285,9 +242,6 @@ export default function UserDashboardScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  headerGradient: {
-    paddingTop: 60,
   },
   filterEmpty: {
     alignItems: 'center',
