@@ -289,18 +289,6 @@ export default function UserDashboardScreen({ navigation }) {
         </View>
       </ScrollView>
 
-      {/* The list would scroll its text under the clock: a band of the surface
-          hides it once the hero, which runs up to the top edge, is gone. */}
-      {!isHeaderBehindStatusBar && (
-        <View
-          testID="dashboard-status-bar-band"
-          style={[
-            styles.statusBarBand,
-            { height: insets.top, backgroundColor: css.palette.surface },
-          ]}
-        />
-      )}
-
       <FiltersModal
         visible={filtersModalVisible}
         onClose={() => setFiltersModalVisible(false)}
@@ -324,13 +312,6 @@ const styles = StyleSheet.create({
   },
   headerGradient: {
     paddingTop: 60,
-  },
-  statusBarBand: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    pointerEvents: 'none',
   },
   filterEmpty: {
     alignItems: 'center',
