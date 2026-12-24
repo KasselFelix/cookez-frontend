@@ -2,11 +2,13 @@
 // list: the clock and icons follow what is behind them, in the five themes.
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { makeRecipeState } from '../factories/recipe';
 import { contrastRatio } from '../helpers/colorDistance';
 import { renderWithProviders } from '../helpers/renderWithProviders';
+import { GUEST_CATALOG_KEY } from '../../modules/catalogLoad';
+import { setCatalogRecipes } from '../../reducers/recipe';
 import UserDashboardScreen from '../../screens/UserDashboardScreen';
 import { THEMES } from '../../styles/themes';
 
@@ -49,12 +51,16 @@ const scrollTo = (y) =>
 
 async function renderDashboard(themeKey) {
   await AsyncStorage.setItem('userTheme', themeKey);
-  await renderWithProviders(<UserDashboardScreen navigation={{ navigate: jest.fn() }} />, {
-    preloadedState: { user: { value: {} }, recipe: makeRecipeState([RECIPE]) },
-  });
+  const { store } = await renderWithProviders(
+    <UserDashboardScreen navigation={{ navigate: jest.fn() }} />,
+    {
+      preloadedState: { user: { value: {} }, recipe: makeRecipeState([RECIPE]) },
+    },
+  );
   await fireEvent(await screen.findByTestId('dashboard-header'), 'layout', {
     nativeEvent: { layout: { x: 0, y: 0, width: 320, height: HEADER_HEIGHT } },
   });
+  return store;
 }
 
 beforeEach(async () => {
@@ -98,6 +104,34 @@ describe('UserDashboardScreen status bar', () => {
 
     await scrollTo(HEADER_HEIGHT - 20);
     expect(mockStatusBar).toHaveBeenLastCalledWith({ style: 'dark' });
+  });
+
+  it('returns to the theme style while iOS bounces the hero below the clock', async () => {
+    await renderDashboard('light');
+
+    await scrollTo(-20);
+    expect(mockStatusBar).toHaveBeenLastCalledWith({ style: 'light' });
+
+    await scrollTo(-21);
+    expect(mockStatusBar).toHaveBeenLastCalledWith({ style: 'dark' });
+
+    await scrollTo(0);
+    expect(mockStatusBar).toHaveBeenLastCalledWith({ style: 'light' });
+  });
+
+  // A diet or an allergy saved from the profile loads the catalog again: the
+  // list goes away, then comes back at the top without a scroll event.
+  it('starts over the hero again when the list comes back after a reload', async () => {
+    const store = await renderDashboard('light');
+    await scrollTo(HEADER_HEIGHT);
+    expect(mockStatusBar).toHaveBeenLastCalledWith({ style: 'dark' });
+
+    await act(async () => store.dispatch(setCatalogRecipes([RECIPE], 'someone else')));
+    expect(screen.queryByTestId('dashboard-scroll')).toBeNull();
+
+    await act(async () => store.dispatch(setCatalogRecipes([RECIPE], GUEST_CATALOG_KEY)));
+    expect(screen.getByTestId('dashboard-scroll')).toBeTruthy();
+    expect(mockStatusBar).toHaveBeenLastCalledWith({ style: 'light' });
   });
 
   it.each(Object.keys(EXPECTED))('keeps white icons for a hero dark enough: %s', (themeKey) => {

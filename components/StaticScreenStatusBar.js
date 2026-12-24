@@ -6,7 +6,7 @@
 // whatever the theme. Each of them states the style that suits its top edge
 // instead: `dark` by default (light screens), `light` for a dark header
 // (CommentScreen's teal hero). A themed screen with a coloured header passes
-// the theme's own style for it (UserDashboardScreen, `heroStatusBarStyle`).
+// the theme's own style for it (HeroScrollView, `heroStatusBarStyle`).
 //
 // Rendered only while the screen is focused: a tab or a screen left under the
 // stack unmounts it, and the theme style comes back (expo-status-bar applies
