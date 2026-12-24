@@ -1,6 +1,7 @@
 // The dashboard hero runs under the status bar, then scrolls away with the
 // list: the clock and icons follow what is behind them, in the five themes.
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
@@ -99,6 +100,27 @@ describe('UserDashboardScreen status bar', () => {
     await scrollTo(HEADER_HEIGHT - 20);
     expect(mockStatusBar).toHaveBeenLastCalledWith({ style: 'dark' });
   });
+
+  it.each(Object.keys(EXPECTED))(
+    'hides the list behind the clock once the hero is gone, in the %s theme',
+    async (themeKey) => {
+      await renderDashboard(themeKey);
+      expect(screen.queryByTestId('dashboard-status-bar-band')).toBeNull();
+
+      await scrollTo(HEADER_HEIGHT);
+      const band = screen.getByTestId('dashboard-status-bar-band');
+      expect(StyleSheet.flatten(band.props.style)).toMatchObject({
+        position: 'absolute',
+        top: 0,
+        height: 40,
+        backgroundColor: THEMES[themeKey].palette.surface,
+        pointerEvents: 'none',
+      });
+
+      await scrollTo(0);
+      expect(screen.queryByTestId('dashboard-status-bar-band')).toBeNull();
+    },
+  );
 
   it.each(Object.keys(EXPECTED))('keeps white icons for a hero dark enough: %s', (themeKey) => {
     const css = THEMES[themeKey];
