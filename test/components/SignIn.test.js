@@ -1,7 +1,9 @@
 // SignIn: a failed sign-in shows its error inside the modal,
 // where a toast would stay hidden, and typing again clears it.
 import React from 'react';
-import { fireEvent, screen } from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import * as SecureStore from 'expo-secure-store';
 
 import { renderWithProviders } from '../helpers/renderWithProviders';
 import { mockFetchError, mockFetchJson } from '../mocks/api';
@@ -11,14 +13,49 @@ import SignIn from '../../components/SignIn';
 const pressButton = (label) => fireEvent(screen.getByRole('button', { name: label }), 'pressOut');
 
 async function openAndSubmit() {
-  await renderWithProviders(<SignIn navigation={{ reset: jest.fn(), navigate: jest.fn() }} />);
+  const view = await renderWithProviders(
+    <SignIn navigation={{ reset: jest.fn(), navigate: jest.fn() }} />,
+  );
   await pressButton('SIGN IN');
   await fireEvent.changeText(await screen.findByTestId('login-username'), 'chef');
   await fireEvent.changeText(screen.getByTestId('login-password'), 'wrong');
   await pressButton('Signin');
+  return view;
 }
 
+const signedIn = { result: true, userLogged: { username: 'chef', token: 'tok-1' } };
+
 describe('SignIn', () => {
+  it('keeps the token in the encrypted store only', async () => {
+    mockFetchJson(signedIn);
+    const { store } = await openAndSubmit();
+
+    await waitFor(async () => expect(await SecureStore.getItemAsync('userToken')).toBe('tok-1'));
+    expect(store.getState().user.value.token).toBe('tok-1');
+    const inClear = await AsyncStorage.multiGet(await AsyncStorage.getAllKeys());
+    expect(JSON.stringify(inClear)).not.toContain('tok-1');
+  });
+
+  it('signs in even when the token cannot be stored', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    SecureStore.setItemAsync.mockRejectedValueOnce(new Error('keystore'));
+    mockFetchJson(signedIn);
+    const { store } = await openAndSubmit();
+
+    await waitFor(() => expect(store.getState().user.value.token).toBe('tok-1'));
+    expect(screen.queryByText('Network error. Please try again.')).toBeNull();
+  });
+
+  // A refused token being removed must see the new session (sessionToken.js
+  // runs the storage accesses one after the other).
+  it('enters the store without waiting for the storage', async () => {
+    SecureStore.setItemAsync.mockImplementationOnce(() => new Promise(() => {}));
+    mockFetchJson(signedIn);
+    const { store } = await openAndSubmit();
+
+    await waitFor(() => expect(store.getState().user.value.token).toBe('tok-1'));
+  });
+
   it('shows the server error in the modal, then clears it on typing', async () => {
     mockFetchJson({ result: false, error: 'User not found or wrong password' });
     await openAndSubmit();

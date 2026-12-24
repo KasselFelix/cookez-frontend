@@ -8,10 +8,9 @@
 //
 // A single sign-out runs at a time: a refused session that arrives while the
 // user is signing out by hand (or several refusals at once) does nothing more.
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
 import { forgetCatalogLoad } from './catalogLoad';
 import { clearCache as clearRecipeCache } from './recipeCache';
+import { removeToken } from './sessionToken';
 import { setComments } from '../reducers/comment';
 import { clearFollow } from '../reducers/follow';
 import { clearIngredients } from '../reducers/ingredient';
@@ -87,7 +86,7 @@ async function run({ dispatch, exit, force = false, stillCurrent }) {
 // The token, then the recipe cache: awaited before the dispatches, so the
 // screens that unmount meanwhile cannot leave the cache write dangling.
 async function clearStorage(force) {
-  for (const clear of [() => AsyncStorage.removeItem('userToken'), clearRecipeCache]) {
+  for (const clear of [removeToken, clearRecipeCache]) {
     try {
       await clear();
     } catch (error) {

@@ -179,7 +179,8 @@ it on mount; the mock makes those reads resolve instantly and deterministically.
 ## Native mocks installed in `test/setup.js`
 
 `react-native-gesture-handler/jestSetup`, `react-native-reanimated` (v4 mock) +
-`react-native-worklets`, `@shopify/react-native-skia`, AsyncStorage, expo-
+`react-native-worklets`, `@shopify/react-native-skia`, AsyncStorage,
+`expo-secure-store` (in memory, emptied before each test), expo-
 localization (pinned to `en`), `@react-native-community/netinfo`,
 `lottie-react-native` + `@lottiefiles/dotlottie-react`,
 `@fortawesome/react-native-fontawesome`, `react-native-popover-view`, and the

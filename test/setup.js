@@ -172,6 +172,29 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 // ---------------------------------------------------------------------------
+// expo-secure-store — the encrypted store of the phone, in memory here and
+// emptied before each test. The functions are jest.fn: a test makes one fail
+// with mockRejectedValueOnce.
+// ---------------------------------------------------------------------------
+jest.mock('expo-secure-store', () => {
+  const values = new Map();
+  return {
+    WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'whenUnlockedThisDeviceOnly',
+    getItemAsync: jest.fn(async (key) => values.get(key) ?? null),
+    setItemAsync: jest.fn(async (key, value) => {
+      values.set(key, value);
+    }),
+    deleteItemAsync: jest.fn(async (key) => {
+      values.delete(key);
+    }),
+    __clear: () => values.clear(),
+  };
+});
+beforeEach(() => {
+  require('expo-secure-store').__clear();
+});
+
+// ---------------------------------------------------------------------------
 // expo-localization — `getLocales()` drives the i18n 'system' mode. Pin it
 // to English so 'system' resolves deterministically in tests.
 // ---------------------------------------------------------------------------

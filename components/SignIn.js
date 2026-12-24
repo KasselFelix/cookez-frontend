@@ -2,10 +2,10 @@ import { useState, useEffect } from 'react';
 import { Modal, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useDispatch, useSelector } from 'react-redux';
 import addressIp from '../modules/addressIp';
 import { enterApp } from '../modules/sessionNavigation';
+import { storeToken } from '../modules/sessionToken';
 import { addUserToStore } from '../reducers/user';
 import buttonStyles from '../styles/Button';
 import css from '../styles/Global';
@@ -55,9 +55,11 @@ export default function SignIn({ navigation }) {
       }
       const data = await response.json();
       if (data.result) {
-        await AsyncStorage.setItem('userToken', data.userLogged.token);
         setSubmitted(true);
+        // In the store first: a refused token being removed meanwhile must see
+        // the new session, or it would sign it out.
         dispatch(addUserToStore(data.userLogged));
+        await storeToken(data.userLogged.token);
       } else {
         setError(data.error || t('common.error'));
       }

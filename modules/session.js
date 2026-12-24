@@ -1,8 +1,7 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
 import addressIp from './addressIp';
 import { authHeaders, jsonAuthHeaders } from './authHeaders';
 import { guardSession, isSessionRefusal, reportRefusedToken } from './sessionExpiry';
+import { readToken } from './sessionToken';
 import { addUserToStore } from '../reducers/user';
 
 /**
@@ -43,7 +42,7 @@ export async function fetchSessionUser(token) {
  * @returns {Promise<void>}
  */
 export async function restoreSession({ dispatch, getState }) {
-  const token = await AsyncStorage.getItem('userToken');
+  const token = await readToken();
   if (!token) return;
   const session = await fetchSessionUser(token);
   if (getState().user.value?.token) return;

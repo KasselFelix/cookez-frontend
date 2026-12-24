@@ -1,6 +1,6 @@
 // The session token goes in the Authorization header only, and the
 // auto-login reports a stored token refused on the server's 401 only.
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
 
 import { fetchSessionUser, recordRecipeView, restoreSession } from '../../modules/session';
 import { setSessionExpiryHandler } from '../../modules/sessionExpiry';
@@ -69,14 +69,13 @@ describe('fetchSessionUser', () => {
 describe('restoreSession', () => {
   let refusals;
 
-  beforeEach(async () => {
-    await AsyncStorage.clear();
+  beforeEach(() => {
     refusals = [];
     setSessionExpiryHandler((refusal) => refusals.push(refusal));
   });
 
   it('signs the stored token back in', async () => {
-    await AsyncStorage.setItem('userToken', 'stored-token');
+    await SecureStore.setItemAsync('userToken', 'stored-token');
     global.fetch.mockReturnValue(respond(200, { result: true, user: { username: 'cook' } }));
     const store = makeStore();
 
@@ -87,17 +86,17 @@ describe('restoreSession', () => {
   });
 
   it('reports a refused token at startup, and leaves its removal to the sign-out', async () => {
-    await AsyncStorage.setItem('userToken', 'stale');
+    await SecureStore.setItemAsync('userToken', 'stale');
     global.fetch.mockReturnValue(respond(401, { result: false, error: 'Invalid token' }));
 
     await restoreSession(makeStore());
 
     expect(refusals).toEqual([{ token: 'stale', atStartup: true }]);
-    expect(await AsyncStorage.getItem('userToken')).toBe('stale');
+    expect(await SecureStore.getItemAsync('userToken')).toBe('stale');
   });
 
   it('keeps the token and reports nothing on a network failure', async () => {
-    await AsyncStorage.setItem('userToken', 'stored-token');
+    await SecureStore.setItemAsync('userToken', 'stored-token');
     global.fetch.mockReturnValue(Promise.reject(new Error('offline')));
     const store = makeStore();
 
@@ -105,7 +104,7 @@ describe('restoreSession', () => {
 
     expect(refusals).toEqual([]);
     expect(store.getState().user.value.token).toBeNull();
-    expect(await AsyncStorage.getItem('userToken')).toBe('stored-token');
+    expect(await SecureStore.getItemAsync('userToken')).toBe('stored-token');
   });
 
   it('does nothing without a stored token', async () => {
@@ -122,11 +121,11 @@ describe('restoreSession', () => {
   }
 
   it('reports nothing and keeps the new token when the user signed in meanwhile', async () => {
-    await AsyncStorage.setItem('userToken', 'stale');
+    await SecureStore.setItemAsync('userToken', 'stale');
     const store = makeStore();
     signInDuring(store, () => {
       // The sign-in stored its own token.
-      AsyncStorage.setItem('userToken', 'new-token');
+      SecureStore.setItemAsync('userToken', 'new-token');
       return respond(401, { result: false, error: 'Invalid token' });
     });
 
@@ -134,11 +133,11 @@ describe('restoreSession', () => {
 
     expect(refusals).toEqual([]);
     expect(store.getState().user.value.token).toBe('new-token');
-    expect(await AsyncStorage.getItem('userToken')).toBe('new-token');
+    expect(await SecureStore.getItemAsync('userToken')).toBe('new-token');
   });
 
   it('does not overwrite a sign-in made meanwhile with the older session', async () => {
-    await AsyncStorage.setItem('userToken', 'stored-token');
+    await SecureStore.setItemAsync('userToken', 'stored-token');
     const store = makeStore();
     signInDuring(store, () => respond(200, { result: true, user: { username: 'cook' } }));
 

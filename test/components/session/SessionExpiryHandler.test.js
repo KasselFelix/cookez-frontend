@@ -4,12 +4,13 @@
 // break that.
 import React, { useEffect } from 'react';
 import { Text } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, screen, waitFor } from '@testing-library/react-native';
+import * as SecureStore from 'expo-secure-store';
 
 import SessionExpiryHandler from '../../../components/session/SessionExpiryHandler';
 import { useToast } from '../../../contexts/ToastProvider';
 import { reportRefusedToken } from '../../../modules/sessionExpiry';
+import { storeToken } from '../../../modules/sessionToken';
 import { addUserToStore } from '../../../reducers/user';
 import { makeLoggedOutUserState, makeUserState } from '../../factories/user';
 import { renderWithProviders } from '../../helpers/renderWithProviders';
@@ -60,8 +61,7 @@ beforeEach(async () => {
   mockNav.ready = true;
   mockNav.waiting = [];
   mockNav.reset.mockReset();
-  await AsyncStorage.clear();
-  await AsyncStorage.setItem('userToken', 'tok-1');
+  await SecureStore.setItemAsync('userToken', 'tok-1');
 });
 
 describe('SessionExpiryHandler', () => {
@@ -76,7 +76,7 @@ describe('SessionExpiryHandler', () => {
     expect(mockNav.reset).toHaveBeenCalledTimes(1);
     expect(mockNav.reset).toHaveBeenCalledWith(TO_LOGIN);
     expect(store.getState().user.value.token).toBeNull();
-    expect(await AsyncStorage.getItem('userToken')).toBeNull();
+    expect(await SecureStore.getItemAsync('userToken')).toBeNull();
   });
 
   it('ignores a refusal of an older token', async () => {
@@ -126,11 +126,11 @@ describe('SessionExpiryHandler', () => {
     reportRefusedToken('tok-1', { atStartup: true });
 
     await waitFor(() => expect(mockNav.reset).toHaveBeenCalledWith(TO_LOGIN));
-    expect(await AsyncStorage.getItem('userToken')).toBeNull();
+    expect(await SecureStore.getItemAsync('userToken')).toBeNull();
   });
 
   it('at startup, ignores the refusal once the user signed in by hand', async () => {
-    await AsyncStorage.setItem('userToken', 'tok-2');
+    await SecureStore.setItemAsync('userToken', 'tok-2');
     const { store } = await renderHandler(makeUserState({ token: 'tok-2' }));
 
     reportRefusedToken('tok-1', { atStartup: true });
@@ -138,7 +138,7 @@ describe('SessionExpiryHandler', () => {
 
     expect(mockNav.reset).not.toHaveBeenCalled();
     expect(store.getState().user.value.token).toBe('tok-2');
-    expect(await AsyncStorage.getItem('userToken')).toBe('tok-2');
+    expect(await SecureStore.getItemAsync('userToken')).toBe('tok-2');
   });
 
   // A slow refusal at startup: the user signs in while the refused token is
@@ -146,28 +146,27 @@ describe('SessionExpiryHandler', () => {
   it('at startup, keeps a session signed in while the storage is cleared', async () => {
     const { store } = await renderHandler(makeLoggedOutUserState());
     let releaseRemoval;
-    const realRemove = AsyncStorage.removeItem;
-    jest.spyOn(AsyncStorage, 'removeItem').mockImplementationOnce(
-      (key) =>
+    SecureStore.deleteItemAsync.mockImplementationOnce(
+      () =>
         new Promise((resolve) => {
-          releaseRemoval = () => resolve(realRemove(key));
+          releaseRemoval = resolve;
         }),
     );
 
     reportRefusedToken('tok-1', { atStartup: true });
     await waitFor(() => expect(releaseRemoval).toBeDefined());
-    // SignIn: the token is stored, then the user enters the store.
-    await AsyncStorage.setItem('userToken', 'tok-2');
+    // SignIn: the user enters the store, then the token is stored (it waits
+    // for the removal under way).
     await act(async () => {
       store.dispatch(addUserToStore(makeUserState({ token: 'tok-2' }).value));
     });
+    storeToken('tok-2');
     releaseRemoval();
     await flush();
 
     expect(mockNav.reset).not.toHaveBeenCalled();
     expect(store.getState().user.value.token).toBe('tok-2');
-    expect(await AsyncStorage.getItem('userToken')).toBe('tok-2');
-    jest.restoreAllMocks();
+    expect(await SecureStore.getItemAsync('userToken')).toBe('tok-2');
   });
 
   it('hides the toast the screen left showed', async () => {

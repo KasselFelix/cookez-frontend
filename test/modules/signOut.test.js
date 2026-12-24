@@ -2,6 +2,7 @@
 // session the server refused. It empties everything the account left, leaves
 // the signed-in screens before emptying the slices, and runs once at a time.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
 
 import { getCachedResult, setCachedResult } from '../../modules/recipeCache';
 import { signOut } from '../../modules/signOut';
@@ -45,7 +46,7 @@ function filledStore() {
 }
 
 async function fillStorage() {
-  await AsyncStorage.setItem('userToken', 'token-1');
+  await SecureStore.setItemAsync('userToken', 'token-1');
   await setCachedResult(CACHE_INPUT, { result: true, recipes: [] });
 }
 
@@ -77,7 +78,7 @@ describe('signOut', () => {
 
     await expect(signOut({ dispatch: store.dispatch, exit })).resolves.toBe(true);
 
-    expect(await AsyncStorage.getItem('userToken')).toBeNull();
+    expect(await SecureStore.getItemAsync('userToken')).toBeNull();
     expect(await getCachedResult(CACHE_INPUT)).toBeNull();
     expect(slicesOf(store)).toEqual(slicesOf(makeStore()));
     expect(store.getState().locale.value.lang).toBe('fr');
@@ -102,7 +103,7 @@ describe('signOut', () => {
     const store = filledStore();
     const before = slicesOf(store);
     const exit = jest.fn();
-    jest.spyOn(AsyncStorage, 'removeItem').mockRejectedValueOnce(new Error('disk full'));
+    SecureStore.deleteItemAsync.mockRejectedValueOnce(new Error('disk full'));
 
     await expect(signOut({ dispatch: store.dispatch, exit })).rejects.toThrow('disk full');
 
@@ -117,7 +118,7 @@ describe('signOut', () => {
     await fillStorage();
     const store = filledStore();
     const exit = jest.fn();
-    jest.spyOn(AsyncStorage, 'removeItem').mockRejectedValueOnce(new Error('disk full'));
+    SecureStore.deleteItemAsync.mockRejectedValueOnce(new Error('disk full'));
     jest.spyOn(console, 'warn').mockImplementation(() => {});
 
     await expect(signOut({ dispatch: store.dispatch, exit, force: true })).resolves.toBe(true);
@@ -133,10 +134,7 @@ describe('signOut', () => {
     const store = filledStore();
     const exit = jest.fn();
     const removal = deferred();
-    const realRemove = AsyncStorage.removeItem;
-    jest
-      .spyOn(AsyncStorage, 'removeItem')
-      .mockImplementationOnce((key) => removal.promise.then(() => realRemove(key)));
+    SecureStore.deleteItemAsync.mockImplementationOnce(() => removal.promise);
 
     const refusedToken = store.getState().user.value.token;
     const byHand = signOut({ dispatch: store.dispatch, exit });
@@ -161,11 +159,9 @@ describe('signOut', () => {
     const store = filledStore();
     const exit = jest.fn();
     const removal = deferred();
-    jest
-      .spyOn(AsyncStorage, 'removeItem')
-      .mockImplementationOnce(() =>
-        removal.promise.then(() => Promise.reject(new Error('disk full'))),
-      );
+    SecureStore.deleteItemAsync.mockImplementationOnce(() =>
+      removal.promise.then(() => Promise.reject(new Error('disk full'))),
+    );
 
     const refusedToken = store.getState().user.value.token;
     const byHand = signOut({ dispatch: store.dispatch, exit });
