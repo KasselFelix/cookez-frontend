@@ -64,6 +64,18 @@ describe('readToken', () => {
     expect(await readToken()).toBeNull();
     expect(await readToken()).toBe('tok-1');
   });
+
+  // The clear copy outlived a sign-in whose removal of it failed.
+  it('never replaces a token it could not read with the clear copy', async () => {
+    await SecureStore.setItemAsync('userToken', 'tok-new');
+    await AsyncStorage.setItem('userToken', 'tok-old');
+    SecureStore.getItemAsync.mockRejectedValueOnce(new Error('keystore'));
+
+    expect(await readToken()).toBeNull();
+
+    expect(await readToken()).toBe('tok-new');
+    expect(await inClear()).toBeNull();
+  });
 });
 
 describe('storeToken', () => {
@@ -71,9 +83,19 @@ describe('storeToken', () => {
     await storeToken('tok-1');
 
     expect(SecureStore.setItemAsync).toHaveBeenCalledWith('userToken', 'tok-1', {
-      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+      keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
     });
     expect(await inClear()).toBeNull();
+  });
+
+  it('leaves no previous session behind when the write fails', async () => {
+    await SecureStore.setItemAsync('userToken', 'tok-previous');
+    await AsyncStorage.setItem('userToken', 'tok-older');
+    SecureStore.setItemAsync.mockRejectedValueOnce(new Error('keystore'));
+
+    await expect(storeToken('tok-new')).resolves.toBeUndefined();
+
+    expect(await readToken()).toBeNull();
   });
 
   // The move is held while it writes the old token, the moment a sign-in
