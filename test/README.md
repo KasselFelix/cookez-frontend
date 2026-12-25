@@ -37,6 +37,7 @@ test/
   hooks/useT.test.js             # reference: hook test with preloaded locale
   security/authHeader.test.js    # static guard: token and username out of request bodies
   security/helpers/bodyAnalysis.js  # its analysis (AST), apart from the tests
+  security/tokenStorage.test.js  # static guard: token in the encrypted store only
 ```
 
 A new guard case is seen red on the previous analysis by stashing the helper

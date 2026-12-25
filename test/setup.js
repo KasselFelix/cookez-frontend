@@ -179,7 +179,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 jest.mock('expo-secure-store', () => {
   const values = new Map();
   return {
-    WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'whenUnlockedThisDeviceOnly',
+    AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 'afterFirstUnlockThisDeviceOnly',
     getItemAsync: jest.fn(async (key) => values.get(key) ?? null),
     setItemAsync: jest.fn(async (key, value) => {
       values.set(key, value);
