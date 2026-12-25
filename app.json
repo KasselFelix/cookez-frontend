@@ -47,6 +47,12 @@
       ],
       "expo-font",
       "expo-localization",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "@react-native-community/datetimepicker",
       [
         "expo-location",
