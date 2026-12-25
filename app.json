@@ -2,14 +2,13 @@
   "expo": {
     "name": "Cookez",
     "slug": "cookez",
-    "version": "2.0.0",
-    "privacy": "hidden",
+    "version": "2.1.0",
     "runtimeVersion": "2.2.0",
     "updates": {
       "url": "https://u.expo.dev/ffa99151-e290-4b35-a40f-aafbf548676b"
     },
     "orientation": "portrait",
-    "icon": "./assets/logo/cook.png",
+    "icon": "./assets/images/icon.png",
     "scheme": "cookez",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -21,8 +20,10 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#F2EDE7",
-        "foregroundImage": "./assets/images/android-icon-foreground.png"
+        "backgroundColor": "#FFC94D",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.v2.cookez"
