@@ -1,124 +1,109 @@
-// NutritionPill — compact, tappable pill in RecipeScreen's meta row that
-// surfaces calories *per serving* (convention universelle, cohérent
-// avec le NutritionSheet qui affiche aussi par portion fixe).
+// NutritionPill — compact, tappable pill in RecipeScreen's meta row. It shows
+// the calories per serving, like the NutritionSheet it opens.
 //
-// Visual : pill dorée avec halo extérieur + orbes floues qui flottent à
-// l'intérieur (effet "lampe à lave" subtil). Signale le caractère
-// interactif (ouvre la NutritionSheet au tap) sans être agressif.
+// A golden pill with a halo, and soft orbs that drift inside it when it appears
+// (a quiet "lava lamp"): a hint that it can be tapped. Its colours are the
+// accent ramp of the active theme.
 //
-// Architecture :
-//   - Skia natif (Canvas + Shadow + RadialGradient + BlurMask Circle)
-//   - 8 orbes animées via Reanimated 4 (withSequence + withRepeat)
-//   - 100% theme-aware via `useTheme()` — toutes les couleurs viennent
-//     de la rampe accent (accent200/300/400/500) du thème actif.
-//
-// Renvoie null quand `caloriesPerServing` est null pour ne jamais rendre
-// un badge "0 kcal" qui mentirait sur les données.
+// Renders nothing without calories: "0 kcal" would be a lie.
 
 import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
-import {
-  BlurMask,
-  Canvas,
-  Circle,
-  Group,
-  LinearGradient,
-  RadialGradient,
-  RoundedRect,
-  Shadow,
-  rect,
-  rrect,
-  vec,
-} from '@shopify/react-native-skia';
-import {
+import Animated, {
   Easing,
+  interpolate,
+  useAnimatedStyle,
   useSharedValue,
-  withRepeat,
-  withSequence,
   withTiming,
 } from 'react-native-reanimated';
 
 import { useTheme } from '../../contexts/ThemeProvider';
 import useT from '../../i18n/useT';
 
-// Pill dimensions match the other metaPills in RecipeScreen's metaRow.
-// Canvas est plus grand pour laisser de la place au halo extérieur ;
-// les marges négatives sur le Pressable replient l'excédent dans le
-// layout (la layout box = pill size, le glow déborde visuellement).
+// The size of the other pills of the row. The halo spreads over the neighbours
+// without moving them.
 const PILL_W = 90;
 const PILL_H = 24;
-const CANVAS_W = 130;
-const CANVAS_H = 50;
-const PILL_X = (CANVAS_W - PILL_W) / 2;
-const PILL_Y = (CANVAS_H - PILL_H) / 2;
-const PILL_R = PILL_H / 2;
-const PILL_CLIP = rrect(rect(PILL_X, PILL_Y, PILL_W, PILL_H), PILL_R, PILL_R);
+
+const ORB_OPACITY = 0.55;
+
+// The centre of each orb at each stop of its way, from the top left corner of
+// the pill. The last stop is the first one. No two orbs take the same time, so
+// they never move in step.
+const STOPS = [0, 1 / 3, 2 / 3, 1];
+const ORBS = [
+  { color: 'accent300', radius: 6, blur: 2, ms: 6500, x: [0, 45, 19, 0], y: [6, 16, 11, 6] },
+  { color: 'accent500', radius: 7, blur: 3, ms: 7200, x: [58, 0, 39, 58], y: [12, 9, 16, 12] },
+  { color: 'accent400', radius: 9, blur: 4, ms: 6800, x: [-6, 51, 13, -6], y: [9, 13, 6, 9] },
+  { color: 'accent400', radius: 7, blur: 4, ms: 7500, x: [71, 6, 45, 71], y: [13, 6, 11, 13] },
+  { color: 'accent500', radius: 9, blur: 6, ms: 7000, x: [6, 64, 26, 6], y: [11, 9, 16, 11] },
+  { color: 'accent500', radius: 7, blur: 4, ms: 7800, x: [39, 0, 58, 39], y: [10, 13, 6, 10] },
+  { color: 'accent500', radius: 6, blur: 3, ms: 7300, x: [19, 64, 6, 19], y: [7, 15, 11, 7] },
+  { color: 'accent300', radius: 6, blur: 2, ms: 7600, x: [51, 0, 26, 51], y: [12, 9, 13, 12] },
+];
+
+// Light on the top of the pill, warmth at its bottom, in every theme.
+const GLOSS =
+  'linear-gradient(to bottom, rgba(255, 250, 215, 0.45), rgba(255, 250, 215, 0) 30%, ' +
+  'rgba(255, 223, 52, 0) 70%, rgba(255, 223, 52, 0.25))';
 
 function withAlpha(hex, alpha) {
-  if (!hex || !hex.startsWith('#') || hex.length !== 7) return hex;
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-// 8 orbes — keyframes 0% → 33% → 66% → loop back to 0%. Amplitudes larges
-// en x (14-91, traverse toute la pill), centrées verticalement autour de
-// y=24 (centre vertical). Durées asynchrones pour éviter la synchro.
-// Positions/r/blur scalées depuis la version preview (140×40 → 90×24).
-const ORBS = [
-  { p: { x: [20, 65, 39], y: [19, 29, 24], d: 6500 }, r: 6, blur: 2, cat: 'warm2' },
-  { p: { x: [78, 20, 59], y: [25, 22, 29], d: 7200 }, r: 7, blur: 3, cat: 'warm1' },
-  { p: { x: [14, 71, 33], y: [22, 26, 19], d: 6800 }, r: 9, blur: 4, cat: 'coolA' },
-  { p: { x: [91, 26, 65], y: [26, 19, 24], d: 7500 }, r: 7, blur: 4, cat: 'coolA' },
-  { p: { x: [26, 84, 46], y: [24, 22, 29], d: 7000 }, r: 9, blur: 6, cat: 'coolB' },
-  { p: { x: [59, 20, 78], y: [23, 26, 19], d: 7800 }, r: 7, blur: 4, cat: 'coolB' },
-  { p: { x: [39, 84, 26], y: [20, 28, 24], d: 7300 }, r: 6, blur: 3, cat: 'warm1' },
-  { p: { x: [71, 20, 46], y: [25, 22, 26], d: 7600 }, r: 6, blur: 2, cat: 'warm2' },
-];
+// How far from its centre an orb is still visible.
+const reachOf = ({ radius, blur }) => radius + 2 * blur;
 
-function useOrbCoords(path) {
-  const cx = useSharedValue(path.x[0]);
-  const cy = useSharedValue(path.y[0]);
-
-  useEffect(() => {
-    const seg = path.d / 3;
-    const ease = Easing.linear;
-
-    cx.value = withRepeat(
-      withSequence(
-        withTiming(path.x[1], { duration: seg, easing: ease }),
-        withTiming(path.x[2], { duration: seg, easing: ease }),
-        withTiming(path.x[0], { duration: seg, easing: ease }),
-      ),
-      -1,
-      false,
-    );
-    cy.value = withRepeat(
-      withSequence(
-        withTiming(path.y[1], { duration: seg, easing: ease }),
-        withTiming(path.y[2], { duration: seg, easing: ease }),
-        withTiming(path.y[0], { duration: seg, easing: ease }),
-      ),
-      -1,
-      false,
-    );
-  }, [cx, cy, path]);
-
-  return { cx, cy };
+// A disc blurred by a Gaussian, as a gradient. One blur before its edge, on the
+// edge and one blur after it, 84 %, 50 % and 16 % of the centre are left; the
+// centre itself fades when the blur nears the radius.
+function softDisc(orb, color) {
+  const { radius, blur } = orb;
+  const centre = ORB_OPACITY * (1 - Math.exp(-(radius ** 2) / (2 * blur ** 2)));
+  const stops = [
+    [0, 1],
+    [radius - blur, 0.84],
+    [radius, 0.5],
+    [radius + blur, 0.16],
+    [reachOf(orb), 0],
+  ].map(
+    ([distance, share]) =>
+      `${withAlpha(color, centre * share)} ${(100 * distance) / reachOf(orb)}%`,
+  );
+  return `radial-gradient(circle closest-side, ${stops.join(', ')})`;
 }
 
 function Orb({ orb, color }) {
-  const { cx, cy } = useOrbCoords(orb.p);
-  // Opacité uniforme — toutes les orbes sont dans la rampe accent (du
-  // même thème), donc on n'a plus besoin du contraste warm/cool extrême
-  // qui justifiait le différentiel d'alpha. Effet plus discret, juste
-  // une texture lumineuse.
+  const progress = useSharedValue(0);
+  const reach = reachOf(orb);
+
+  // Once, then at rest: an endless loop redraws the recipe screen at every frame
+  // and never lets Android's accessibility services settle, for as long as the
+  // recipe stays open. With "reduce motion" on, the orb is at rest from the start.
+  useEffect(() => {
+    progress.value = withTiming(1, {
+      duration: orb.ms,
+      easing: Easing.out(Easing.sin),
+    });
+  }, [progress, orb]);
+
+  const drift = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: interpolate(progress.value, STOPS, orb.x) - reach },
+      { translateY: interpolate(progress.value, STOPS, orb.y) - reach },
+    ],
+  }));
+
   return (
-    <Circle cx={cx} cy={cy} r={orb.r} color={withAlpha(color, 0.55)}>
-      <BlurMask blur={orb.blur} style="normal" />
-    </Circle>
+    <Animated.View
+      style={[
+        styles.orb,
+        { width: 2 * reach, height: 2 * reach, backgroundImage: softDisc(orb, color) },
+        drift,
+      ]}
+    />
   );
 }
 
@@ -128,60 +113,44 @@ export default function NutritionPill({ caloriesPerServing, onPress }) {
 
   if (caloriesPerServing == null) return null;
   const kcal = Math.round(caloriesPerServing);
-
-  // 100% theme-aware — fond, glow et orbes utilisent uniquement la
-  // rampe accent (accent200/300/400/500). Halo doré subtil, plus discret
-  // que la version "UIverse full" (qui mixait bleu/magenta fixes).
-  const colors = {
-    glowNear: css.palette.accent500,
-    glowFar: css.palette.accent400,
-    radialInner: css.palette.accent200,
-    radialOuter: css.palette.accent500,
-    warm1: css.palette.accent500,
-    warm2: css.palette.accent300,
-    coolA: css.palette.accent400,
-    coolB: css.palette.accent500,
-  };
+  const { accent200, accent400, accent500 } = css.palette;
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={t('recipe.nutrition.openSheet')}
-      hitSlop={8}
+      hitSlop={12}
       style={({ pressed }) => [styles.pressable, { opacity: pressed ? 0.85 : 1 }]}
     >
-      <Canvas style={[styles.canvas, { pointerEvents: 'none' }]}>
-        <RoundedRect x={PILL_X} y={PILL_Y} width={PILL_W} height={PILL_H} r={PILL_R}>
-          <Shadow dx={0} dy={0} blur={4} color={withAlpha(colors.glowNear, 0.9)} />
-          <Shadow dx={0} dy={0} blur={14} color={withAlpha(colors.glowFar, 0.4)} />
-          <RadialGradient
-            c={vec(CANVAS_W / 2, CANVAS_H / 2)}
-            r={PILL_W * 0.55}
-            colors={[colors.radialInner, colors.radialOuter]}
-          />
-        </RoundedRect>
-
-        <Group clip={PILL_CLIP}>
-          {ORBS.map((orb, i) => (
-            <Orb key={i} orb={orb} color={colors[orb.cat]} />
+      <View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          styles.halo,
+          {
+            boxShadow: [
+              { offsetX: 0, offsetY: 0, blurRadius: 8, color: withAlpha(accent500, 0.9) },
+              { offsetX: 0, offsetY: 0, blurRadius: 28, color: withAlpha(accent400, 0.7) },
+            ],
+          },
+        ]}
+      >
+        <View
+          testID="nutrition-pill-surface"
+          style={[
+            styles.surface,
+            {
+              backgroundImage: `radial-gradient(circle 49.5px at center, ${accent200}, ${accent500})`,
+            },
+          ]}
+        >
+          {ORBS.map((orb) => (
+            <Orb key={orb.ms} orb={orb} color={css.palette[orb.color]} />
           ))}
-        </Group>
-
-        <RoundedRect x={PILL_X} y={PILL_Y} width={PILL_W} height={PILL_H} r={PILL_R}>
-          <LinearGradient
-            start={vec(PILL_X, PILL_Y)}
-            end={vec(PILL_X, PILL_Y + PILL_H)}
-            colors={[
-              'rgba(255, 250, 215, 0.45)',
-              'rgba(255, 250, 215, 0)',
-              'rgba(255, 223, 52, 0)',
-              'rgba(255, 223, 52, 0.25)',
-            ]}
-            positions={[0, 0.3, 0.7, 1]}
-          />
-        </RoundedRect>
-      </Canvas>
+          <View style={[StyleSheet.absoluteFill, { backgroundImage: GLOSS }]} />
+        </View>
+      </View>
 
       <View style={styles.contentWrap} pointerEvents="none">
         <FontAwesome name="bolt" size={14} color={css.pill.nutritionInk} />
@@ -203,31 +172,26 @@ export default function NutritionPill({ caloriesPerServing, onPress }) {
 }
 
 const styles = StyleSheet.create({
-  // Le Pressable contribue PILL_W × PILL_H au layout flex (même taille
-  // visible que les autres metaPills) — PAS de marges négatives, sinon
-  // elles rétractent l'espace flex voisin et provoquent un overlap des
-  // *pills* adjacentes (≠ overlap du *halo*).
-  //
-  // Le canvas Skia est en position absolute et déborde visuellement
-  // par-dessus les voisins sans affecter le layout. Le halo rayonne
-  // donc *au-dessus* des pills voisines (effet "lampe à lave" intentionnel)
-  // mais ne pousse plus leur position.
+  // Only the pill itself counts in the row's layout, never the halo.
   pressable: {
     width: PILL_W,
     height: PILL_H,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  canvas: {
+  // Apart from the surface: a view that clips its children may clip its shadow.
+  halo: {
+    borderRadius: PILL_H / 2,
+  },
+  surface: {
+    flex: 1,
+    borderRadius: PILL_H / 2,
+    overflow: 'hidden',
+  },
+  orb: {
     position: 'absolute',
-    width: CANVAS_W,
-    height: CANVAS_H,
-    // Décalage négatif pour recentrer le canvas autour du Pressable.
-    // Le canvas dépasse de (CANVAS_W - PILL_W)/2 = 20px de chaque côté
-    // horizontalement, et (CANVAS_H - PILL_H)/2 = 13px verticalement.
-    // Le débordement est purement visuel (rendu Skia hors layout box).
-    top: -(CANVAS_H - PILL_H) / 2,
-    left: -(CANVAS_W - PILL_W) / 2,
+    top: 0,
+    left: 0,
   },
   contentWrap: {
     flexDirection: 'row',
