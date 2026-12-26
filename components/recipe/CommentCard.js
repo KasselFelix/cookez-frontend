@@ -202,9 +202,10 @@ const makeStyles = (css) =>
       width: 36,
       height: 36,
       borderRadius: css.radius.pill,
-      // The theme's action colours: white on primary800 fell to 2.5:1 in dark,
-      // where primary800 is a light teal.
-      backgroundColor: css.flow.actionBg,
+      // The theme's action colours, darker than the card in dark, where the
+      // action background is the card's own colour. The initial takes the action
+      // ink: white on primary800, a light teal in dark, fell to 2.5:1.
+      backgroundColor: css.surface.commentAvatar,
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: css.spacing.sm,

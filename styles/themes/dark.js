@@ -174,6 +174,7 @@ const surface = {
   // A distinct comment card hurt the sheet's clarity in dark: same as cards.
   comment: palette.surfaceCard,
   commentPill: palette.surface,
+  commentAvatar: palette.background, // flow.actionBg is the colour of the card here
   commentInk: palette.neutral900, // primary900 is a dark teal, unreadable here
   overlay: palette.overlay,
   glass: 'rgba(28,28,30,0.88)',

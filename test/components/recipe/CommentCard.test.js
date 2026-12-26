@@ -10,7 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { renderWithProviders } from '../../helpers/renderWithProviders';
-import { contrastRatio } from '../../helpers/colorDistance';
+import { contrastRatio, deltaE } from '../../helpers/colorDistance';
 import { THEMES, THEME_KEYS } from '../../../styles/themes';
 import { makeRecipeState } from '../../factories/recipe';
 import { makeUserState } from '../../factories/user';
@@ -169,6 +169,17 @@ describe('CommentCard colours', () => {
       const color = StyleSheet.flatten(node.props.style).color;
       expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  // In dark the circle had the very colour of the card: only the initial showed.
+  it.each(THEME_KEYS)('sets the author circle apart from the card in %s', async (themeKey) => {
+    await AsyncStorage.setItem('userTheme', themeKey);
+    await renderCard();
+    const { surface } = THEMES[themeKey];
+    const circle = () =>
+      StyleSheet.flatten(screen.getByText('C').parent.props.style).backgroundColor;
+    await waitFor(() => expect(circle()).toBe(surface.commentAvatar));
+    expect(deltaE(circle(), surface.comment)).toBeGreaterThan(9);
   });
 
   it.each(THEME_KEYS)('writes the name and message in the comment ink in %s', async (themeKey) => {
