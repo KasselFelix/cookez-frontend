@@ -75,6 +75,12 @@ export default function SignIn({ navigation }) {
     enterApp(navigation);
   };
 
+  // Android back button. The end of the success animation enters the app: the
+  // window stays open until then.
+  const handleBack = () => {
+    if (!submitted) setModalVisible(false);
+  };
+
   return (
     <SafeAreaView style={styles.buttonWrapper}>
       <MyButton
@@ -86,10 +92,11 @@ export default function SignIn({ navigation }) {
         testID="login-open"
         buttonType={buttonStyles.buttonOne}
       />
-      <Modal visible={modalVisible} animationType="fade" transparent>
+      <Modal visible={modalVisible} onRequestClose={handleBack} animationType="fade" transparent>
         <View style={styles.modal}>
           {submitted ? (
             <LottieView
+              testID="login-success"
               source={require('../assets/animation/Animation - 1723553895120.json')}
               autoPlay
               loop={false}

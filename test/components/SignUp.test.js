@@ -65,6 +65,21 @@ describe('SignUp', () => {
     expect(await screen.findByText('Network error. Please try again.')).toBeTruthy();
   });
 
+  it('closes on the Android back button', async () => {
+    await renderWithProviders(<SignUp navigation={{}} />);
+    await pressButton('SIGN UP');
+    await fireEvent(await screen.findByPlaceholderText('Username'), 'requestClose');
+    await waitFor(() => expect(screen.queryByPlaceholderText('Username')).toBeNull());
+  });
+
+  // The end of the animation enters the app: closed before, the window never would.
+  it('ignores the back button during the success animation', async () => {
+    mockFetchJson({ result: true, newUser: { username: 'chef' } });
+    await openAndSubmit('abcdefgh');
+    await fireEvent(await screen.findByTestId('signup-success'), 'requestClose');
+    expect(screen.getByTestId('signup-success')).toBeTruthy();
+  });
+
   describe('password length', () => {
     it.each([
       ['7 characters', 'abcdefg'],

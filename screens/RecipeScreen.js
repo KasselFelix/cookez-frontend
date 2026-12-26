@@ -50,6 +50,7 @@ import ShoppingList from '../components/recipe/ShoppingList';
 import SeasonalBadge from '../components/result/SeasonalBadge';
 import RecipeVideoButton from '../components/recipe/RecipeVideoButton';
 import { hasDuration } from '../modules/recipeDuration';
+import useSheetBackButton from '../hooks/useSheetBackButton';
 import { resolveRecipeImageSource } from '../modules/recipeImage';
 import { resolveVideoUrl } from '../modules/recipeVideo';
 import { groupIngredients, withoutBlockedMembers } from '../modules/ingredientGroups';
@@ -172,6 +173,7 @@ export default function RecipeScreen({ route, navigation }) {
 
   // Bottom sheet — controlled imperatively via ref
   const bottomSheetRef = useRef(null);
+  const composerIndex = useSheetBackButton(bottomSheetRef);
   const nutritionSheetRef = useRef(null);
   const animatableModalRef = useRef(null);
 
@@ -640,6 +642,7 @@ export default function RecipeScreen({ route, navigation }) {
         <BottomSheet
           ref={bottomSheetRef}
           index={-1}
+          animatedIndex={composerIndex}
           snapPoints={SNAP_POINTS}
           enablePanDownToClose
           keyboardBehavior="interactive"

@@ -493,6 +493,7 @@ export default function KickoffScreen({ navigation }) {
       </TouchableOpacity>
       <Modal
         visible={modalVisible}
+        onRequestClose={handleCloseModal}
         animationType="none"
         transparent
         statusBarTranslucent

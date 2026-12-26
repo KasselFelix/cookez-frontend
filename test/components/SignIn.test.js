@@ -90,4 +90,20 @@ describe('SignIn', () => {
 
     expect(await screen.findByText('Network error. Please try again.')).toBeTruthy();
   });
+
+  // Android asks the window itself: without onRequestClose the button did nothing.
+  it('closes on the Android back button', async () => {
+    await renderWithProviders(<SignIn navigation={{}} />);
+    await pressButton('SIGN IN');
+    await fireEvent(await screen.findByTestId('login-username'), 'requestClose');
+    await waitFor(() => expect(screen.queryByTestId('login-username')).toBeNull());
+  });
+
+  // The end of the animation enters the app: closed before, the window never would.
+  it('ignores the back button during the success animation', async () => {
+    mockFetchJson(signedIn);
+    await openAndSubmit();
+    await fireEvent(await screen.findByTestId('login-success'), 'requestClose');
+    expect(screen.getByTestId('login-success')).toBeTruthy();
+  });
 });
