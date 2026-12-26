@@ -7,7 +7,7 @@
 // single build: replace this URL with each new build that reaches users.
 // The URL lives here, not in the translations, so it changes in one place.
 export const INSTALL_URL =
-  'https://expo.dev/accounts/wycherley/projects/cookez/builds/f50a51c9-2113-4705-a68d-e6143cb51752';
+  'https://expo.dev/accounts/wycherley/projects/cookez/builds/355fdd1c-8af3-4cdd-a85b-61dda4d06b67';
 
 export const inviteMessage = (t) => t('settings.socialSection.shareLink', { url: INSTALL_URL });
 
