@@ -69,7 +69,6 @@ module.exports = {
         '@react-navigation',
         '@react-navigation/.*',
         '@gorhom/bottom-sheet',
-        '@shopify/react-native-skia',
         'lucide-react-native',
         'lottie-react-native',
         '@lottiefiles/dotlottie-react',

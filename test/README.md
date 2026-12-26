@@ -92,7 +92,7 @@ Testing Library 14: await each call, in an `async` test. Options:
 It returns RTL's render result plus the `store`, so you can
 `store.dispatch(...)` and `store.getState()` in assertions.
 
-If a real component pulls in an **un-mocked native module** (Skia, Lottie,
+If a real component pulls in an **un-mocked native module** (Lottie,
 a new native dep), add the mock to `test/setup.js` — never inline in a suite.
 That keeps the mock reusable for every future test.
 
@@ -180,7 +180,7 @@ it on mount; the mock makes those reads resolve instantly and deterministically.
 ## Native mocks installed in `test/setup.js`
 
 `react-native-gesture-handler/jestSetup`, `react-native-reanimated` (v4 mock) +
-`react-native-worklets`, `@shopify/react-native-skia`, AsyncStorage,
+`react-native-worklets`, AsyncStorage,
 `expo-secure-store` (in memory, emptied before each test), expo-
 localization (pinned to `en`), `@react-native-community/netinfo`,
 `lottie-react-native` + `@lottiefiles/dotlottie-react`,

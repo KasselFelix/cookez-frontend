@@ -610,7 +610,7 @@ export default function RecipeScreen({ route, navigation }) {
           {/* Backdrop fade-in/out indépendant du slide de la card. */}
           <RNAnimated.View
             style={[
-              StyleSheet.absoluteFillObject,
+              StyleSheet.absoluteFill,
               styles.modalBackdrop,
               { opacity: voteBackdropOpacity },
             ]}

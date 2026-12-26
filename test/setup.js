@@ -111,39 +111,6 @@ jest.mock('react-native-worklets', () => {
 });
 
 // ---------------------------------------------------------------------------
-// @shopify/react-native-skia — Skia touches the GPU and a native canvas;
-// it cannot run in Node. Stub every export as an inert component / no-op so
-// any screen that imports Skia still renders a tree.
-// ---------------------------------------------------------------------------
-jest.mock('@shopify/react-native-skia', () => {
-  const React = require('react');
-  const Noop = (props) => React.createElement('skia-noop', props, props && props.children);
-  return new Proxy(
-    {
-      Canvas: Noop,
-      Group: Noop,
-      Path: Noop,
-      Rect: Noop,
-      Circle: Noop,
-      Skia: { Path: { Make: () => ({}) } },
-      // Value constructors, called at module scope (NutritionPill): plain objects, not components.
-      rect: (x, y, width, height) => ({ x, y, width, height }),
-      rrect: (r, rx, ry) => ({ rect: r, rx, ry }),
-      vec: (x = 0, y = x) => ({ x, y }),
-      useFont: () => null,
-      useImage: () => null,
-      Shader: Noop,
-      Fill: Noop,
-      Blur: Noop,
-    },
-    {
-      // Any export we forgot resolves to an inert component.
-      get: (target, prop) => (prop in target ? target[prop] : Noop),
-    },
-  );
-});
-
-// ---------------------------------------------------------------------------
 // @gorhom/bottom-sheet — official mock: its real module calls Reanimated APIs
 // the Reanimated mock does not provide. Sheets render their children inline.
 // The mock is CommonJS without __esModule: flag it so `import BottomSheet` gets

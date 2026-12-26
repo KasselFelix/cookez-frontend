@@ -45,6 +45,40 @@ describe('NutritionPill', () => {
     },
   );
 
+  it.each(THEME_KEYS)('is drawn in the accent colours of the %s theme', async (themeKey) => {
+    const { accent200, accent500 } = THEMES[themeKey].palette;
+    await AsyncStorage.setItem('userTheme', themeKey);
+    await renderWithProviders(<NutritionPill caloriesPerServing={300} onPress={() => {}} />, {
+      withNavigation: false,
+    });
+
+    await waitFor(() => {
+      const surface = screen.getByTestId('nutrition-pill-surface');
+      const { backgroundImage } = StyleSheet.flatten(surface.props.style);
+      expect(backgroundImage).toContain(`${accent200}, ${accent500}`);
+    });
+    // React Native draws nothing for a colour it cannot read, and reports nothing.
+    expect(JSON.stringify(screen.toJSON())).not.toMatch(/NaN|undefined/);
+  });
+
+  it('covers the whole pill with its drawing, and is touched over 48 dp', async () => {
+    await renderWithProviders(<NutritionPill caloriesPerServing={300} onPress={() => {}} />, {
+      withNavigation: false,
+    });
+
+    const halo = screen.getByTestId('nutrition-pill-surface').parent;
+    expect(StyleSheet.flatten(halo.props.style)).toMatchObject({
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    });
+    const pill = screen.getByRole('button');
+    const { height } = StyleSheet.flatten(pill.props.style);
+    expect(height + 2 * pill.props.hitSlop).toBeGreaterThanOrEqual(48);
+  });
+
   it('opens the nutrition sheet on press', async () => {
     const onPress = jest.fn();
     await renderWithProviders(<NutritionPill caloriesPerServing={300} onPress={onPress} />, {

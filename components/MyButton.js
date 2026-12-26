@@ -69,7 +69,7 @@ export default function MyButton({
             colors={['#f9bc60', '#6246ea']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
-            style={StyleSheet.absoluteFillObject}
+            style={StyleSheet.absoluteFill}
           />
         </Animated.View>
         <View style={styles.content}>
