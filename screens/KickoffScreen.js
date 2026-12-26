@@ -503,11 +503,7 @@ export default function KickoffScreen({ navigation }) {
 				    touches pass through to the KeyboardAvoidingView below
 				    (which keeps catching keyboard adjustments). */}
         <Animated.View
-          style={[
-            StyleSheet.absoluteFillObject,
-            styles.modalBackdrop,
-            { opacity: backdropOpacity },
-          ]}
+          style={[StyleSheet.absoluteFill, styles.modalBackdrop, { opacity: backdropOpacity }]}
           pointerEvents="none"
         />
         <KeyboardAvoidingView

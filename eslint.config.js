@@ -59,6 +59,21 @@ const cookezRules = {
 module.exports = defineConfig([
   expoConfig,
   {
+    // React Native dropped it in 0.85, and reading it gives undefined without an error: a modal
+    // backdrop then loses its size, so it neither darkens the screen nor closes on a tap.
+    files: ['**/*.{js,jsx}'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'StyleSheet',
+          property: 'absoluteFillObject',
+          message: 'Removed from React Native: use StyleSheet.absoluteFill.',
+        },
+      ],
+    },
+  },
+  {
     // Generated or native output: `yarn lint` reads the whole repository
     // (`expo lint .`), and coverage/ holds JavaScript of its own.
     ignores: ['android/', 'ios/', 'coverage/', 'dist*/', '.expo/'],

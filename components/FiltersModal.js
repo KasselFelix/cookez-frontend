@@ -468,7 +468,7 @@ const makeStyles = (css) =>
       justifyContent: 'flex-end',
     },
     backdropTouchable: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
     },
     sheet: {
       backgroundColor: css.palette.surface,
