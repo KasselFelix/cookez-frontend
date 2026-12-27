@@ -47,6 +47,7 @@ import { useTheme } from '../contexts/ThemeProvider';
 import useT from '../i18n/useT';
 import { useToast } from '../contexts/ToastProvider';
 import useIngredientPhotos from '../hooks/useIngredientPhotos';
+import useSettledOnReturn from '../hooks/useSettledOnReturn';
 import * as Animatable from 'react-native-animatable';
 
 const SEARCH_DEBOUNCE_MS = 250;
@@ -84,6 +85,7 @@ export default function KickoffScreen({ navigation }) {
 
   const dispatch = useDispatch();
   const isFocused = useIsFocused();
+  const settled = useSettledOnReturn(navigation);
   const insets = useSafeAreaInsets();
   const cameraRef = useRef(null);
   const modalRef = useRef(null);
@@ -555,14 +557,16 @@ export default function KickoffScreen({ navigation }) {
       <View style={[styles.cameraContainer, showGrid && styles.cameraContainerCompact]}>
         {cameraGranted ? (
           <>
-            <CameraView
-              facing={type}
-              flash={flashMode}
-              ref={cameraRef}
-              pictureSize={pictureSize}
-              onCameraReady={handleCameraReady}
-              style={styles.camera}
-            />
+            {settled && (
+              <CameraView
+                facing={type}
+                flash={flashMode}
+                ref={cameraRef}
+                pictureSize={pictureSize}
+                onCameraReady={handleCameraReady}
+                style={styles.camera}
+              />
+            )}
             <View style={styles.buttonsCameraContainer}>
               <TouchableOpacity
                 onPress={() => setType(type === 'back' ? 'front' : 'back')}

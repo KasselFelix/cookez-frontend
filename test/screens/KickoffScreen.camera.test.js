@@ -4,9 +4,10 @@
 // the home button stay available. The flip and flash buttons over the
 // preview are named for screen readers.
 import React from 'react';
-import { AppState, Linking, StyleSheet } from 'react-native';
+import { AppState, Linking, Platform, StyleSheet } from 'react-native';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { THEMES } from '../../styles/themes';
+import { fakeNavigation } from '../helpers/fakeNavigation';
 import { renderWithProviders } from '../helpers/renderWithProviders';
 import { makeLoggedOutUserState } from '../factories/user';
 import AuthGateProvider from '../../contexts/AuthGateProvider';
@@ -40,14 +41,14 @@ const iconColor = (node) => {
 };
 
 const navigation = { navigate: jest.fn() };
-const kickoff = () => (
+const kickoff = (nav = navigation) => (
   <AuthGateProvider>
-    <KickoffScreen navigation={navigation} />
+    <KickoffScreen navigation={nav} />
   </AuthGateProvider>
 );
 
-const renderKickoff = () =>
-  renderWithProviders(kickoff(), { preloadedState: { user: makeLoggedOutUserState() } });
+const renderKickoff = (nav) =>
+  renderWithProviders(kickoff(nav), { preloadedState: { user: makeLoggedOutUserState() } });
 
 beforeEach(() => {
   global.fetch = jest.fn(() => new Promise(() => {}));
@@ -152,5 +153,22 @@ describe('KickoffScreen camera preview', () => {
 
     const style = StyleSheet.flatten(screen.getByTestId('camera').props.style);
     expect(style).toMatchObject({ width: '100%', height: '100%' });
+  });
+
+  it('starts again only once the screen has stopped sliding back', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android');
+    mockPermission = { granted: true, status: 'granted', canAskAgain: true };
+    const nav = fakeNavigation('stack');
+    await renderKickoff(nav);
+    expect(screen.getByTestId('camera')).toBeTruthy();
+
+    await act(async () => nav.leave());
+    await act(async () => nav.comeBack());
+    expect(screen.queryByTestId('camera')).toBeNull();
+    expect(screen.getByTestId('kickoff-camera-flip')).toBeTruthy();
+
+    await act(async () => nav.endSlide());
+    expect(screen.getByTestId('camera')).toBeTruthy();
+    platform.restore();
   });
 });
