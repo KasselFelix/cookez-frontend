@@ -121,6 +121,10 @@ jobs:
           EXPO_PUBLIC_E2E: '1'
           EXPO_OFFLINE: '1'
           CI: '1'
+          # The app calls Metro by the emulator's name for this machine. With @expo/cli 58, a Metro
+          # started with --localhost answers 403 to any other host name than a loopback one,
+          # unless it is told the name it is reached by.
+          REACT_NATIVE_PACKAGER_HOSTNAME: 10.0.2.2
         run: |
           nohup npx expo start --localhost --port 8081 --dev-client > "$RUNNER_TEMP/metro.log" 2>&1 &
           for i in $(seq 90); do curl -fsS http://127.0.0.1:8081/status | grep -q running && exit 0; sleep 2; done
