@@ -250,8 +250,9 @@ export default function KickoffScreen({ navigation }) {
     const controller = new AbortController();
     const timer = setTimeout(() => {
       handleFetchIngredients(query, controller.signal).catch((error) => {
-        if (error?.name !== 'AbortError')
-          console.error('Ingredient search failed:', error?.message);
+        // Each letter cancels the search before it. The signal rather than the
+        // name of the error, which is not always AbortError on a phone.
+        if (!controller.signal.aborted) console.error('Ingredient search failed:', error?.message);
       });
     }, SEARCH_DEBOUNCE_MS);
     return () => {

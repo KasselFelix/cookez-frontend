@@ -35,7 +35,8 @@ export default function useRecipeOrigins({ active, fallback, selected }) {
           setOrigins(data.origins.filter(isOrigin));
         }
       } catch (error) {
-        if (error?.name !== 'AbortError') console.error('useRecipeOrigins:', error?.message);
+        // Cancelled by the closing panel: on a phone, not always an AbortError.
+        if (!controller.signal.aborted) console.error('useRecipeOrigins:', error?.message);
       }
     };
     load();
