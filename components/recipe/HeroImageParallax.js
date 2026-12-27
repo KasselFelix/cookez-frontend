@@ -71,8 +71,9 @@ export default function HeroImageParallax({ scrollY, source, uri, localSource })
           pointerEvents="none"
         />
       )}
-      {/* The status bar draws dark icons over the hero (RecipeScreen stays light):
-          a veil under it keeps them legible on any photo or placeholder. */}
+      {/* The status bar draws dark icons over the hero in every theme
+          (StickyHeader): a veil under it keeps them legible on any photo or
+          placeholder. */}
       <LinearGradient
         testID="hero-status-bar-scrim"
         colors={css.gradient.statusBarScrim.colors}

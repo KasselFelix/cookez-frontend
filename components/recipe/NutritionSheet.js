@@ -11,6 +11,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import BottomSheet, { BottomSheetBackdrop, BottomSheetView } from '@gorhom/bottom-sheet';
 
 import { useTheme } from '../../contexts/ThemeProvider';
+import useSheetBackButton from '../../hooks/useSheetBackButton';
 import useT from '../../i18n/useT';
 
 const SNAP_POINTS = ['60%'];
@@ -21,6 +22,7 @@ const NutritionSheet = React.forwardRef(({ nutritionPerServing }, externalRef) =
 
   const internalRef = useRef(null);
   const ref = externalRef || internalRef;
+  const animatedIndex = useSheetBackButton(ref);
 
   const renderBackdrop = (props) => (
     <BottomSheetBackdrop
@@ -36,6 +38,7 @@ const NutritionSheet = React.forwardRef(({ nutritionPerServing }, externalRef) =
     <BottomSheet
       ref={ref}
       index={-1}
+      animatedIndex={animatedIndex}
       snapPoints={SNAP_POINTS}
       enablePanDownToClose
       backdropComponent={renderBackdrop}

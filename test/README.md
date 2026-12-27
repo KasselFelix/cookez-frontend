@@ -27,6 +27,8 @@ test/
   setup.js                       # global native mocks + fetch mock (jest setupFilesAfterEnv)
   helpers/renderWithProviders.js # makeStore + renderWithProviders (THE harness)
   helpers/reactCompiler.js       # requireCompiled: a module as the React Compiler builds it
+  helpers/backButton.js          # fakeBackButton: presses the Android back button
+  helpers/movingBottomSheet.js   # a bottom sheet that opens and closes, unlike the official mock
   factories/
     user.js                      # makeUserState / makeLoggedOutUserState
     recipe.js                    # makeRecipe / makeRecipes

@@ -493,6 +493,7 @@ export default function KickoffScreen({ navigation }) {
       </TouchableOpacity>
       <Modal
         visible={modalVisible}
+        onRequestClose={handleCloseModal}
         animationType="none"
         transparent
         statusBarTranslucent
@@ -818,16 +819,16 @@ const makeStyles = (css) =>
       overflow: 'hidden',
     },
 
-    // A size in the layout flow, never absoluteFill: since SDK 58 an
-    // absolutely filled CameraView starts at 0 px high, and the native preview
-    // (CameraX on Android) is never fitted again, so it stays black.
+    // Without a size the CameraView is 0 px high, and the frame stays black
+    // with no error: it happened when its style was a name React Native had
+    // removed (StyleSheet.absoluteFillObject).
     camera: {
       height: '100%',
       width: '100%',
     },
 
-    // Over the preview: the CameraView fills the frame in the layout flow
-    // (see `camera`), so the buttons cannot follow it in that flow.
+    // Over the preview, which fills the frame in the layout flow: the buttons
+    // cannot follow it there.
     buttonsCameraContainer: {
       position: 'absolute',
       top: 0,

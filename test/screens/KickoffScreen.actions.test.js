@@ -101,3 +101,16 @@ describe('KickoffScreen actions', () => {
     expect(contrastRatio(flow.actionIcon, flow.actionBg)).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe('KickoffScreen search window', () => {
+  // Android asks the window itself: without onRequestClose the button did nothing.
+  it('closes on the Android back button', async () => {
+    await renderKickoff();
+    // The button acts once its release animation is over.
+    await fireEvent(screen.getByRole('button', { name: 'Add ingredient' }), 'pressOut');
+    await fireEvent(await screen.findByTestId('kickoff-modal-close'), 'requestClose');
+    await waitFor(() => expect(screen.queryByTestId('kickoff-modal-close')).toBeNull(), {
+      timeout: 3000,
+    });
+  });
+});

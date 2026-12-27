@@ -144,15 +144,13 @@ describe('KickoffScreen camera permission', () => {
 });
 
 describe('KickoffScreen camera preview', () => {
-  // Since SDK 58 an absolutely filled CameraView starts 0 px high and the
-  // native preview is never fitted again: the frame stayed black on Android
-  // and iOS. It takes the frame's size in the layout flow instead.
-  it('sizes the preview in the layout flow, not by absolute fill', async () => {
+  // Without a size the CameraView is 0 px high and its frame stays black, with
+  // no error: a style name React Native had removed left it that way.
+  it('gives the preview the size of its frame', async () => {
     mockPermission = { granted: true, status: 'granted', canAskAgain: true };
     await renderKickoff();
 
     const style = StyleSheet.flatten(screen.getByTestId('camera').props.style);
     expect(style).toMatchObject({ width: '100%', height: '100%' });
-    expect(style.position).not.toBe('absolute');
   });
 });

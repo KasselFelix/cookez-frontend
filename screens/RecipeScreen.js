@@ -28,7 +28,6 @@ import { guardSession } from '../modules/sessionExpiry';
 import { recordRecipeView } from '../modules/session';
 import { fetchRecipeDetail, isRecipeComplete } from '../modules/recipeDetail';
 import { useTheme } from '../contexts/ThemeProvider';
-import StaticScreenStatusBar from '../components/StaticScreenStatusBar';
 import useT from '../i18n/useT';
 import { resolveLocale } from '../i18n';
 import { flagForOriginName, localizedCountryName } from '../modules/countries';
@@ -50,6 +49,7 @@ import ShoppingList from '../components/recipe/ShoppingList';
 import SeasonalBadge from '../components/result/SeasonalBadge';
 import RecipeVideoButton from '../components/recipe/RecipeVideoButton';
 import { hasDuration } from '../modules/recipeDuration';
+import useSheetBackButton from '../hooks/useSheetBackButton';
 import { resolveRecipeImageSource } from '../modules/recipeImage';
 import { resolveVideoUrl } from '../modules/recipeVideo';
 import { groupIngredients, withoutBlockedMembers } from '../modules/ingredientGroups';
@@ -69,7 +69,7 @@ const SNAP_POINTS = ['45%', '85%'];
  *       <Meta /> <ActionRow /> <Sections /> <CommentsSection />
  *     </ContentCard>
  *   </Animated.ScrollView>
- *   <StickyHeader />              // glassmorphism, fades in on scroll
+ *   <StickyHeader />              // glassmorphism, fades in on scroll, sets the status bar
  *   <FloatingFAB />               // composer entry
  *   <BottomSheet>                 // gorhom v5
  *     <CommentComposer />
@@ -172,6 +172,7 @@ export default function RecipeScreen({ route, navigation }) {
 
   // Bottom sheet — controlled imperatively via ref
   const bottomSheetRef = useRef(null);
+  const composerIndex = useSheetBackButton(bottomSheetRef);
   const nutritionSheetRef = useRef(null);
   const animatableModalRef = useRef(null);
 
@@ -469,7 +470,6 @@ export default function RecipeScreen({ route, navigation }) {
 
   return (
     <GestureHandlerRootView testID="recipe-screen" style={styles.root}>
-      <StaticScreenStatusBar />
       <View style={styles.container}>
         <Animated.ScrollView
           onScroll={scrollHandler}
@@ -640,6 +640,7 @@ export default function RecipeScreen({ route, navigation }) {
         <BottomSheet
           ref={bottomSheetRef}
           index={-1}
+          animatedIndex={composerIndex}
           snapPoints={SNAP_POINTS}
           enablePanDownToClose
           keyboardBehavior="interactive"

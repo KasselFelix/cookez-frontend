@@ -1,5 +1,5 @@
 import LottieView from 'lottie-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch } from 'react-redux';
@@ -108,6 +108,18 @@ export default function SignUp({ navigation }) {
     enterApp(navigation);
   };
 
+  // Closed during the request, the window has no animation left to end: the
+  // user would stay on this screen, signed in.
+  useEffect(() => {
+    if (submitted && !modalVisible) enterApp(navigation);
+  }, [submitted, modalVisible, navigation]);
+
+  // Android back button. The end of the success animation enters the app: the
+  // window stays open until then.
+  const handleBack = () => {
+    if (!submitted) setModalVisible(false);
+  };
+
   return (
     <SafeAreaView style={styles.buttonWrapper}>
       <MyButton
@@ -125,11 +137,12 @@ export default function SignUp({ navigation }) {
         transparent
         statusBarTranslucent
         navigationBarTranslucent
-        onRequestClose={() => setModalVisible(false)}
+        onRequestClose={handleBack}
       >
         <View style={[styles.modal, { backgroundColor: css.palette.overlayDark }]}>
           {submitted ? (
             <LottieView
+              testID="signup-success"
               source={require('../assets/animation/Animation - 1723553895120.json')}
               autoPlay
               loop={false}
