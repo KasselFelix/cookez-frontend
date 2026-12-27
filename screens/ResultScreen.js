@@ -135,8 +135,7 @@ export default function ResultScreen({ navigation }) {
             serverSucceeded = true;
           }
         } catch (err) {
-          if (cancelled) return;
-          if (err.name === 'AbortError' && !didTimeout) return; // unmount — say nothing
+          if (cancelled) return; // unmount: say nothing
           // Surface the REAL error (lost today). A 5xx/4xx or a timeout while the
           // device is online is a SERVER problem, not "you're offline".
           console.warn('Result fetch failed:', err?.status ?? 'network', err?.message);

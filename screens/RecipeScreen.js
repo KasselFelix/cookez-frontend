@@ -121,7 +121,7 @@ export default function RecipeScreen({ route, navigation }) {
       .catch((error) => {
         // React Native rejects an aborted request with its own error ("Fetch
         // request has been canceled"), not always an AbortError.
-        if (!controller.signal.aborted && error?.name !== 'AbortError') {
+        if (!controller.signal.aborted) {
           console.error('RecipeScreen.fetchRecipeDetail:', error?.message);
         }
       })

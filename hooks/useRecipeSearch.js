@@ -45,7 +45,7 @@ export default function useRecipeSearch(query) {
         setSearchResults(data?.result && Array.isArray(data.recipes) ? data.recipes : []);
       } catch (error) {
         // A failure of a query left meanwhile says nothing about the new one.
-        if (controller.signal.aborted || error?.name === 'AbortError') return;
+        if (controller.signal.aborted) return;
         console.error('useRecipeSearch:', error?.message);
         // Never leave the previous query's results under the new one.
         setSearchResults([]);
