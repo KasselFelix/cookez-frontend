@@ -10,6 +10,7 @@ import { makeLoggedOutUserState } from '../factories/user';
 import AuthGateProvider from '../../contexts/AuthGateProvider';
 import KickoffScreen from '../../screens/KickoffScreen';
 import { THEMES, THEME_KEYS } from '../../styles/themes';
+import en from '../../i18n/translations/en.json';
 
 jest.mock('expo-camera', () => {
   const { View } = require('react-native');
@@ -112,5 +113,37 @@ describe('KickoffScreen search window', () => {
     await waitFor(() => expect(screen.queryByTestId('kickoff-modal-close')).toBeNull(), {
       timeout: 3000,
     });
+  });
+
+  // On a phone, a cancelled fetch rejects with its own error, not an
+  // AbortError: every letter typed logged a failure.
+  it('logs a search that failed, not the one the next letter cancels', async () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const failures = () => error.mock.calls.filter(([m]) => m === 'Ingredient search failed:');
+    const searches = [];
+    global.fetch = jest.fn(
+      (url, { signal } = {}) =>
+        new Promise((_, reject) => {
+          if (!String(url).includes('/ingredients/')) return;
+          searches.push({ url: String(url), reject });
+          signal.addEventListener('abort', () =>
+            reject(new TypeError('Fetch request has been canceled')),
+          );
+        }),
+    );
+    await renderKickoff();
+    await fireEvent(screen.getByRole('button', { name: 'Add ingredient' }), 'pressOut');
+    await screen.findByTestId('kickoff-modal-close');
+    const field = screen.getByPlaceholderText(en.kickoff.modal.searchPlaceholder);
+
+    await fireEvent.changeText(field, 'tom');
+    await waitFor(() => expect(searches).toHaveLength(1));
+    await fireEvent.changeText(field, 'toma');
+    await waitFor(() => expect(searches).toHaveLength(2));
+    expect(failures()).toEqual([]);
+
+    await act(async () => searches[1].reject(new TypeError('Network request failed')));
+    expect(failures()).toEqual([['Ingredient search failed:', 'Network request failed']]);
+    error.mockRestore();
   });
 });

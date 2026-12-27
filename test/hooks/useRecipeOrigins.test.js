@@ -95,4 +95,21 @@ describe('useRecipeOrigins', () => {
     await rerender({ active: false, fallback: FALLBACK, selected: NONE });
     expect(calls[0].signal.aborted).toBe(true);
   });
+
+  // On a phone, a cancelled fetch rejects with its own error, not an AbortError.
+  it('logs no failure for a request it cancelled itself', async () => {
+    let reject;
+    reply = () => new Promise((_, no) => (reject = no));
+    const { rerender } = await renderOrigins({ active: true });
+    await rerender({ active: false, fallback: FALLBACK, selected: NONE });
+    await act(async () => reject(new TypeError('Fetch request has been canceled')));
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it('still logs a real failure', async () => {
+    reply = () => Promise.reject(new TypeError('Network request failed'));
+    await renderOrigins({ active: true });
+    await flush();
+    expect(console.error).toHaveBeenCalledWith('useRecipeOrigins:', 'Network request failed');
+  });
 });

@@ -47,6 +47,7 @@ import { useTheme } from '../contexts/ThemeProvider';
 import useT from '../i18n/useT';
 import { useToast } from '../contexts/ToastProvider';
 import useIngredientPhotos from '../hooks/useIngredientPhotos';
+import useSettledOnReturn from '../hooks/useSettledOnReturn';
 import * as Animatable from 'react-native-animatable';
 
 const SEARCH_DEBOUNCE_MS = 250;
@@ -84,6 +85,7 @@ export default function KickoffScreen({ navigation }) {
 
   const dispatch = useDispatch();
   const isFocused = useIsFocused();
+  const settled = useSettledOnReturn(navigation);
   const insets = useSafeAreaInsets();
   const cameraRef = useRef(null);
   const modalRef = useRef(null);
@@ -248,8 +250,9 @@ export default function KickoffScreen({ navigation }) {
     const controller = new AbortController();
     const timer = setTimeout(() => {
       handleFetchIngredients(query, controller.signal).catch((error) => {
-        if (error?.name !== 'AbortError')
-          console.error('Ingredient search failed:', error?.message);
+        // Each letter cancels the search before it. The signal rather than the
+        // name of the error, which is not always AbortError on a phone.
+        if (!controller.signal.aborted) console.error('Ingredient search failed:', error?.message);
       });
     }, SEARCH_DEBOUNCE_MS);
     return () => {
@@ -274,6 +277,8 @@ export default function KickoffScreen({ navigation }) {
 
   // Each photo is analysed as soon as it is taken, in the background.
   const takePicture = async () => {
+    // The camera is not back yet: nothing failed.
+    if (!settled) return;
     if (!requireAuth('scan')) return;
     let photo = null;
     try {
@@ -555,14 +560,16 @@ export default function KickoffScreen({ navigation }) {
       <View style={[styles.cameraContainer, showGrid && styles.cameraContainerCompact]}>
         {cameraGranted ? (
           <>
-            <CameraView
-              facing={type}
-              flash={flashMode}
-              ref={cameraRef}
-              pictureSize={pictureSize}
-              onCameraReady={handleCameraReady}
-              style={styles.camera}
-            />
+            {settled && (
+              <CameraView
+                facing={type}
+                flash={flashMode}
+                ref={cameraRef}
+                pictureSize={pictureSize}
+                onCameraReady={handleCameraReady}
+                style={styles.camera}
+              />
+            )}
             <View style={styles.buttonsCameraContainer}>
               <TouchableOpacity
                 onPress={() => setType(type === 'back' ? 'front' : 'back')}
