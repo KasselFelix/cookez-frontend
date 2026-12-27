@@ -146,6 +146,7 @@ const glassmorphism = {
   ...css.glassmorphism,
   backgroundColor: 'rgba(28,28,30,0.88)',
   borderColor: 'rgba(255,255,255,0.08)',
+  blurTint: 'dark',
 };
 
 // ─── Semantic layer remap ───

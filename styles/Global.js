@@ -537,6 +537,7 @@ const glassmorphism = {
   backgroundColor: rgba(palette.surface, 0.88),
   borderWidth: 1,
   borderColor: rgba(palette.white, 0.3),
+  blurTint: 'light', // expo-blur tint, painted under the content
 };
 
 // ─────────────────────────────────────────────

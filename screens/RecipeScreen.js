@@ -28,7 +28,6 @@ import { guardSession } from '../modules/sessionExpiry';
 import { recordRecipeView } from '../modules/session';
 import { fetchRecipeDetail, isRecipeComplete } from '../modules/recipeDetail';
 import { useTheme } from '../contexts/ThemeProvider';
-import StaticScreenStatusBar from '../components/StaticScreenStatusBar';
 import useT from '../i18n/useT';
 import { resolveLocale } from '../i18n';
 import { flagForOriginName, localizedCountryName } from '../modules/countries';
@@ -70,7 +69,7 @@ const SNAP_POINTS = ['45%', '85%'];
  *       <Meta /> <ActionRow /> <Sections /> <CommentsSection />
  *     </ContentCard>
  *   </Animated.ScrollView>
- *   <StickyHeader />              // glassmorphism, fades in on scroll
+ *   <StickyHeader />              // glassmorphism, fades in on scroll, sets the status bar
  *   <FloatingFAB />               // composer entry
  *   <BottomSheet>                 // gorhom v5
  *     <CommentComposer />
@@ -471,7 +470,6 @@ export default function RecipeScreen({ route, navigation }) {
 
   return (
     <GestureHandlerRootView testID="recipe-screen" style={styles.root}>
-      <StaticScreenStatusBar />
       <View style={styles.container}>
         <Animated.ScrollView
           onScroll={scrollHandler}
