@@ -10,6 +10,24 @@ const globals = require('globals');
 const reactNative = require('eslint-plugin-react-native');
 const i18next = require('eslint-plugin-i18next');
 
+// On a phone, a request the app cancels rejects with an error of its own ("Fetch request has
+// been canceled"), not always an AbortError. Code that reads the name takes it for a failure.
+const abortBySignal = {
+  meta: {
+    type: 'problem',
+    schema: [],
+    messages: {
+      name: 'A cancelled request is not always an AbortError on a phone: read signal.aborted.',
+    },
+  },
+  create: (context) => ({
+    "BinaryExpression[operator=/^[!=]==?$/] > Literal[value='AbortError']": (node) =>
+      context.report({ node, messageId: 'name' }),
+    "SwitchCase > Literal.test[value='AbortError']": (node) =>
+      context.report({ node, messageId: 'name' }),
+  }),
+};
+
 const cookezRules = {
   files: ['**/*.{js,jsx}'],
   ignores: ['test/**', '**/*.test.js', 'scripts/**', 'styles/**'],
@@ -72,6 +90,12 @@ module.exports = defineConfig([
         },
       ],
     },
+  },
+  {
+    files: ['**/*.{js,jsx}'],
+    ignores: ['test/**', '**/*.test.js'],
+    plugins: { cookez: { rules: { 'abort-by-signal': abortBySignal } } },
+    rules: { 'cookez/abort-by-signal': 'error' },
   },
   {
     // Generated or native output: `yarn lint` reads the whole repository

@@ -91,7 +91,7 @@ export default function useFilteredCatalog(filters, { paused = false } = {}) {
           setFailedKey(key);
         }
       } catch (error) {
-        if (controller.signal.aborted || error?.name === 'AbortError') return;
+        if (controller.signal.aborted) return;
         console.error('useFilteredCatalog:', error?.message);
         setFailedKey(key);
       }
