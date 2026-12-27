@@ -163,7 +163,11 @@ const AppContent = ({ onLayout }) => {
           <SessionExpiryHandler />
           <NavigationContainer ref={navigationRef} onReady={onNavigationReady}>
             <AuthGateProvider>
-              <Stack.Navigator screenOptions={{ headerShown: false }}>
+              {/* Android only, iOS keeps its own push. The default of Android 12 and
+                  older zooms both screens, the old one left showing through. */}
+              <Stack.Navigator
+                screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
+              >
                 <Stack.Screen name="Home" component={HomeScreen} />
                 <Stack.Screen name="TabNavigator" component={TabNavigator} />
                 <Stack.Screen name="Login" component={LoginScreen} />
