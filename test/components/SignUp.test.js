@@ -3,10 +3,10 @@
 // characters, counted in code points as the API counts them, is refused
 // before any request, and the API's own refusal is translated.
 import React from 'react';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { renderWithProviders } from '../helpers/renderWithProviders';
-import { mockFetchError, mockFetchJson } from '../mocks/api';
+import { makeResponse, mockFetchError, mockFetchJson } from '../mocks/api';
 import SignUp from '../../components/SignUp';
 
 // MyButton runs its action at the end of its press-out animation.
@@ -14,12 +14,16 @@ const pressButton = (label) => fireEvent(screen.getByRole('button', { name: labe
 
 // Without a password, the form goes to the API, which refuses it.
 async function openAndSubmit(password) {
-  await renderWithProviders(<SignUp navigation={{ reset: jest.fn(), navigate: jest.fn() }} />);
+  const navigation = { reset: jest.fn(), navigate: jest.fn() };
+  const view = await renderWithProviders(<SignUp navigation={navigation} />);
   await pressButton('SIGN UP');
   await fireEvent.changeText(await screen.findByPlaceholderText('Username'), 'chef');
   if (password) await fireEvent.changeText(screen.getByPlaceholderText('Password'), password);
   await pressButton('Sign up');
+  return { ...view, navigation };
 }
+
+const signedUp = { result: true, newUser: { username: 'chef' } };
 
 // The sign-up requests, whatever else the app fetches.
 const signUpCalls = () =>
@@ -74,10 +78,48 @@ describe('SignUp', () => {
 
   // The end of the animation enters the app: closed before, the window never would.
   it('ignores the back button during the success animation', async () => {
-    mockFetchJson({ result: true, newUser: { username: 'chef' } });
+    mockFetchJson(signedUp);
     await openAndSubmit('abcdefgh');
     await fireEvent(await screen.findByTestId('signup-success'), 'requestClose');
     expect(screen.getByTestId('signup-success')).toBeTruthy();
+  });
+
+  // Closed during the request, the window has no animation left to end: the user
+  // stayed on the login screen, signed in.
+  it.each([
+    ['the back button', () => fireEvent(screen.getByPlaceholderText('Username'), 'requestClose')],
+    ['Close', () => pressButton('Close')],
+  ])('enters the app when %s closed the window before the answer', async (_label, closeWindow) => {
+    let answer;
+    global.fetch.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const { navigation, store } = await openAndSubmit('abcdefgh');
+    await closeWindow();
+    expect(navigation.reset).not.toHaveBeenCalled();
+
+    await act(() => answer(makeResponse(signedUp)));
+    await waitFor(() => expect(navigation.reset).toHaveBeenCalledTimes(1));
+    expect(navigation.reset.mock.calls[0][0].routes[0].name).toBe('TabNavigator');
+    expect(store.getState().user.value.username).toBe('chef');
+  });
+
+  it('stays on the login screen when the API refuses after the window closed', async () => {
+    let answer;
+    global.fetch.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const { navigation } = await openAndSubmit('abcdefgh');
+    await pressButton('Close');
+
+    await act(() => answer(makeResponse({ result: false, error: 'refused' })));
+    expect(navigation.reset).not.toHaveBeenCalled();
+  });
+
+  it('enters the app once, at the end of the success animation', async () => {
+    mockFetchJson(signedUp);
+    const { navigation } = await openAndSubmit('abcdefgh');
+    const animation = await screen.findByTestId('signup-success');
+    expect(navigation.reset).not.toHaveBeenCalled();
+
+    await fireEvent(animation, 'animationFinish');
+    expect(navigation.reset).toHaveBeenCalledTimes(1);
   });
 
   describe('password length', () => {

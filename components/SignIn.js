@@ -75,6 +75,12 @@ export default function SignIn({ navigation }) {
     enterApp(navigation);
   };
 
+  // Closed during the request, the window has no animation left to end: the
+  // user would stay on this screen, signed in.
+  useEffect(() => {
+    if (submitted && !modalVisible) enterApp(navigation);
+  }, [submitted, modalVisible, navigation]);
+
   // Android back button. The end of the success animation enters the app: the
   // window stays open until then.
   const handleBack = () => {

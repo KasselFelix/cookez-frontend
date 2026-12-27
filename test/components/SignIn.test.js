@@ -2,25 +2,24 @@
 // where a toast would stay hidden, and typing again clears it.
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
 
 import { renderWithProviders } from '../helpers/renderWithProviders';
-import { mockFetchError, mockFetchJson } from '../mocks/api';
+import { makeResponse, mockFetchError, mockFetchJson } from '../mocks/api';
 import SignIn from '../../components/SignIn';
 
 // MyButton runs its action at the end of its press-out animation.
 const pressButton = (label) => fireEvent(screen.getByRole('button', { name: label }), 'pressOut');
 
 async function openAndSubmit() {
-  const view = await renderWithProviders(
-    <SignIn navigation={{ reset: jest.fn(), navigate: jest.fn() }} />,
-  );
+  const navigation = { reset: jest.fn(), navigate: jest.fn() };
+  const view = await renderWithProviders(<SignIn navigation={navigation} />);
   await pressButton('SIGN IN');
   await fireEvent.changeText(await screen.findByTestId('login-username'), 'chef');
   await fireEvent.changeText(screen.getByTestId('login-password'), 'wrong');
   await pressButton('Signin');
-  return view;
+  return { ...view, navigation };
 }
 
 const signedIn = { result: true, userLogged: { username: 'chef', token: 'tok-1' } };
@@ -105,5 +104,43 @@ describe('SignIn', () => {
     await openAndSubmit();
     await fireEvent(await screen.findByTestId('login-success'), 'requestClose');
     expect(screen.getByTestId('login-success')).toBeTruthy();
+  });
+
+  // Closed during the request, the window has no animation left to end: the user
+  // stayed on the login screen, signed in.
+  it.each([
+    ['the back button', () => fireEvent(screen.getByTestId('login-username'), 'requestClose')],
+    ['Close', () => pressButton('Close')],
+  ])('enters the app when %s closed the window before the answer', async (_label, closeWindow) => {
+    let answer;
+    global.fetch.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const { navigation, store } = await openAndSubmit();
+    await closeWindow();
+    expect(navigation.reset).not.toHaveBeenCalled();
+
+    await act(() => answer(makeResponse(signedIn)));
+    await waitFor(() => expect(navigation.reset).toHaveBeenCalledTimes(1));
+    expect(navigation.reset.mock.calls[0][0].routes[0].name).toBe('TabNavigator');
+    expect(store.getState().user.value.username).toBe('chef');
+  });
+
+  it('stays on the login screen when the API refuses after the window closed', async () => {
+    let answer;
+    global.fetch.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const { navigation } = await openAndSubmit();
+    await pressButton('Close');
+
+    await act(() => answer(makeResponse({ result: false, error: 'refused' })));
+    expect(navigation.reset).not.toHaveBeenCalled();
+  });
+
+  it('enters the app once, at the end of the success animation', async () => {
+    mockFetchJson(signedIn);
+    const { navigation } = await openAndSubmit();
+    const animation = await screen.findByTestId('login-success');
+    expect(navigation.reset).not.toHaveBeenCalled();
+
+    await fireEvent(animation, 'animationFinish');
+    expect(navigation.reset).toHaveBeenCalledTimes(1);
   });
 });
