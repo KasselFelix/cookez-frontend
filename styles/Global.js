@@ -575,7 +575,7 @@ const surface = {
   card: palette.surfaceCard, // cards, modals, sheets (white)
   // Recipe comments, set apart from the white step and ingredient cards.
   comment: palette.secondary200, // pale mint
-  commentPill: palette.surfaceCard, // score pill on a comment
+  commentPill: palette.surfaceCard, // vote and score pills on a comment
   commentAvatar: palette.primary800, // circle behind the author's initial (flow.actionText)
   commentInk: palette.primary900, // names, messages and title in the comments
   overlay: palette.overlay, // modal overlay (primary800 @ 55%)

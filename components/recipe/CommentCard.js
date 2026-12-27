@@ -247,7 +247,8 @@ const makeStyles = (css) =>
       paddingVertical: css.spacing.xs,
       paddingHorizontal: css.spacing.sm,
       borderRadius: css.radius.pill,
-      backgroundColor: css.palette.neutral100,
+      // Not neutral100, almost the colour of the card in dark and in mint.
+      backgroundColor: css.surface.commentPill,
       minHeight: 32,
       minWidth: 56,
       justifyContent: 'center',

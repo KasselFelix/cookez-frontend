@@ -182,6 +182,19 @@ describe('CommentCard colours', () => {
     expect(deltaE(circle(), surface.comment)).toBeGreaterThan(9);
   });
 
+  // They took neutral100, a hair away from the card in dark (0.9) and mint (2.8).
+  it.each(THEME_KEYS)('sets the vote pills apart from the card in %s', async (themeKey) => {
+    await AsyncStorage.setItem('userTheme', themeKey);
+    await renderCard();
+    const { surface } = THEMES[themeKey];
+    const votePills = () =>
+      screen
+        .getAllByRole('button', { name: /vote comment/ })
+        .map((pill) => StyleSheet.flatten(pill.props.style).backgroundColor);
+    await waitFor(() => expect(votePills()).toEqual([surface.commentPill, surface.commentPill]));
+    expect(deltaE(surface.commentPill, surface.comment)).toBeGreaterThan(5);
+  });
+
   it.each(THEME_KEYS)('writes the name and message in the comment ink in %s', async (themeKey) => {
     await AsyncStorage.setItem('userTheme', themeKey);
     await renderCard();
