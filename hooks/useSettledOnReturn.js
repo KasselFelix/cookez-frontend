@@ -13,6 +13,8 @@ const FALLBACK_MS = 1000;
  * For a native preview such as the camera: started while the screen still
  * slides, it can keep its raw size on Android, in a corner of its frame.
  * Always true on iOS, and when only the tab changes: nothing slides there.
+ * True at the first opening too: the camera starts a second time there, once
+ * its picture sizes are known, when the slide is over.
  *
  * @param {object} navigation the prop of the screen
  * @returns {boolean}

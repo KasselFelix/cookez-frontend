@@ -9,9 +9,10 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { THEMES } from '../../styles/themes';
 import { fakeNavigation } from '../helpers/fakeNavigation';
 import { renderWithProviders } from '../helpers/renderWithProviders';
-import { makeLoggedOutUserState } from '../factories/user';
+import { makeLoggedOutUserState, makeUserState } from '../factories/user';
 import AuthGateProvider from '../../contexts/AuthGateProvider';
 import KickoffScreen from '../../screens/KickoffScreen';
+import en from '../../i18n/translations/en.json';
 
 let mockPermission;
 const mockRequestPermission = jest.fn();
@@ -47,8 +48,8 @@ const kickoff = (nav = navigation) => (
   </AuthGateProvider>
 );
 
-const renderKickoff = (nav) =>
-  renderWithProviders(kickoff(nav), { preloadedState: { user: makeLoggedOutUserState() } });
+const renderKickoff = (nav, user = makeLoggedOutUserState()) =>
+  renderWithProviders(kickoff(nav), { preloadedState: { user } });
 
 beforeEach(() => {
   global.fetch = jest.fn(() => new Promise(() => {}));
@@ -169,6 +170,24 @@ describe('KickoffScreen camera preview', () => {
 
     await act(async () => nav.endSlide());
     expect(screen.getByTestId('camera')).toBeTruthy();
+    platform.restore();
+  });
+
+  it('ignores the shutter while the screen slides back, without an error', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android');
+    mockPermission = { granted: true, status: 'granted', canAskAgain: true };
+    const nav = fakeNavigation('stack');
+    await renderKickoff(nav, makeUserState());
+    await act(async () => nav.leave());
+    await act(async () => nav.comeBack());
+
+    await fireEvent.press(screen.getByTestId('kickoff-snap'));
+    expect(screen.queryByText(en.kickoff.photoFailed)).toBeNull();
+
+    // The camera of this test takes no photo: once back, the failure is told.
+    await act(async () => nav.endSlide());
+    await fireEvent.press(screen.getByTestId('kickoff-snap'));
+    expect(await screen.findByText(en.kickoff.photoFailed)).toBeTruthy();
     platform.restore();
   });
 });

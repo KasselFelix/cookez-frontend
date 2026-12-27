@@ -277,6 +277,8 @@ export default function KickoffScreen({ navigation }) {
 
   // Each photo is analysed as soon as it is taken, in the background.
   const takePicture = async () => {
+    // The camera is not back yet: nothing failed.
+    if (!settled) return;
     if (!requireAuth('scan')) return;
     let photo = null;
     try {
