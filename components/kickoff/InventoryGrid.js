@@ -1,4 +1,4 @@
-// InventoryGrid — Plan 003 Task D.1
+// InventoryGrid
 //
 // Tappable grid of the user's pantry rendered above the existing
 // KickoffScreen search/photo UI. Tapping a tile toggles the ingredient

@@ -6,7 +6,7 @@
 //     un ingrédient « à confirmer » porte la puce ConfirmPill.
 //   - `photos` (Redux `state.scan.value.photos`) : photos en cours d'analyse
 //     ou en échec, rendues comme chips "📸 Photo N · état" — l'analyse part
-//     dès la prise (plan 015).
+//     dès la prise.
 //
 // Chaque chip a un × pour retirer son item ; un chip "+ Add" en fin de
 // scroll ouvre la modal search (même cible que le FAB en bas).

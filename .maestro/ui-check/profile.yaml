@@ -1,4 +1,4 @@
-# Profile screen of the test account, in the five themes (or THEME).
+# Profile screen of the test account, each of its four tabs in the five themes (or THEME).
 appId: com.v2.cookez.dev
 ---
 - runFlow: ../common/relaunch.yaml
@@ -14,3 +14,24 @@ appId: com.v2.cookez.dev
     file: ../common/capture.yaml
     env:
       SCREEN: profile
+- tapOn:
+    id: profile-tab-favorites
+- waitForAnimationToEnd
+- runFlow:
+    file: ../common/capture.yaml
+    env:
+      SCREEN: profile-favorites
+- tapOn:
+    id: profile-tab-inventory
+- waitForAnimationToEnd
+- runFlow:
+    file: ../common/capture.yaml
+    env:
+      SCREEN: profile-inventory
+- tapOn:
+    id: profile-tab-badges
+- waitForAnimationToEnd
+- runFlow:
+    file: ../common/capture.yaml
+    env:
+      SCREEN: profile-badges

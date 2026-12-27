@@ -1,6 +1,5 @@
 import { useCallback, useEffect } from 'react';
 import { LogBox, View } from 'react-native';
-import 'react-native-gesture-handler';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 // FONTS
@@ -27,26 +26,24 @@ import FloatingTabBar from './components/navigation/FloatingTabBar';
 // STORE
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider, useDispatch } from 'react-redux';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import addressIp from './modules/addressIp';
-import { fetchSessionUser } from './modules/session';
-import { addUserToStore } from './reducers/user';
-import { setCatalogRecipes } from './reducers/recipe';
-import { setLocale } from './reducers/locale';
+import { loadCatalog } from './modules/catalogLoad';
+import { installDevWarningFilter } from './modules/devWarnings';
+import { navigationRef, onNavigationReady } from './modules/navigationRef';
+import { restoreSession } from './modules/session';
 import { setupI18n } from './i18n';
 import { ThemeProvider } from './contexts/ThemeProvider';
+import ThemedStatusBar from './components/ThemedStatusBar';
+import SessionExpiryHandler from './components/session/SessionExpiryHandler';
 import AuthGateProvider from './contexts/AuthGateProvider';
 import ToastProvider from './contexts/ToastProvider';
 
 // SCREENS
 import AddRecipeScreen from './screens/AddRecipeScreen';
 import CommentScreen from './screens/CommentScreen';
-import FavoriteScreen from './screens/FavoriteScreen';
 import HomeScreen from './screens/HomeScreen';
 import KickoffScreen from './screens/KickoffScreen';
 import LoadingScreen from './screens/LoadingScreen';
 import LoginScreen from './screens/LoginScreen';
-import MessageScreen from './screens/MessageScreen';
 import MoreFeaturesScreen from './screens/MoreFeaturesScreen';
 import NotificationsScreen from './screens/NotificationsScreen';
 import ProfileScreen from './screens/ProfileScreen';
@@ -62,7 +59,7 @@ import appConfig from './reducers/appConfig';
 import comment from './reducers/comment';
 import follow from './reducers/follow';
 import ingredient from './reducers/ingredient';
-import locale from './reducers/locale';
+import locale, { setLocale } from './reducers/locale';
 import notifications from './reducers/notifications';
 import pantry from './reducers/pantry';
 import scan from './reducers/scan';
@@ -78,10 +75,15 @@ const DevGalleryScreen = __DEV__ ? require('./screens/DevGalleryScreen').default
 // Keep splash visible until fonts are ready
 SplashScreen.preventAutoHideAsync();
 
-// Maestro runs (EXPO_PUBLIC_E2E=1, set by /verify and the E2E CI): LogBox toasts cover the bottom
+// Maestro runs (EXPO_PUBLIC_E2E=1, set for local Maestro runs and by the E2E CI): LogBox toasts cover the bottom
 // of the screen, tab bar included. Fatal errors still show their full-screen overlay.
 if (__DEV__ && process.env.EXPO_PUBLIC_E2E === '1') {
   LogBox.ignoreAllLogs(true);
+}
+
+// Library warnings Cookez cannot fix (list and reasons in modules/devWarnings.js).
+if (__DEV__) {
+  installDevWarningFilter();
 }
 
 const Tab = createBottomTabNavigator();
@@ -126,33 +128,6 @@ const TabNavigator = () => {
 const AppContent = ({ onLayout }) => {
   const dispatch = useDispatch();
   useEffect(() => {
-    const checkToken = async () => {
-      // 1. Récupére le token stocké sur le téléphone
-      const token = await AsyncStorage.getItem('userToken');
-
-      if (token) {
-        const session = await fetchSessionUser(token);
-        if (session.status === 'ok') {
-          dispatch(addUserToStore(session.user));
-        } else if (session.status === 'invalid') {
-          // Unknown token only: a server failure must not sign the user out
-          await AsyncStorage.removeItem('userToken');
-        }
-      }
-    };
-
-    const loadAllRecipes = async () => {
-      try {
-        const response = await fetch(`${addressIp}/recipes/all`);
-        const data = await response.json();
-        if (data.result) {
-          dispatch(setCatalogRecipes(data.recipes)); // Dashboard catalog
-        }
-      } catch (error) {
-        console.error('Erreur chargement recettes:', error);
-      }
-    };
-
     // Hydrate the i18n singleton from AsyncStorage and mirror the
     // resulting mode into the redux locale slice so React subscribers
     // re-render with the right language.
@@ -165,21 +140,36 @@ const AppContent = ({ onLayout }) => {
       }
     };
 
-    checkToken();
-    loadAllRecipes();
+    // The Dashboard catalog, once the session is known: signed in, it leaves
+    // out what the saved allergies and diets exclude. Loaded even when the
+    // session check fails. The Dashboard joins this request if it mounts first.
+    const boot = async () => {
+      try {
+        await restoreSession(store);
+      } finally {
+        dispatch(loadCatalog);
+      }
+    };
+    boot();
     bootstrapI18n();
-  }, []);
+    // dispatch is stable: the startup work still runs once.
+  }, [dispatch]);
   return (
     <View style={{ flex: 1 }} onLayout={onLayout}>
       <ThemeProvider>
+        <ThemedStatusBar />
         {__DEV__ && <DevThemeLink />}
         <ToastProvider>
-          <NavigationContainer>
+          <SessionExpiryHandler />
+          <NavigationContainer ref={navigationRef} onReady={onNavigationReady}>
             <AuthGateProvider>
-              <Stack.Navigator screenOptions={{ headerShown: false }}>
+              {/* Android only, iOS keeps its own push. The default of Android 12 and
+                  older zooms both screens, the old one left showing through. */}
+              <Stack.Navigator
+                screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
+              >
                 <Stack.Screen name="Home" component={HomeScreen} />
                 <Stack.Screen name="TabNavigator" component={TabNavigator} />
-                <Stack.Screen name="Favorite" component={FavoriteScreen} />
                 <Stack.Screen name="Login" component={LoginScreen} />
                 <Stack.Screen name="Kickoff" component={KickoffScreen} />
                 <Stack.Screen name="Recap" component={RecapScreen} />
@@ -187,11 +177,9 @@ const AppContent = ({ onLayout }) => {
                 <Stack.Screen name="Result" component={ResultScreen} />
                 <Stack.Screen name="Recipe" component={RecipeScreen} />
                 <Stack.Screen name="MoreFeatures" component={MoreFeaturesScreen} />
-                <Stack.Screen name="UserDashboard" component={UserDashboardScreen} />
                 <Stack.Screen name="Settings" component={SettingsScreen} />
                 <Stack.Screen name="PublicProfile" component={PublicProfileScreen} />
                 <Stack.Screen name="Notifications" component={NotificationsScreen} />
-                <Stack.Screen name="Message" component={MessageScreen} />
                 {__DEV__ && <Stack.Screen name="DevGallery" component={DevGalleryScreen} />}
               </Stack.Navigator>
             </AuthGateProvider>

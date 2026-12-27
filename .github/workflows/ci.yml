@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     # The app requires its API URL: Metro refuses to start without it, and
-    # modules/addressIp.js throws (plan 019, audit 2.9). A non-routable URL:
+    # modules/addressIp.js throws. A non-routable URL:
     # this job never calls an API, and its bundle is never published.
     env:
       EXPO_PUBLIC_API_URL: https://api.invalid
@@ -32,13 +32,20 @@ jobs:
           cache: yarn
       - run: yarn install --frozen-lockfile
       # Warning budget: a PR may not add any. Lower it each time a cleanup
-      # removes some (plan 018, steps 7 and 12 of the workspace).
-      - run: yarn lint --max-warnings 240
+      # removes some. Raised once from 238 to 336 when eslint-plugin-react-native
+      # and eslint-plugin-i18next were installed: their rules were configured but
+      # never ran, and they surfaced 49 colour literals and 49 untranslated JSX
+      # texts that already existed. Raised again from 254 to 380 with Expo SDK 57:
+      # eslint-plugin-react-hooks 7 checks existing code against the React
+      # Compiler rules (126 reports, turned into warnings in eslint.config.js).
+      # 375 after the stat cell and test setup cleanups of the SDK 58 upgrade;
+      # 366 once the recipe screen and its parts followed the theme, 365 with
+      # the video button.
+      - run: yarn lint --max-warnings 325
       - run: yarn test --ci
-      # Non bloquant tant que app.json, les icônes et les versions SDK 54 ne sont pas corrigés
-      # (plan, phase 6). Repasse-le bloquant ensuite en retirant continue-on-error.
-      - name: expo-doctor (versions des modules natifs et configuration)
-        continue-on-error: true
+      # Blocking. When Expo publishes a patch of an SDK package, this step fails on
+      # every PR until the versions are aligned: npx expo install --fix.
+      - name: expo-doctor (native module versions and app config)
         run: npx --yes expo-doctor
       # Vérifie que le bundle JavaScript se construit, comme pour eas update.
       - name: Export du bundle Android

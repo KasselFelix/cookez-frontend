@@ -5,7 +5,7 @@
 // body rendered just below the row when `expanded === true`.
 //
 // Why inline expansion (and not a bottom sheet like the other rows):
-//   The 3 Plan 003 preference editors (preferred tags / excluded tags /
+//   The 3 preference editors (preferred tags / excluded tags /
 //   excluded ingredients) are multi-select widgets with an integrated
 //   search. A 90% bottom sheet would feel heavier than the editor itself
 //   and break the scan-flow of the Settings screen. Inline expansion

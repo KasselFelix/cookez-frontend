@@ -1,6 +1,6 @@
 import { createSlice } from '@reduxjs/toolkit';
 
-// Photos taken on Kickoff while their analysis runs (plan 015). Shared with
+// Photos taken on Kickoff while their analysis runs. Shared with
 // Recap, which shows the analyses still running.
 //   photos: [{ id, uri, status }], status one of
 //     'pending' — sent to POST /vision/analyze, no answer yet;

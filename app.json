@@ -2,17 +2,15 @@
   "expo": {
     "name": "Cookez",
     "slug": "cookez",
-    "version": "2.0.0",
-    "privacy": "hidden",
-    "runtimeVersion": "2.1.0",
+    "version": "2.1.0",
+    "runtimeVersion": "2.3.0",
     "updates": {
       "url": "https://u.expo.dev/ffa99151-e290-4b35-a40f-aafbf548676b"
     },
     "orientation": "portrait",
-    "icon": "./assets/logo/cook.png",
+    "icon": "./assets/images/icon.png",
     "scheme": "cookez",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.v2.cookez",
@@ -22,35 +20,40 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/logo/cookez_logo.png",
+        "backgroundColor": "#FFC94D",
         "backgroundImage": "./assets/images/android-icon-background.png",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.v2.cookez"
     },
     "web": {
-      "output": "static",
+      "output": "single",
       "favicon": "./assets/logo/cook-black&white.png"
     },
     "plugins": [
-      "expo-router",
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 200,
+          "image": "./assets/logo/cook.png",
+          "imageWidth": 170,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
+          "backgroundColor": "#f2ede7",
           "dark": {
-            "backgroundColor": "#000000"
+            "image": "./assets/logo/cook.png",
+            "backgroundColor": "#161618"
           }
         }
       ],
       "expo-font",
       "expo-localization",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "@react-native-community/datetimepicker",
       [
         "expo-location",
@@ -75,14 +78,15 @@
           "photosPermission": "Cookez accesses your photos to set your profile picture and pick recipe images.",
           "cameraPermission": "Cookez uses your camera to take recipe photos."
         }
-      ]
+      ],
+      "expo-image",
+      "expo-web-browser",
+      "expo-status-bar"
     ],
     "experiments": {
-      "typedRoutes": true,
       "reactCompiler": true
     },
     "extra": {
-      "router": {},
       "eas": {
         "projectId": "ffa99151-e290-4b35-a40f-aafbf548676b"
       }

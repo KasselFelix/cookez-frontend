@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -27,8 +27,10 @@ import Animated, {
 
 import addressIp from '../modules/addressIp';
 import { authHeaders, jsonAuthHeaders } from '../modules/authHeaders';
+import { guardSession } from '../modules/sessionExpiry';
 import { commentCounts } from '../modules/commentVotes';
 import css from '../styles/Global';
+import StaticScreenStatusBar from '../components/StaticScreenStatusBar';
 import useTabBarHeight from '../hooks/useTabBarHeight';
 import UserCommentCard from '../components/recipe/UserCommentCard';
 import InlineMessage from '../components/feedback/InlineMessage';
@@ -74,7 +76,7 @@ export default function CommentScreen({ navigation }) {
   const [editing, setEditing] = useState(null); // the comment being edited
   const [editDraft, setEditDraft] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
-  // Shown inside the edit modal: a toast would stay hidden under it (plan 020).
+  // Shown inside the edit modal: a toast would stay hidden under it.
   const [editError, setEditError] = useState('');
 
   // Deduplicated cache of recipe lookups for the JSX render path.
@@ -182,11 +184,14 @@ export default function CommentScreen({ navigation }) {
     setSavingEdit(true);
     setEditError('');
     try {
-      const res = await fetch(`${addressIp}/comments/update/${editing._id}`, {
-        method: 'PUT',
-        headers: jsonAuthHeaders(user.token),
-        body: JSON.stringify({ message: trimmed }),
-      });
+      const res = await guardSession(
+        user.token,
+        fetch(`${addressIp}/comments/update/${editing._id}`, {
+          method: 'PUT',
+          headers: jsonAuthHeaders(user.token),
+          body: JSON.stringify({ message: trimmed }),
+        }),
+      );
       const data = await res.json();
       if (data.result) {
         // Local list (this screen's state)
@@ -220,10 +225,13 @@ export default function CommentScreen({ navigation }) {
     async (comment) => {
       if (!comment?._id) return;
       try {
-        const res = await fetch(`${addressIp}/comments/delete/${comment._id}`, {
-          method: 'DELETE',
-          headers: authHeaders(user.token),
-        });
+        const res = await guardSession(
+          user.token,
+          fetch(`${addressIp}/comments/delete/${comment._id}`, {
+            method: 'DELETE',
+            headers: authHeaders(user.token),
+          }),
+        );
         const data = await res.json();
         if (data.result) {
           // Optimistic local removal
@@ -255,7 +263,7 @@ export default function CommentScreen({ navigation }) {
 
   const handleRequestDelete = useCallback(
     (comment) => {
-      // A real choice: the one dialog kept on this screen (plan 020).
+      // A real choice: the one dialog kept on this screen.
       Alert.alert(t('commentScreen.deleteTitle'), t('commentScreen.deleteMessage'), [
         { text: t('common.cancel'), style: 'cancel' },
         {
@@ -287,6 +295,8 @@ export default function CommentScreen({ navigation }) {
 
   return (
     <View style={styles.root}>
+      {/* Light icons on the dark teal hero, in every theme. */}
+      <StaticScreenStatusBar style="light" />
       {/* HERO BANNER ----------------------------------------------- */}
       <LinearGradient
         colors={css.gradient.hero.colors}
@@ -300,32 +310,35 @@ export default function CommentScreen({ navigation }) {
             onPress={() => navigation.goBack()}
             style={styles.backButton}
             accessibilityRole="button"
-            accessibilityLabel="Go back"
+            accessibilityLabel={t('common.back')}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             <FontAwesome name="angle-left" size={28} color={css.palette.white} />
           </TouchableOpacity>
-          <Text style={styles.heroEyebrow}>Contribution Hub</Text>
+          <Text style={styles.heroEyebrow}>{t('commentHub.eyebrow')}</Text>
           <View style={styles.backButton} />
         </View>
         <Text style={styles.heroTitle}>
-          You shared {stats.totalComments ?? 0} {stats.totalComments === 1 ? 'review' : 'reviews'}
+          {t(stats.totalComments === 1 ? 'commentHub.sharedOne' : 'commentHub.sharedMany', {
+            count: stats.totalComments ?? 0,
+          })}
         </Text>
         <Text style={styles.heroSubtitle}>
-          and earned {stats.totalLikesReceived ?? 0}{' '}
-          {stats.totalLikesReceived === 1 ? 'like' : 'likes'} from the community
+          {t(stats.totalLikesReceived === 1 ? 'commentHub.likesOne' : 'commentHub.likesMany', {
+            count: stats.totalLikesReceived ?? 0,
+          })}
         </Text>
       </LinearGradient>
 
       {/* SORT PILLS ------------------------------------------------ */}
       <View style={styles.sortRow}>
         <SortPill
-          label="Most Recent"
+          label={t('commentHub.sort.recent')}
           active={sort === SORT_RECENT}
           onPress={() => setSort(SORT_RECENT)}
         />
         <SortPill
-          label="Most Liked"
+          label={t('commentHub.sort.liked')}
           active={sort === SORT_LIKED}
           onPress={() => setSort(SORT_LIKED)}
         />
@@ -345,9 +358,9 @@ export default function CommentScreen({ navigation }) {
             }}
             style={styles.retryButton}
             accessibilityRole="button"
-            accessibilityLabel="Retry loading comments"
+            accessibilityLabel={t('commentHub.a11y.retry')}
           >
-            <Text style={styles.retryText}>Retry</Text>
+            <Text style={styles.retryText}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
       ) : sortedComments.length === 0 ? (
@@ -385,7 +398,7 @@ export default function CommentScreen({ navigation }) {
                 style={styles.modalCenter}
               >
                 <View style={styles.modalCard}>
-                  <Text style={styles.modalTitle}>Edit your review</Text>
+                  <Text style={styles.modalTitle}>{t('commentHub.editTitle')}</Text>
                   <Text style={styles.modalSubtitle} numberOfLines={1}>
                     {editing?.recipe?.name}
                   </Text>
@@ -395,10 +408,10 @@ export default function CommentScreen({ navigation }) {
                     onChangeText={handleChangeDraft}
                     multiline
                     maxLength={MAX_MESSAGE_LENGTH}
-                    placeholder="Write your review..."
+                    placeholder={t('commentHub.editPlaceholder')}
                     placeholderTextColor={css.palette.neutral500}
                     autoFocus
-                    accessibilityLabel="Edit comment message"
+                    accessibilityLabel={t('commentHub.a11y.editField')}
                   />
                   <Text style={styles.modalCounter}>
                     {editDraft.length}/{MAX_MESSAGE_LENGTH}
@@ -414,9 +427,9 @@ export default function CommentScreen({ navigation }) {
                       onPress={handleCancelEdit}
                       disabled={savingEdit}
                       accessibilityRole="button"
-                      accessibilityLabel="Cancel edit"
+                      accessibilityLabel={t('commentHub.a11y.cancelEdit')}
                     >
-                      <Text style={styles.modalCancelText}>Cancel</Text>
+                      <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={[
@@ -427,12 +440,12 @@ export default function CommentScreen({ navigation }) {
                       onPress={handleSaveEdit}
                       disabled={savingEdit || !editDraft.trim()}
                       accessibilityRole="button"
-                      accessibilityLabel="Save edited comment"
+                      accessibilityLabel={t('commentHub.a11y.saveEdit')}
                     >
                       {savingEdit ? (
                         <ActivityIndicator size="small" color={css.palette.white} />
                       ) : (
-                        <Text style={styles.modalSaveText}>Save</Text>
+                        <Text style={styles.modalSaveText}>{t('common.save')}</Text>
                       )}
                     </TouchableOpacity>
                   </View>
@@ -450,13 +463,14 @@ export default function CommentScreen({ navigation }) {
 // SortPill
 // ────────────────────────────────────────────────────────────────────
 function SortPill({ label, active, onPress }) {
+  const t = useT();
   return (
     <TouchableOpacity
       onPress={onPress}
       style={[styles.sortPill, active && styles.sortPillActive]}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      accessibilityLabel={`Sort by ${label}`}
+      accessibilityLabel={t('commentHub.sort.a11y', { label })}
       hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
     >
       <Text style={[styles.sortPillText, active && styles.sortPillTextActive]}>{label}</Text>
@@ -469,6 +483,7 @@ function SortPill({ label, active, onPress }) {
 // Single shared opacity loop drives all rows (cheaper than per-row).
 // ────────────────────────────────────────────────────────────────────
 function SkeletonList() {
+  const t = useT();
   const opacity = useSharedValue(0.4);
   useEffect(() => {
     opacity.value = withRepeat(withTiming(0.85, { duration: 800 }), -1, true);
@@ -477,7 +492,7 @@ function SkeletonList() {
   const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   return (
-    <View style={styles.listContent} accessibilityLabel="Loading your reviews">
+    <View style={styles.listContent} accessibilityLabel={t('commentHub.a11y.loading')}>
       {Array.from({ length: SKELETON_COUNT }).map((_, i) => (
         <Animated.View key={i} style={[styles.skeletonRow, animatedStyle]}>
           <View style={styles.skeletonThumb} />
@@ -496,20 +511,19 @@ function SkeletonList() {
 // EmptyState
 // ────────────────────────────────────────────────────────────────────
 function EmptyState({ onCta }) {
+  const t = useT();
   return (
     <View style={styles.centeredState}>
       <FontAwesome name="comment-o" size={56} color={css.palette.neutral300} />
-      <Text style={styles.emptyTitle}>No reviews yet</Text>
-      <Text style={styles.emptyBody}>
-        Cook something, share what you thought — your reviews live here.
-      </Text>
+      <Text style={styles.emptyTitle}>{t('commentHub.emptyTitle')}</Text>
+      <Text style={styles.emptyBody}>{t('commentHub.emptyBody')}</Text>
       <TouchableOpacity
         onPress={onCta}
         style={styles.ctaButton}
         accessibilityRole="button"
-        accessibilityLabel="Explore recipes"
+        accessibilityLabel={t('commentHub.explore')}
       >
-        <Text style={styles.ctaText}>Explore recipes</Text>
+        <Text style={styles.ctaText}>{t('commentHub.explore')}</Text>
       </TouchableOpacity>
     </View>
   );

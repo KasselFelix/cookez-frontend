@@ -1,4 +1,4 @@
-// Plan 017, step 9: emptying the list must not bring back the legacy
+// Emptying the list must not bring back the legacy
 // single `settings.diet`, which readDietRestrictions falls back to.
 import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
@@ -14,7 +14,7 @@ describe('DietMultiSelect', () => {
       updated: { dietRestrictions: [], settings: { diet: '' } },
     });
     const onClose = jest.fn();
-    renderWithProviders(<DietMultiSelect visible onClose={onClose} />, {
+    await renderWithProviders(<DietMultiSelect visible onClose={onClose} />, {
       withNavigation: false,
       preloadedState: {
         locale: { value: { lang: 'en' } },
@@ -29,8 +29,8 @@ describe('DietMultiSelect', () => {
       },
     });
 
-    fireEvent.press(await screen.findByLabelText('Gluten free'));
-    fireEvent.press(screen.getByText('Save'));
+    await fireEvent.press(await screen.findByLabelText('Gluten free'));
+    await fireEvent.press(screen.getByText('Save'));
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     const [, init] = global.fetch.mock.calls.find(([url]) =>
@@ -40,11 +40,12 @@ describe('DietMultiSelect', () => {
   });
 });
 
-describe('DietMultiSelect errors (plan 020)', () => {
-  it('shows a failed save inside the modal and keeps it open', async () => {
-    mockFetchJsonAlways({ result: false, error: 'Invalid diet' });
+describe('DietMultiSelect errors', () => {
+  it('shows a failed save inside the modal, translated, and keeps it open', async () => {
+    // The account deleted during the request (a 200): not a refused session.
+    mockFetchJsonAlways({ result: false, error: 'User not found' });
     const onClose = jest.fn();
-    renderWithProviders(<DietMultiSelect visible onClose={onClose} />, {
+    await renderWithProviders(<DietMultiSelect visible onClose={onClose} />, {
       withNavigation: false,
       preloadedState: {
         locale: { value: { lang: 'en' } },
@@ -52,14 +53,17 @@ describe('DietMultiSelect errors (plan 020)', () => {
       },
     });
 
-    fireEvent.press(await screen.findByLabelText('Gluten free'));
-    fireEvent.press(screen.getByText('Save'));
+    await fireEvent.press(await screen.findByLabelText('Gluten free'));
+    await fireEvent.press(screen.getByText('Save'));
 
-    expect(await screen.findByText('Invalid diet')).toBeTruthy();
+    expect(
+      await screen.findByText('Your changes could not be saved. Please try again.'),
+    ).toBeTruthy();
+    expect(screen.queryByText('User not found')).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
 
     // The next choice clears it.
-    fireEvent.press(screen.getByLabelText('Gluten free'));
+    await fireEvent.press(screen.getByLabelText('Gluten free'));
     expect(screen.queryByTestId('diet-error')).toBeNull();
   });
 });

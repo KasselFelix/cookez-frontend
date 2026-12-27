@@ -1,4 +1,4 @@
-// Plan 017, point 1 — back from ResultScreen (Android back gesture), the
+// Back from ResultScreen (Android back gesture), the
 // Dashboard showed "No recipe yet" and stayed there: ResultScreen had replaced
 // the shared recipe list with its search results. The Dashboard keeps its
 // catalog whatever the search returns, and shows the empty state only when
@@ -49,9 +49,9 @@ const shownRecipes = () =>
     .queryAllByLabelText(/^View recipe: /)
     .map((node) => node.props.accessibilityLabel.replace('View recipe: ', ''));
 
-describe('UserDashboardScreen and ResultScreen (plan 017, point 1)', () => {
+describe('UserDashboardScreen and ResultScreen', () => {
   it('keeps the catalog when a search returns no recipe', async () => {
-    const { store } = renderScreen(makeRecipeState(CATALOG));
+    const { store } = await renderScreen(makeRecipeState(CATALOG));
     expect(await screen.findByLabelText('View recipe: Golompke')).toBeTruthy();
 
     // ResultScreen, still mounted above the Dashboard, stores an empty search.
@@ -64,7 +64,7 @@ describe('UserDashboardScreen and ResultScreen (plan 017, point 1)', () => {
   });
 
   it('does not show the search results in place of the catalog', async () => {
-    const { store } = renderScreen(makeRecipeState(CATALOG));
+    const { store } = await renderScreen(makeRecipeState(CATALOG));
     await screen.findByLabelText('View recipe: Golompke');
 
     await act(async () => {
@@ -77,13 +77,13 @@ describe('UserDashboardScreen and ResultScreen (plan 017, point 1)', () => {
   it('shows the empty state only when the database has no recipe', async () => {
     // GET /recipes/all answers 200 { result: false } on an empty collection.
     allAnswer = () => json({ result: false, error: 'No recipe found' });
-    renderScreen(makeRecipeState());
+    await renderScreen(makeRecipeState());
     expect(await screen.findByText('No recipes yet')).toBeTruthy();
   });
 
   it('keeps a loaded catalog when a reload answers that there is no recipe', async () => {
     allAnswer = () => json({ result: false, error: 'No recipe found' });
-    renderScreen(makeRecipeState(CATALOG));
+    await renderScreen(makeRecipeState(CATALOG));
     await waitFor(() => expect(global.fetch).toHaveBeenCalled());
     expect(await screen.findByLabelText('View recipe: Golompke')).toBeTruthy();
     expect(screen.queryByText('No recipes yet')).toBeNull();
@@ -91,7 +91,7 @@ describe('UserDashboardScreen and ResultScreen (plan 017, point 1)', () => {
 
   it('shows the error state, not the empty one, when the catalog fails to load', async () => {
     allAnswer = () => json({ status: 'Internal server error' }, false);
-    renderScreen(makeRecipeState());
+    await renderScreen(makeRecipeState());
     expect(await screen.findByLabelText('Retry loading recipes')).toBeTruthy();
     expect(screen.queryByText('No recipes yet')).toBeNull();
   });

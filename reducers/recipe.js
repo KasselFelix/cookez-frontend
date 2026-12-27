@@ -5,12 +5,18 @@ import { commentCounts } from '../modules/commentVotes';
 // RecipeScreen, the comments and Favorites), plus the order of the two lists
 // that show them: the Dashboard catalog (GET /recipes/all) and the last
 // ResultScreen search (POST /recipes/result). Each list writes its own ids, so
-// a search never empties or replaces the Dashboard (plan 017, point 1) and a
+// a search never empties or replaces the Dashboard and a
 // recipe opened from the profile never joins the results (point 26).
 const initialState = {
   value: [],
   catalogIds: [],
   resultIds: [],
+  // When the catalog was last stored (ms): a Dashboard mounted soon after the
+  // boot load shows it without asking again (modules/catalogLoad.js).
+  catalogLoadedAt: null,
+  // Whom the catalog was loaded for (modules/catalogLoad.js, catalogKey): the
+  // Dashboard shows it only to that user with those filters.
+  catalogKey: null,
 };
 
 const isObject = (value) => typeof value === 'object' && value !== null;
@@ -77,18 +83,29 @@ export const recipeSlice = createSlice({
       if (!state.value.some((r) => String(r?._id) === id)) state.value.push(incoming);
     },
     // GET /recipes/all: the Dashboard catalog (App.js boot, Dashboard mount).
-    setCatalogRecipes: (state, action) => {
-      state.catalogIds = upsertRecipes(state, action.payload);
+    setCatalogRecipes: {
+      reducer: (state, action) => {
+        state.catalogIds = upsertRecipes(state, action.payload);
+        state.catalogLoadedAt = action.meta.loadedAt;
+        state.catalogKey = action.meta.key;
+      },
+      prepare: (recipes, key = null) => ({ payload: recipes, meta: { loadedAt: Date.now(), key } }),
     },
     // POST /recipes/result, or its offline cache: the ResultScreen list.
     setResultRecipes: (state, action) => {
       state.resultIds = upsertRecipes(state, action.payload);
     },
-    // Full recipe from GET /recipes/detail/:id (plan 017): merged over the
+    // Full recipe from GET /recipes/detail/:id: merged over the
     // copy already in the table, or stored when the screen that opened it
     // never did (profile tiles, CommentScreen). Listed nowhere.
     setRecipeDetail: (state, action) => {
       upsertRecipes(state, [action.payload]);
+    },
+    // Recipes a screen lists by its own ids (the filtered Dashboard catalog):
+    // merged into the table, so votes and comments stay in one place, and
+    // listed nowhere in the slice: the screen keeps their ids.
+    storeRecipes: (state, action) => {
+      upsertRecipes(state, action.payload);
     },
     removeRecipe: (state, action) => {
       const id = String(action.payload?._id);
@@ -129,7 +146,7 @@ export const recipeSlice = createSlice({
       });
     },
     // `comment` is the comment of a POST /comments/upvote|downvote response,
-    // in either shape (plan 021). The comment keeps its counts only: the
+    // in either shape. The comment keeps its counts only: the
     // user's own vote lives in state.user.value.commentVotes, so the voter
     // lists of the old shape are dropped.
     updateCommentVotes: (state, action) => {
@@ -186,6 +203,7 @@ export const {
   setCatalogRecipes,
   setResultRecipes,
   setRecipeDetail,
+  storeRecipes,
   removeRecipe,
   clearRecipes,
   updateRecipeVote,
@@ -212,5 +230,9 @@ export const selectResultRecipes = createSelector(
   [selectTable, (state) => state.recipe.resultIds],
   pickByIds,
 );
+
+// A list a screen keeps itself (`ids`), resolved against the table. Pass the
+// same array while it does not change, or the memo is lost.
+export const selectRecipesByIds = createSelector([selectTable, (state, ids) => ids], pickByIds);
 
 export default recipeSlice.reducer;

@@ -41,6 +41,12 @@ describe('toResultCard', () => {
     });
   });
 
+  it('translates a region, without a flag', () => {
+    expect(toResultCard({ origin: ['Mediterranean'] }, 'fr').origins).toEqual([
+      { flag: null, name: 'Méditerranée' },
+    ]);
+  });
+
   it('shows an unknown origin without a flag', () => {
     expect(toResultCard({ origin: 'Atlantis' }).origins).toEqual([
       { flag: null, name: 'Atlantis' },

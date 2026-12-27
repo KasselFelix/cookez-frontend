@@ -1,14 +1,22 @@
 // useCatalogRecipes — the Dashboard catalog (GET /recipes/all) and its
 // loading state.
 //
-// App.js fires a boot fetch on mount, but it can fail silently (Vercel cold
+// App.js fires a boot load on mount, but it can fail silently (Vercel cold
 // start, network blip). The Dashboard therefore loads the catalog again on
-// mount: without this fallback the screen would lock on the spinner.
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+// mount, unless the boot load stored it moments ago: without this fallback the
+// screen would lock on the spinner. Both go through modules/catalogLoad.js,
+// which sends one request at a time for the whole app.
+//
+// The catalog belongs to a user and their filters (catalogKey): a catalog
+// stored for another key is never shown, and a change of key (sign-in,
+// sign-out, a diet or an allergy saved) loads the catalog again.
+import { useCallback, useEffect, useState } from 'react';
+import { useDispatch, useSelector, useStore } from 'react-redux';
 
-import addressIp from '../modules/addressIp';
-import { selectCatalogRecipes, setCatalogRecipes } from '../reducers/recipe';
+import { catalogKey, isCatalogFresh, loadCatalog } from '../modules/catalogLoad';
+import { selectCatalogRecipes } from '../reducers/recipe';
+
+const NONE = [];
 
 /**
  * @returns {{
@@ -20,44 +28,56 @@ import { selectCatalogRecipes, setCatalogRecipes } from '../reducers/recipe';
  */
 export default function useCatalogRecipes() {
   const dispatch = useDispatch();
-  const recipes = useSelector(selectCatalogRecipes);
-  // Loading only matters while the catalog is cold.
-  const [isLoading, setIsLoading] = useState(recipes.length === 0);
+  const store = useStore();
+  const key = useSelector((state) => catalogKey(state.user.value));
+  const storedKey = useSelector((state) => state.recipe.catalogKey);
+  const catalog = useSelector(selectCatalogRecipes);
+  const isCurrent = storedKey === key;
+  const [isLoading, setIsLoading] = useState(() => {
+    const { catalogLoadedAt } = store.getState().recipe;
+    return !(isCurrent && (catalog.length > 0 || isCatalogFresh(catalogLoadedAt)));
+  });
   const [loadError, setLoadError] = useState(false);
-  // One request at a time, even when retry is tapped during a load.
-  const isFetchingRef = useRef(false);
 
+  // Two taps on retry during a load share its request (loadCatalog).
   const reload = useCallback(async () => {
-    if (isFetchingRef.current) return;
-    isFetchingRef.current = true;
     setLoadError(false);
     setIsLoading(true);
-    try {
-      const response = await fetch(`${addressIp}/recipes/all`);
-      const data = await response.json();
-      if (data?.result && Array.isArray(data.recipes)) {
-        dispatch(setCatalogRecipes(data.recipes));
-      } else if (response.ok && data?.result === false) {
-        // 200 with result false: the database has no recipe. Nothing is
-        // dispatched, so a catalog already loaded stays; with none, the
-        // screen shows its empty state (not loading, no error).
-      } else {
-        setLoadError(true);
+    const outcome = await dispatch(loadCatalog);
+    // An answer for a user who changed meanwhile: the load of the new key,
+    // started when it changed, sets the state. None starts when the key came
+    // back to that of a fresh catalog: that one is shown, not a spinner.
+    if (outcome === 'stale') {
+      const { recipe, user } = store.getState();
+      if (recipe.catalogKey === catalogKey(user.value)) {
+        setLoadError(false);
+        setIsLoading(false);
       }
-    } catch (error) {
-      console.error('useCatalogRecipes:', error?.message);
-      setLoadError(true);
-    } finally {
-      setIsLoading(false);
-      isFetchingRef.current = false;
+      return;
     }
-  }, [dispatch]);
+    // 'signedOut': the server refused the session, which signs out and leaves
+    // the Dashboard; nothing changes here meanwhile.
+    if (outcome === 'signedOut') return;
+    // 'empty': no recipe; with no catalog loaded, the screen shows its empty
+    // state (not loading, no error).
+    setLoadError(outcome === 'error');
+    setIsLoading(false);
+  }, [dispatch, store]);
 
-  // Always reload on mount: the catalog may be stale, or the boot fetch may
-  // have failed. The request is idempotent and cheap (Vercel edge cache).
+  // On mount, and on each new key: the catalog may be stale, belong to
+  // someone else, or the boot load may have failed. A catalog of this key
+  // stored within the last minute is shown as is.
   useEffect(() => {
+    const { recipe } = store.getState();
+    if (recipe.catalogKey === key && isCatalogFresh(recipe.catalogLoadedAt)) return;
     reload();
-  }, [reload]);
+  }, [key, reload, store]);
 
-  return { recipes, isLoading, loadError, reload };
+  return {
+    recipes: isCurrent ? catalog : NONE,
+    // A catalog of another key is on its way: loading, unless it failed.
+    isLoading: isLoading || (!isCurrent && !loadError),
+    loadError,
+    reload,
+  };
 }

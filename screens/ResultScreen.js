@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-// Root import as in components/kickoff/UnmatchedChips (D17).
+// Root import as in components/kickoff/UnmatchedChips.
 import { ChevronLeft } from 'lucide-react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { ResultHero, ResultRow } from '../components/result/ResultCard';
@@ -11,13 +11,14 @@ import StaleCacheBanner from '../components/result/StaleCacheBanner';
 import { useConnectivity } from '../hooks/useConnectivity';
 import { fetchRecipeResult } from '../modules/recipesApi';
 import { getCachedResult, setCachedResult } from '../modules/recipeCache';
+import { userDiets } from '../modules/diets';
 import { selectResultRecipes, setResultRecipes } from '../reducers/recipe';
 import { setAmazonConfig } from '../reducers/appConfig';
 import { openRecipe } from '../modules/recipeNavigation';
 import { useTheme } from '../contexts/ThemeProvider';
 import useT from '../i18n/useT';
 
-// Phase C.9 — ResultScreen rebuilt around three pillars:
+// ResultScreen rebuilt around three pillars:
 //   1. Centralized fetch via `recipesApi.fetchRecipeResult` (was inline)
 //   2. AsyncStorage-backed cache (`recipeCache`) so the screen survives
 //      offline reopens and stale-data scenarios
@@ -68,6 +69,9 @@ export default function ResultScreen({ navigation }) {
   // array so eslint can statically verify the dependency list.
   const tagsKey = filters.selectedTags.join(',');
   const originsKey = [...(filters.selectedOrigins || [])].sort().join(',');
+  // The diets the server filters on: the string, never the array, which is
+  // rebuilt on each render and would send the request again every time.
+  const dietsKey = userDiets(user).join(',');
 
   useEffect(() => {
     let cancelled = false;
@@ -95,6 +99,7 @@ export default function ResultScreen({ navigation }) {
         tags: filters.selectedTags,
         servings: filters.currentServings,
         allergy: user?.settings?.allergy,
+        diets: dietsKey ? dietsKey.split(',') : [],
       };
       const online = isConnected && isInternetReachable;
       let serverSucceeded = false;
@@ -117,6 +122,7 @@ export default function ResultScreen({ navigation }) {
             ingredients,
             filters,
             allergy: user?.settings?.allergy,
+            diets: cacheInput.diets,
             signal: controller.signal,
           });
           if (cancelled) return;
@@ -129,8 +135,7 @@ export default function ResultScreen({ navigation }) {
             serverSucceeded = true;
           }
         } catch (err) {
-          if (cancelled) return;
-          if (err.name === 'AbortError' && !didTimeout) return; // unmount — say nothing
+          if (cancelled) return; // unmount: say nothing
           // Surface the REAL error (lost today). A 5xx/4xx or a timeout while the
           // device is online is a SERVER problem, not "you're offline".
           console.warn('Result fetch failed:', err?.status ?? 'network', err?.message);
@@ -193,6 +198,7 @@ export default function ResultScreen({ navigation }) {
     user?.token,
     user?._id,
     user?.settings?.allergy,
+    dietsKey,
     dispatch,
     retryNonce,
   ]);
@@ -221,7 +227,8 @@ export default function ResultScreen({ navigation }) {
       >
         <Pressable
           testID="result-back"
-          onPress={() => navigation.navigate('Recap')}
+          // Back to the Recap that opened Results: navigate would push a second one.
+          onPress={() => navigation.popTo('Recap')}
           accessibilityRole="button"
           accessibilityLabel={t('common.back')}
           style={({ pressed }) => [

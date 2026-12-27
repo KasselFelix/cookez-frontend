@@ -66,6 +66,10 @@ const palette = {
   errorBg: '#fee2e2',
   warning: '#f59e0b',
   warningBg: '#fef3c7',
+  // Warning as an icon or a dot ("expires soon"): 3:1 or more on surfaceCard, background and
+  // warningBg in every theme. `warning` (1.8 to 2.2:1) and accent500 (1.1 to 2.3:1, teal in
+  // peach) are too pale for that on the light themes.
+  warningInk: '#b45309',
   favorite: '#c0392b', // saved/loved semantic — distinct from error red
 
   // Always
@@ -296,6 +300,13 @@ const card = {
   imageRadius: radius.lg,
   imageHeight: 200,
 
+  // Missing photo: a soft tone fading to a slightly deeper one, set apart from
+  // the card and from the screen behind it (the Dashboard's recently viewed
+  // cards are all image). Flat `tagBg` vanished into the card on iOS, where
+  // cards have no visible shadow; a saturated frame read as too strong. Each
+  // theme gives its own pair.
+  placeholderGradient: [palette.secondary200, '#cfe5df'], // mint-white to light mint
+
   // Tag pill on card
   tagBg: palette.secondary200,
   tagText: palette.primary800,
@@ -315,6 +326,9 @@ const pill = {
   bgSelected: palette.primary800, // #004643 deep teal
   textNeutral: palette.primary800, // teal text on mint
   textSelected: palette.white, // white text on selected teal
+  // Kcal pill of RecipeScreen: text and icon on its accent200→500 gradient,
+  // which is light in every theme (10:1 or more on accent500 here).
+  nutritionInk: palette.neutral900,
 };
 
 // --- RESULT SCREEN ---
@@ -345,9 +359,17 @@ const flow = {
   actionBg: palette.primary800, // + / » / Recipes / Recap header buttons
   actionIcon: palette.accent500,
   actionText: palette.white, // count next to » on Kickoff
+  // Icon of a disabled + / » button. The button keeps its background, which
+  // is dark in every theme, so a faded white reads as "off" in all of them.
+  actionIconDisabled: 'rgba(255,255,255,0.35)',
   clearIcon: palette.error, // "clear all" cross in the Recap header
   shutterBg: palette.primary800, // Kickoff shutter, same family as the actions
   shutterRing: palette.white,
+  // Flip and flash buttons over the camera preview: the photo sets the
+  // background in every theme, so these stay the same in all of them.
+  cameraButtonBg: 'rgba(0,0,0,0.2)',
+  cameraButtonIcon: palette.white,
+  flashOn: palette.accent500, // amber flash icon while the flash is on
   confirmBg: palette.warningBg, // "To confirm" pill over a photo
   confirmBorder: palette.warning,
   confirmText: palette.black,
@@ -421,6 +443,33 @@ const tabBar = {
   indicatorPaddingH: 16,
 
   showLabel: false,
+
+  // Liquid glass of FloatingTabBar. On iOS 26 the system glass draws itself;
+  // everywhere else these tokens build the look-alike.
+  glass: {
+    blurTint: 'light',
+    tint: rgba(palette.surface, 0.3), // fill over a real blur (iOS before 26)
+    tintNoBlur: rgba(palette.surface, 0.97), // Android: no blur, near-opaque fill
+    sheen: [rgba(palette.white, 0.55), rgba(palette.white, 0)], // top reflection
+    // Bright edge of the capsule, catching light top-left and bottom-right.
+    rim: [
+      rgba(palette.white, 1),
+      rgba(palette.white, 0.25),
+      rgba(palette.white, 0.25),
+      rgba(palette.white, 0.85),
+    ],
+    // Active-tab pastille: a clear lens, its edge light on top and shaded
+    // below, with an iridescent fringe along its lower edge.
+    puckFill: [rgba(palette.white, 0.7), rgba(palette.white, 0.3)],
+    puckRim: [rgba(palette.white, 1), rgba(palette.primary800, 0.22)],
+    puckFringe: [
+      'rgba(220,207,240,0.95)', // lavender, as in the pastelLavender surface
+      rgba(palette.secondary500, 0.95),
+      rgba(palette.accent300, 0.95),
+      'rgba(220,207,240,0.95)',
+    ],
+    puckIcon: palette.primary800,
+  },
 };
 
 // ─────────────────────────────────────────────
@@ -461,6 +510,12 @@ const gradient = {
     colors: [palette.transparent, rgba(palette.black, 0.72)],
     locations: [0.4, 1],
   },
+  // Light veil under the status bar on a hero image: keeps its dark icons
+  // legible on a dark photo or on the dark-theme placeholder. Fades to
+  // transparent white, not `transparent` (black), to avoid a grey band.
+  statusBarScrim: {
+    colors: [rgba(palette.white, 0.75), rgba(palette.white, 0)],
+  },
   // Brand hero gradient — primary800 to primary500
   hero: {
     colors: [palette.primary800, palette.primary500],
@@ -482,6 +537,7 @@ const glassmorphism = {
   backgroundColor: rgba(palette.surface, 0.88),
   borderWidth: 1,
   borderColor: rgba(palette.white, 0.3),
+  blurTint: 'light', // expo-blur tint, painted under the content
 };
 
 // ─────────────────────────────────────────────
@@ -518,6 +574,11 @@ const surface = {
   base: palette.background, // screen background (deeper cream)
   raised: palette.surface, // section backgrounds (lighter cream)
   card: palette.surfaceCard, // cards, modals, sheets (white)
+  // Recipe comments, set apart from the white step and ingredient cards.
+  comment: palette.secondary200, // pale mint
+  commentPill: palette.surfaceCard, // vote and score pills on a comment
+  commentAvatar: palette.primary800, // circle behind the author's initial (flow.actionText)
+  commentInk: palette.primary900, // names, messages and title in the comments
   overlay: palette.overlay, // modal overlay (primary800 @ 55%)
   glass: rgba(palette.surface, 0.88), // glassmorphism panels
 };
@@ -569,6 +630,13 @@ const css = {
   surface,
   elevation,
   motion,
+
+  // Status bar icons and clock (expo-status-bar style): dark ink on the
+  // light surfaces of this theme and the pastel ones.
+  statusBarStyle: 'dark',
+  // Same, over the top of gradient.hero: white reads on its deep teal. A theme
+  // with a pale hero sets 'dark'.
+  heroStatusBarStyle: 'light',
 };
 
 export default css;

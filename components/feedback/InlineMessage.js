@@ -1,6 +1,6 @@
 // InlineMessage — an error, info or warning shown where it happened: inside a
 // native modal (a toast stays hidden under a <Modal>, a separate window) or
-// under the field or button the user just touched (plan 020).
+// under the field or button the user just touched.
 //
 // It carries its own background (surfaceCard) and text colour (neutral900):
 // some screens that host it (AddRecipeScreen, SignIn, SignUp) still use the

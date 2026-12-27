@@ -1,6 +1,6 @@
 import { authHeaders, jsonAuthHeaders } from '../../modules/authHeaders';
 
-describe('authHeaders (plan 016, PR 3)', () => {
+describe('authHeaders', () => {
   it('puts the token in a Bearer Authorization header', () => {
     expect(authHeaders('abc')).toEqual({ Authorization: 'Bearer abc' });
   });

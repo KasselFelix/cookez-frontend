@@ -1,4 +1,4 @@
-// Order of the community recipes on the dashboard (plan 013).
+// Order of the community recipes on the dashboard.
 //
 // Without a search: Bayesian vote score, then name. With a search: the name
 // relevance computed by GET /recipes/search (`matchRank`) comes first, the vote

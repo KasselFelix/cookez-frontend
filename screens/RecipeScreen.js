@@ -24,16 +24,18 @@ import addressIp from '../modules/addressIp';
 import { userRecipeVote } from '../modules/commentVotes';
 import { enterApp, exitToHome } from '../modules/sessionNavigation';
 import { jsonAuthHeaders } from '../modules/authHeaders';
+import { guardSession } from '../modules/sessionExpiry';
 import { recordRecipeView } from '../modules/session';
 import { fetchRecipeDetail, isRecipeComplete } from '../modules/recipeDetail';
-import css from '../styles/Global';
+import { useTheme } from '../contexts/ThemeProvider';
 import useT from '../i18n/useT';
-import { flagForOriginName } from '../modules/countries';
+import { resolveLocale } from '../i18n';
+import { flagForOriginName, localizedCountryName } from '../modules/countries';
 import { formatQuantity } from '../modules/units';
 import { convertToBaseUnit } from '../modules/unitConversion';
 // COMPONENTS
 import { useAuthGate } from '../contexts/AuthGateProvider';
-import HeroImageParallax, { HERO_HEIGHT } from '../components/recipe/HeroImageParallax';
+import HeroImageParallax from '../components/recipe/HeroImageParallax';
 import StickyHeader from '../components/recipe/StickyHeader';
 import ActionRow from '../components/recipe/ActionRow';
 import CommentsSection from '../components/recipe/CommentsSection';
@@ -46,6 +48,8 @@ import ExpiryAlert from '../components/recipe/ExpiryAlert';
 import ShoppingList from '../components/recipe/ShoppingList';
 import SeasonalBadge from '../components/result/SeasonalBadge';
 import RecipeVideoButton from '../components/recipe/RecipeVideoButton';
+import { hasDuration } from '../modules/recipeDuration';
+import useSheetBackButton from '../hooks/useSheetBackButton';
 import { resolveRecipeImageSource } from '../modules/recipeImage';
 import { resolveVideoUrl } from '../modules/recipeVideo';
 import { groupIngredients, withoutBlockedMembers } from '../modules/ingredientGroups';
@@ -65,13 +69,16 @@ const SNAP_POINTS = ['45%', '85%'];
  *       <Meta /> <ActionRow /> <Sections /> <CommentsSection />
  *     </ContentCard>
  *   </Animated.ScrollView>
- *   <StickyHeader />              // glassmorphism, fades in on scroll
+ *   <StickyHeader />              // glassmorphism, fades in on scroll, sets the status bar
  *   <FloatingFAB />               // composer entry
  *   <BottomSheet>                 // gorhom v5
  *     <CommentComposer />
  *   </BottomSheet>
  */
 export default function RecipeScreen({ route, navigation }) {
+  const css = useTheme();
+  const styles = makeStyles(css);
+
   const { recipe: navRecipe = {}, fromRecipeSearch = false } = route.params ?? {};
   const selectedRecipeId = navRecipe._id;
 
@@ -88,6 +95,8 @@ export default function RecipeScreen({ route, navigation }) {
   const pantry = useSelector((state) => state.ingredient.value, shallowEqual);
   const dispatch = useDispatch();
   const t = useT();
+  // Effective language for the origin names ('system' follows the phone).
+  const lang = resolveLocale(useSelector((state) => state?.locale?.value?.lang ?? 'system'));
   const { requireAuth } = useAuthGate();
 
   useEffect(() => {
@@ -110,7 +119,9 @@ export default function RecipeScreen({ route, navigation }) {
         if (detail && !controller.signal.aborted) dispatch(setRecipeDetail(detail));
       })
       .catch((error) => {
-        if (error?.name !== 'AbortError') {
+        // React Native rejects an aborted request with its own error ("Fetch
+        // request has been canceled"), not always an AbortError.
+        if (!controller.signal.aborted) {
           console.error('RecipeScreen.fetchRecipeDetail:', error?.message);
         }
       })
@@ -125,7 +136,7 @@ export default function RecipeScreen({ route, navigation }) {
   // Servings local au RecipeScreen — découplé de Redux pour ne PAS
   // déclencher de re-fetch côté ResultScreen (qui a currentServings dans
   // ses deps et relancerait la recherche en arrière-plan, avec les champs
-  // Plan 003 recalculés pour d'autres portions). Cap à 999 (UX, pas de perf).
+  // des préférences recalculés pour d'autres portions). Cap à 999 (UX, pas de perf).
   //
   // Cascade de seed :
   //   1. fromRecipeSearch=true (entrée depuis ResultScreen) → `currentServings`
@@ -161,6 +172,7 @@ export default function RecipeScreen({ route, navigation }) {
 
   // Bottom sheet — controlled imperatively via ref
   const bottomSheetRef = useRef(null);
+  const composerIndex = useSheetBackButton(bottomSheetRef);
   const nutritionSheetRef = useRef(null);
   const animatableModalRef = useRef(null);
 
@@ -223,11 +235,14 @@ export default function RecipeScreen({ route, navigation }) {
     async (note) => {
       if (!user.token || !selectedRecipeId) return;
       try {
-        const response = await fetch(`${addressIp}/recipes/vote/${selectedRecipeId}`, {
-          method: 'POST',
-          headers: jsonAuthHeaders(user.token),
-          body: JSON.stringify({ note }),
-        });
+        const response = await guardSession(
+          user.token,
+          fetch(`${addressIp}/recipes/vote/${selectedRecipeId}`, {
+            method: 'POST',
+            headers: jsonAuthHeaders(user.token),
+            body: JSON.stringify({ note }),
+          }),
+        );
         const data = await response.json();
         if (data.result) {
           dispatch(
@@ -259,7 +274,7 @@ export default function RecipeScreen({ route, navigation }) {
   const handleVote = () => {
     if (!requireAuth('vote')) return;
     // Pre-fills the stars with the user's previous note: user.recipeVotes,
-    // or votes[].user while the backend still sends it (plan 021). The
+    // or votes[].user while the backend still sends it. The
     // `skipNextVoteFetch` guard keeps the seed from sending a POST through
     // the [starNote] effect.
     const previousNote = userRecipeVote(recipe, user) ?? 0;
@@ -275,11 +290,14 @@ export default function RecipeScreen({ route, navigation }) {
     if (!requireAuth('favorite')) return;
     const action = isFavorite ? 'remove' : 'add';
     try {
-      const response = await fetch(`${addressIp}/users/favorites/${action}`, {
-        method: 'PATCH',
-        headers: jsonAuthHeaders(user.token),
-        body: JSON.stringify({ recipeId: selectedRecipeId }),
-      });
+      const response = await guardSession(
+        user.token,
+        fetch(`${addressIp}/users/favorites/${action}`, {
+          method: 'PATCH',
+          headers: jsonAuthHeaders(user.token),
+          body: JSON.stringify({ recipeId: selectedRecipeId }),
+        }),
+      );
       const data = await response.json();
       if (data.result) {
         dispatch(toggleFavorite(recipe));
@@ -389,7 +407,7 @@ export default function RecipeScreen({ route, navigation }) {
     );
   }
 
-  // Hero image source — U-A16: resilient to imported recipes. Funnels through
+  // Hero image source — resilient to imported recipes. Funnels through
   // the shared resolver (imageUrl http > picture local/Cloudinary > placeholder)
   // so a null/empty picture never yields a broken <Image>.
   const heroSource = resolveRecipeImageSource(recipe);
@@ -466,14 +484,14 @@ export default function RecipeScreen({ route, navigation }) {
             {/* Meta */}
             <Text style={styles.origin}>
               {(Array.isArray(recipe.origin) ? recipe.origin : recipe.origin ? [recipe.origin] : [])
-                .map((name) => `${flagForOriginName(name)} ${name}`)
+                .map((name) => `${flagForOriginName(name)} ${localizedCountryName(name, lang)}`)
                 .join(' · ')}
             </Text>
             <Text style={styles.title}>{recipe.name}</Text>
             <View style={styles.metaRow}>
-              {recipe.preparationTime != null && (
+              {hasDuration(recipe.preparationTime) && (
                 <View style={styles.metaPill}>
-                  <FontAwesome name="clock-o" size={14} color={css.palette.primary800} />
+                  <FontAwesome name="clock-o" size={14} color={css.palette.neutral700} />
                   <Text style={styles.metaPillText}>
                     {t('recipe.meta.minutes', { count: recipe.preparationTime })}
                   </Text>
@@ -481,7 +499,7 @@ export default function RecipeScreen({ route, navigation }) {
               )}
               {recipe.difficulty != null && (
                 <View style={styles.metaPill}>
-                  <FontAwesome name="signal" size={14} color={css.palette.primary800} />
+                  <FontAwesome name="signal" size={14} color={css.palette.neutral700} />
                   <Text style={styles.metaPillText}>
                     {t('recipe.meta.difficulty', { value: recipe.difficulty })}
                   </Text>
@@ -528,7 +546,7 @@ export default function RecipeScreen({ route, navigation }) {
                 dans la même card (feedback visuel immédiat). */}
             <Animatable.View animation="fadeInUp" duration={550} style={styles.section}>
               <View style={styles.sectionHeaderRow}>
-                <Text style={styles.sectionTitleInline}>Ingredients</Text>
+                <Text style={styles.sectionTitleInline}>{t('recipe.ingredients.title')}</Text>
                 <ServingsStepper
                   value={servings}
                   max={999}
@@ -592,7 +610,7 @@ export default function RecipeScreen({ route, navigation }) {
           {/* Backdrop fade-in/out indépendant du slide de la card. */}
           <RNAnimated.View
             style={[
-              StyleSheet.absoluteFillObject,
+              StyleSheet.absoluteFill,
               styles.modalBackdrop,
               { opacity: voteBackdropOpacity },
             ]}
@@ -610,7 +628,7 @@ export default function RecipeScreen({ route, navigation }) {
                 duration={500}
                 style={styles.voteModalContainer}
               >
-                <Text style={styles.voteModalTitle}>Rate this recipe</Text>
+                <Text style={styles.voteModalTitle}>{t('recipe.vote.title')}</Text>
                 <View style={styles.starsRow}>{starsVotes}</View>
               </Animatable.View>
             </Pressable>
@@ -622,6 +640,7 @@ export default function RecipeScreen({ route, navigation }) {
         <BottomSheet
           ref={bottomSheetRef}
           index={-1}
+          animatedIndex={composerIndex}
           snapPoints={SNAP_POINTS}
           enablePanDownToClose
           keyboardBehavior="interactive"
@@ -637,149 +656,154 @@ export default function RecipeScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: css.palette.background,
-  },
-  scrollContent: {
-    paddingBottom: css.spacing.xxxl + css.spacing.xxl,
-  },
-  contentCard: {
-    marginTop: -css.spacing.xl,
-    backgroundColor: css.palette.background,
-    borderTopLeftRadius: css.radius.card,
-    borderTopRightRadius: css.radius.card,
-    paddingHorizontal: css.spacing.md,
-    paddingTop: css.spacing.lg,
-  },
-  origin: {
-    fontFamily: css.typography.fontUI,
-    fontSize: css.typography.overlineSize,
-    letterSpacing: css.typography.overlineSpacing,
-    color: css.palette.primary600,
-    textTransform: 'uppercase',
-  },
-  title: {
-    fontFamily: css.typography.fontDisplay,
-    fontSize: css.typography.h1Size,
-    lineHeight: css.typography.h1Line,
-    color: css.palette.neutral900,
-    marginTop: css.spacing.xs,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: css.spacing.sm,
-    marginTop: css.spacing.md,
-  },
-  metaPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: css.spacing.xs,
-    paddingVertical: css.spacing.xs,
-    paddingHorizontal: css.spacing.sm,
-    borderRadius: css.radius.pill,
-    backgroundColor: css.palette.secondary200,
-  },
-  metaPillText: {
-    fontFamily: css.typography.fontUI,
-    fontSize: css.typography.captionSize,
-    color: css.palette.primary800,
-  },
-  videoRow: {
-    marginTop: css.spacing.md,
-  },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: css.spacing.sm,
-    gap: css.spacing.sm,
-  },
-  sectionTitleInline: {
-    fontFamily: css.typography.fontHeading,
-    fontSize: css.typography.h3Size,
-    color: css.palette.neutral900,
-  },
-  householdBadge: {
-    fontFamily: css.typography.fontUI,
-    fontSize: 12,
-    fontStyle: 'italic',
-    color: css.palette.primary700,
-    marginBottom: css.spacing.sm,
-  },
-  section: {
-    marginTop: css.spacing.lg,
-    backgroundColor: css.palette.surfaceCard,
-    padding: css.spacing.md,
-    borderRadius: css.radius.lg,
-    ...css.shadow.sm,
-  },
-  sectionTitle: {
-    fontFamily: css.typography.fontHeading,
-    fontSize: css.typography.h3Size,
-    color: css.palette.neutral900,
-    marginBottom: css.spacing.sm,
-  },
-  body: {
-    fontFamily: css.typography.fontBody,
-    fontSize: css.typography.bodySize,
-    lineHeight: css.typography.bodyLine,
-    color: css.palette.neutral700,
-    marginBottom: css.spacing.xs,
-  },
-  modalCenter: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalBackdrop: {
-    backgroundColor: css.palette.overlayDark,
-  },
-  voteModalContainer: {
-    width: '85%',
-    backgroundColor: css.palette.surfaceCard,
-    borderRadius: css.radius.lg,
-    padding: css.spacing.lg,
-    alignItems: 'center',
-    ...css.shadow.lg,
-  },
-  voteModalTitle: {
-    fontFamily: css.typography.fontHeading,
-    fontSize: css.typography.h3Size,
-    color: css.palette.neutral900,
-    marginBottom: css.spacing.md,
-  },
-  starsRow: {
-    flexDirection: 'row',
-    gap: css.spacing.xs,
-  },
-  voteStar: {
-    marginHorizontal: css.spacing.xs,
-  },
-  fallback: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: css.palette.background,
-  },
-  fallbackText: {
-    fontFamily: css.typography.fontBody,
-    fontSize: css.typography.bodySize,
-    color: css.palette.neutral700,
-  },
-  sheetBg: {
-    backgroundColor: css.palette.surfaceCard,
-    borderTopLeftRadius: css.radius.card,
-    borderTopRightRadius: css.radius.card,
-  },
-  sheetHandle: {
-    backgroundColor: css.palette.neutral300,
-    width: 48,
-  },
-});
+const makeStyles = (css) =>
+  StyleSheet.create({
+    root: {
+      flex: 1,
+    },
+    container: {
+      flex: 1,
+      backgroundColor: css.palette.background,
+    },
+    scrollContent: {
+      paddingBottom: css.spacing.xxxl + css.spacing.xxl,
+    },
+    contentCard: {
+      marginTop: -css.spacing.xl,
+      backgroundColor: css.palette.background,
+      borderTopLeftRadius: css.radius.card,
+      borderTopRightRadius: css.radius.card,
+      paddingHorizontal: css.spacing.md,
+      paddingTop: css.spacing.lg,
+    },
+    origin: {
+      fontFamily: css.typography.fontUI,
+      fontSize: css.typography.overlineSize,
+      letterSpacing: css.typography.overlineSpacing,
+      // Muted ink: primary600 nearly vanished on the mint sheet (1.1:1).
+      color: css.palette.neutral700,
+      textTransform: 'uppercase',
+    },
+    title: {
+      fontFamily: css.typography.fontDisplay,
+      fontSize: css.typography.h1Size,
+      lineHeight: css.typography.h1Line,
+      color: css.palette.neutral900,
+      marginTop: css.spacing.xs,
+    },
+    metaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: css.spacing.sm,
+      marginTop: css.spacing.md,
+    },
+    metaPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: css.spacing.xs,
+      paddingVertical: css.spacing.xs,
+      paddingHorizontal: css.spacing.sm,
+      borderRadius: css.radius.pill,
+      // The card surface and ink of each theme: secondary200, which no theme
+      // overrides, made a light pill on the dark sheet (text at 2.3:1).
+      backgroundColor: css.palette.surfaceCard,
+    },
+    metaPillText: {
+      fontFamily: css.typography.fontUI,
+      fontSize: css.typography.captionSize,
+      color: css.palette.neutral700,
+    },
+    videoRow: {
+      marginTop: css.spacing.md,
+    },
+    sectionHeaderRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: css.spacing.sm,
+      gap: css.spacing.sm,
+    },
+    sectionTitleInline: {
+      fontFamily: css.typography.fontHeading,
+      fontSize: css.typography.h3Size,
+      color: css.palette.neutral900,
+    },
+    householdBadge: {
+      fontFamily: css.typography.fontUI,
+      fontSize: css.typography.captionSize,
+      fontStyle: 'italic',
+      // primary700 read at 1.6 to 2.6:1 in the pastel themes.
+      color: css.palette.neutral700,
+      marginBottom: css.spacing.sm,
+    },
+    section: {
+      marginTop: css.spacing.lg,
+      backgroundColor: css.palette.surfaceCard,
+      padding: css.spacing.md,
+      borderRadius: css.radius.lg,
+      ...css.shadow.sm,
+    },
+    sectionTitle: {
+      fontFamily: css.typography.fontHeading,
+      fontSize: css.typography.h3Size,
+      color: css.palette.neutral900,
+      marginBottom: css.spacing.sm,
+    },
+    body: {
+      fontFamily: css.typography.fontBody,
+      fontSize: css.typography.bodySize,
+      lineHeight: css.typography.bodyLine,
+      color: css.palette.neutral700,
+      marginBottom: css.spacing.xs,
+    },
+    modalCenter: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    modalBackdrop: {
+      backgroundColor: css.palette.overlayDark,
+    },
+    voteModalContainer: {
+      width: '85%',
+      backgroundColor: css.palette.surfaceCard,
+      borderRadius: css.radius.lg,
+      padding: css.spacing.lg,
+      alignItems: 'center',
+      ...css.shadow.lg,
+    },
+    voteModalTitle: {
+      fontFamily: css.typography.fontHeading,
+      fontSize: css.typography.h3Size,
+      color: css.palette.neutral900,
+      marginBottom: css.spacing.md,
+    },
+    starsRow: {
+      flexDirection: 'row',
+      gap: css.spacing.xs,
+    },
+    voteStar: {
+      marginHorizontal: css.spacing.xs,
+    },
+    fallback: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: css.palette.background,
+    },
+    fallbackText: {
+      fontFamily: css.typography.fontBody,
+      fontSize: css.typography.bodySize,
+      color: css.palette.neutral700,
+    },
+    sheetBg: {
+      backgroundColor: css.palette.surfaceCard,
+      borderTopLeftRadius: css.radius.card,
+      borderTopRightRadius: css.radius.card,
+    },
+    sheetHandle: {
+      backgroundColor: css.palette.neutral300,
+      width: 48,
+    },
+  });

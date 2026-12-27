@@ -1,13 +1,17 @@
-// Plan 019, step 3.1 (audit 2.15): a comment vote sends the comment id only.
+// A comment vote sends the comment id only.
 // The backend reads the voter from the token in the Authorization header.
 //
-// Plan 021: the counts and the user's own vote come from either backend
+// The counts and the user's own vote come from either backend
 // shape (counts and user.commentVotes, or the old voter lists), and a vote
 // updates both the comment counts and user.commentVotes.
 import React from 'react';
+import { StyleSheet } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { renderWithProviders } from '../../helpers/renderWithProviders';
+import { contrastRatio, deltaE } from '../../helpers/colorDistance';
+import { THEMES, THEME_KEYS } from '../../../styles/themes';
 import { makeRecipeState } from '../../factories/recipe';
 import { makeUserState } from '../../factories/user';
 import { mockFetchJsonAlways } from '../../mocks/api';
@@ -33,9 +37,9 @@ describe('CommentCard votes', () => {
         result: true,
         comment: { up: [], down: [], usersAlreadyUpVoted: [], usersAlreadyDownVoted: [] },
       });
-      renderCard();
+      await renderCard();
 
-      fireEvent.press(screen.getByRole('button', { name: label }));
+      await fireEvent.press(screen.getByRole('button', { name: label }));
 
       await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
       const [url, init] = global.fetch.mock.calls[0];
@@ -62,8 +66,8 @@ const upButton = () => screen.getByRole('button', { name: /^Upvote comment/ });
 const downButton = () => screen.getByRole('button', { name: /^Downvote comment/ });
 
 describe('CommentCard vote state, both backend shapes', () => {
-  it('new shape: counts from the comment, vote from user.commentVotes', () => {
-    renderSection({ ...base, upCount: 3, downCount: 1 }, { commentVotes: { c1: 'up' } });
+  it('new shape: counts from the comment, vote from user.commentVotes', async () => {
+    await renderSection({ ...base, upCount: 3, downCount: 1 }, { commentVotes: { c1: 'up' } });
 
     expect(screen.getByRole('button', { name: 'Upvote comment, 3 upvotes' })).toBeSelected();
     expect(
@@ -72,8 +76,8 @@ describe('CommentCard vote state, both backend shapes', () => {
     expect(screen.getByText('+2')).toBeTruthy();
   });
 
-  it('old shape: counts and vote from the voter lists', () => {
-    renderSection({
+  it('old shape: counts and vote from the voter lists', async () => {
+    await renderSection({
       ...base,
       up: ['u1'],
       down: ['u2', 'u3'],
@@ -86,16 +90,16 @@ describe('CommentCard vote state, both backend shapes', () => {
     expect(screen.getByText('-1')).toBeTruthy();
   });
 
-  it('null in user.commentVotes wins over the old lists', () => {
-    renderSection(
+  it('null in user.commentVotes wins over the old lists', async () => {
+    await renderSection(
       { ...base, up: ['u1'], down: [], usersAlreadyUpVoted: ['testuser'] },
       { commentVotes: { c1: null } },
     );
     expect(upButton()).not.toBeSelected();
   });
 
-  it('a key missing from user.commentVotes falls back on the old lists', () => {
-    renderSection(
+  it('a key missing from user.commentVotes falls back on the old lists', async () => {
+    await renderSection(
       { ...base, up: ['u1'], down: [], usersAlreadyUpVoted: ['testuser'] },
       { commentVotes: { other: 'down' } },
     );
@@ -107,10 +111,10 @@ describe('CommentCard vote state, both backend shapes', () => {
     ['old shape', { up: ['user_test_id'], down: [], usersAlreadyUpVoted: ['testuser'] }],
   ])('an upvote answered in the %s updates the count and the highlight', async (label, voted) => {
     mockFetchJsonAlways({ result: true, upVote: true, downVote: false, comment: voted });
-    const { store } = renderSection({ ...base, upCount: 0, downCount: 0 });
+    const { store } = await renderSection({ ...base, upCount: 0, downCount: 0 });
     expect(upButton()).not.toBeSelected();
 
-    fireEvent.press(upButton());
+    await fireEvent.press(upButton());
 
     await waitFor(() => expect(upButton()).toBeSelected());
     expect(screen.getByRole('button', { name: 'Upvote comment, 1 upvotes' })).toBeTruthy();
@@ -127,16 +131,88 @@ describe('CommentCard vote state, both backend shapes', () => {
       downVote: false,
       comment: { upCount: 0, downCount: 0 },
     });
-    const { store } = renderSection(
+    const { store } = await renderSection(
       { ...base, upCount: 1, downCount: 0 },
       { commentVotes: { c1: 'up' } },
     );
     expect(upButton()).toBeSelected();
 
-    fireEvent.press(upButton());
+    await fireEvent.press(upButton());
 
     await waitFor(() => expect(upButton()).not.toBeSelected());
     expect(store.getState().user.value.commentVotes).toEqual({ c1: null });
     expect(downButton()).not.toBeSelected();
+  });
+});
+
+// Themed since the recipe screen follows the chosen theme: white on primary800
+// (a light teal in dark) and a secondary200 pill, which no theme overrides,
+// fell to 2:1 or so.
+describe('CommentCard colours', () => {
+  afterEach(async () => {
+    await AsyncStorage.clear();
+  });
+
+  it.each(THEME_KEYS)('keeps the avatar initial and the score readable in %s', async (themeKey) => {
+    await AsyncStorage.setItem('userTheme', themeKey);
+    await renderCard();
+    const theme = THEMES[themeKey];
+    await waitFor(() =>
+      expect(StyleSheet.flatten(screen.getByText('C').props.style).color).toBe(
+        theme.flow.actionText,
+      ),
+    );
+
+    for (const text of ['C', '+0']) {
+      const node = screen.getByText(text);
+      const background = StyleSheet.flatten(node.parent.props.style).backgroundColor;
+      const color = StyleSheet.flatten(node.props.style).color;
+      expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  // In dark the circle had the very colour of the card: only the initial showed.
+  it.each(THEME_KEYS)('sets the author circle apart from the card in %s', async (themeKey) => {
+    await AsyncStorage.setItem('userTheme', themeKey);
+    await renderCard();
+    const { surface } = THEMES[themeKey];
+    const circle = () =>
+      StyleSheet.flatten(screen.getByText('C').parent.props.style).backgroundColor;
+    await waitFor(() => expect(circle()).toBe(surface.commentAvatar));
+    expect(deltaE(circle(), surface.comment)).toBeGreaterThan(9);
+  });
+
+  // They took neutral100, a hair away from the card in dark (0.9) and mint (2.8).
+  it.each(THEME_KEYS)('sets the vote pills apart from the card in %s', async (themeKey) => {
+    await AsyncStorage.setItem('userTheme', themeKey);
+    await renderCard();
+    const { surface } = THEMES[themeKey];
+    const votePills = () =>
+      screen
+        .getAllByRole('button', { name: /vote comment/ })
+        .map((pill) => StyleSheet.flatten(pill.props.style).backgroundColor);
+    await waitFor(() => expect(votePills()).toEqual([surface.commentPill, surface.commentPill]));
+    expect(deltaE(surface.commentPill, surface.comment)).toBeGreaterThan(5);
+  });
+
+  it.each(THEME_KEYS)('writes the name and message in the comment ink in %s', async (themeKey) => {
+    await AsyncStorage.setItem('userTheme', themeKey);
+    await renderCard();
+    const theme = THEMES[themeKey];
+    await waitFor(() =>
+      expect(StyleSheet.flatten(screen.getByText('Tasty').props.style).color).toBe(
+        theme.surface.commentInk,
+      ),
+    );
+
+    for (const text of ['@chef', 'Tasty']) {
+      const node = screen.getByText(text);
+      let card = node.parent;
+      while (!StyleSheet.flatten(card.props.style)?.backgroundColor) card = card.parent;
+      const background = StyleSheet.flatten(card.props.style).backgroundColor;
+      expect(background).toBe(theme.surface.comment);
+      expect(StyleSheet.flatten(node.props.style).color).toBe(theme.surface.commentInk);
+      expect(contrastRatio(theme.surface.commentInk, background)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

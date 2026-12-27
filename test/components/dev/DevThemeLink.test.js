@@ -39,24 +39,24 @@ describe('DevThemeLink', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('applies the theme of a dev theme link received while running', async () => {
-    renderLink();
+    await renderLink();
     expect(screen.getByTestId('theme-key')).toHaveTextContent('light');
-    act(() => urlHandler({ url: 'cookez-dev://dev/theme?name=dark' }));
+    await act(() => urlHandler({ url: 'cookez-dev://dev/theme?name=dark' }));
     await waitFor(() => expect(screen.getByTestId('theme-key')).toHaveTextContent('dark'));
   });
 
   it('applies the theme of the link that opened the app', async () => {
     Linking.getInitialURL.mockResolvedValue('cookez-dev://dev/theme?name=pastelPeach');
-    renderLink();
+    await renderLink();
     await waitFor(() => expect(screen.getByTestId('theme-key')).toHaveTextContent('pastelPeach'));
   });
 
   it('ignores other links and unsubscribes on unmount', async () => {
-    const { unmount } = renderLink();
-    act(() => urlHandler({ url: 'cookez://dev/theme?name=dark' }));
+    const { unmount } = await renderLink();
+    await act(() => urlHandler({ url: 'cookez://dev/theme?name=dark' }));
     await act(async () => {});
     expect(screen.getByTestId('theme-key')).toHaveTextContent('light');
-    unmount();
+    await unmount();
     expect(remove).toHaveBeenCalledTimes(1);
   });
 });

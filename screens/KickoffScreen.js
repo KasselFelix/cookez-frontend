@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  AppState,
   StyleSheet,
   TouchableOpacity,
   ScrollView,
@@ -40,21 +41,22 @@ import MyButton from '../components/MyButton';
 import InventoryGrid from '../components/kickoff/InventoryGrid';
 import PantryHero from '../components/kickoff/PantryHero';
 import SelectedChips from '../components/kickoff/SelectedChips';
+import CameraPermissionPanel from '../components/kickoff/CameraPermissionPanel';
 import buttonStyles from '../styles/Button';
 import { useTheme } from '../contexts/ThemeProvider';
 import useT from '../i18n/useT';
 import { useToast } from '../contexts/ToastProvider';
 import useIngredientPhotos from '../hooks/useIngredientPhotos';
+import useSettledOnReturn from '../hooks/useSettledOnReturn';
 import * as Animatable from 'react-native-animatable';
 
 const SEARCH_DEBOUNCE_MS = 250;
 
 export default function KickoffScreen({ navigation }) {
   //camera
-  const [hasPermission, setHasPermission] = useState(false);
   const [type, setType] = useState('back'); // 'back' ou 'front'
   const [flashMode, setFlashMode] = useState('off'); // 'off', 'on', 'auto', ou 'torch'
-  // About 1024 px on the long side (plan 015): the vision model shrinks a
+  // About 1024 px on the long side: the vision model shrinks a
   // larger photo anyway. Undefined keeps the camera's default size.
   const [pictureSize, setPictureSize] = useState(undefined);
 
@@ -65,15 +67,14 @@ export default function KickoffScreen({ navigation }) {
   const { requireAuth } = useAuthGate();
   const [modalVisible, setModalVisible] = useState(false);
   const [searchInput, setSearchInput] = useState('');
-  const [clicked, setClicked] = useState(false);
   const [dataListIngredient, setDataListIngredient] = useState([]);
   const [validatedIngredient, setValidatedIngredient] = useState([]);
 
   const ingredients = useSelector((state) => state.ingredient.value);
   useIngredientPhotos();
-  // Plan 003 D.2 — gate the inventory grid behind (logged-in) && (pantry non-empty).
+  // Gate the inventory grid behind (logged-in) && (pantry non-empty).
   // `state.pantry.value.items` is the canonical array; `.value` itself is the
-  // envelope `{ items, loading, error }` from Plan 002's slice.
+  // envelope `{ items, loading, error }` of the pantry slice.
   const user = useSelector((state) => state.user.value);
   const pantryItems = useSelector((state) => state.pantry?.value?.items || []);
   const showGrid = !!user?.token && pantryItems.length > 0;
@@ -84,6 +85,7 @@ export default function KickoffScreen({ navigation }) {
 
   const dispatch = useDispatch();
   const isFocused = useIsFocused();
+  const settled = useSettledOnReturn(navigation);
   const insets = useSafeAreaInsets();
   const cameraRef = useRef(null);
   const modalRef = useRef(null);
@@ -111,12 +113,28 @@ export default function KickoffScreen({ navigation }) {
     }).start();
   };
 
-  const [permission, requestPermission] = useCameraPermissions();
+  // The system asks by itself only the first time; after a refusal the
+  // camera frame offers to allow it, or to open the settings once the
+  // refusal is final. Coming back from the settings reads it again.
+  // Once per visit: the system dialog sends the app to the background, and
+  // the read on its return can still say "undetermined" right after a
+  // refusal, which would ask a second time.
+  const [permission, requestPermission, getPermission] = useCameraPermissions();
+  const askedRef = useRef(false);
   useEffect(() => {
-    if (!permission || permission.status !== 'granted') {
+    if (permission?.status === 'undetermined' && !askedRef.current) {
+      askedRef.current = true;
       requestPermission();
     }
-  }, [permission]);
+  }, [permission, requestPermission]);
+  const cameraGranted = Boolean(permission?.granted);
+  useEffect(() => {
+    if (cameraGranted) return undefined;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') getPermission();
+    });
+    return () => subscription.remove();
+  }, [cameraGranted, getPermission]);
 
   // Hydratation du pantry au mount. Sans ce fetch, la grille
   // "Cook from your pantry" reste invisible tant que l'utilisateur n'a
@@ -187,7 +205,7 @@ export default function KickoffScreen({ navigation }) {
     openSearch(name);
   }
 
-  // The server ranks the list (exact name first, plan 013): keep its order.
+  // The server ranks the list (exact name first): keep its order.
   // Only the latest query may fill the list, so a slow answer to "ga" never
   // replaces the answer to "garlic".
   const handleFetchIngredients = async (query, signal) => {
@@ -232,8 +250,9 @@ export default function KickoffScreen({ navigation }) {
     const controller = new AbortController();
     const timer = setTimeout(() => {
       handleFetchIngredients(query, controller.signal).catch((error) => {
-        if (error?.name !== 'AbortError')
-          console.error('Ingredient search failed:', error?.message);
+        // Each letter cancels the search before it. The signal rather than the
+        // name of the error, which is not always AbortError on a phone.
+        if (!controller.signal.aborted) console.error('Ingredient search failed:', error?.message);
       });
     }, SEARCH_DEBOUNCE_MS);
     return () => {
@@ -256,12 +275,14 @@ export default function KickoffScreen({ navigation }) {
     }
   };
 
-  // Each photo is analysed as soon as it is taken, in the background (plan 015).
+  // Each photo is analysed as soon as it is taken, in the background.
   const takePicture = async () => {
+    // The camera is not back yet: nothing failed.
+    if (!settled) return;
     if (!requireAuth('scan')) return;
     let photo = null;
     try {
-      // exif: false, the app never reads it; the backend strips the file metadata (B15).
+      // exif: false, the app never reads it; the backend strips the file metadata.
       photo = await cameraRef.current?.takePictureAsync({ quality: 0.7, exif: false });
     } catch {
       // Camera busy, unmounted or permission revoked: same message as a failed shot.
@@ -277,7 +298,7 @@ export default function KickoffScreen({ navigation }) {
     t(`kickoff.scan.${status === 'pending' ? 'analyzing' : status}`);
 
   //CAMERA
-  if (!permission || !permission.granted || !isFocused) {
+  if (!permission || !isFocused) {
     return (
       <View style={styles.container}>
         <View style={styles.cameraContainer}></View>
@@ -473,10 +494,11 @@ export default function KickoffScreen({ navigation }) {
         hitSlop={10}
         style={styles.backButton}
       >
-        <FontAwesome name="home" size={22} color={css.palette.black} />
+        <FontAwesome name="home" size={22} color={css.flow.actionIcon} />
       </TouchableOpacity>
       <Modal
         visible={modalVisible}
+        onRequestClose={handleCloseModal}
         animationType="none"
         transparent
         statusBarTranslucent
@@ -487,11 +509,7 @@ export default function KickoffScreen({ navigation }) {
 				    touches pass through to the KeyboardAvoidingView below
 				    (which keeps catching keyboard adjustments). */}
         <Animated.View
-          style={[
-            StyleSheet.absoluteFillObject,
-            styles.modalBackdrop,
-            { opacity: backdropOpacity },
-          ]}
+          style={[StyleSheet.absoluteFill, styles.modalBackdrop, { opacity: backdropOpacity }]}
           pointerEvents="none"
         />
         <KeyboardAvoidingView
@@ -510,14 +528,11 @@ export default function KickoffScreen({ navigation }) {
                   searchInput={searchInput}
                   setSearchInput={setSearchInput}
                   setDataListIngredient={setDataListIngredient}
-                  clicked={clicked}
-                  setClicked={setClicked}
                 />
 
                 <ListIngredients
                   searchInput={searchInput}
                   data={dataListIngredient}
-                  setClicked={setClicked}
                   validatedIngredient={validatedIngredient}
                   setValidatedIngredient={setValidatedIngredient}
                   onItemPress={onItemPress}
@@ -543,33 +558,51 @@ export default function KickoffScreen({ navigation }) {
         </KeyboardAvoidingView>
       </Modal>
       <View style={[styles.cameraContainer, showGrid && styles.cameraContainerCompact]}>
-        <CameraView
-          facing={type}
-          flash={flashMode}
-          ref={cameraRef}
-          pictureSize={pictureSize}
-          onCameraReady={handleCameraReady}
-          style={StyleSheet.absoluteFillObject}
-        />
-        <View style={styles.buttonsCameraContainer}>
-          <TouchableOpacity
-            onPress={() => setType(type === 'back' ? 'front' : 'back')}
-            style={styles.buttonsCamera}
-          >
-            <FontAwesome name="rotate-right" size={25} color={css.palette.white} />
-          </TouchableOpacity>
+        {cameraGranted ? (
+          <>
+            {settled && (
+              <CameraView
+                facing={type}
+                flash={flashMode}
+                ref={cameraRef}
+                pictureSize={pictureSize}
+                onCameraReady={handleCameraReady}
+                style={styles.camera}
+              />
+            )}
+            <View style={styles.buttonsCameraContainer}>
+              <TouchableOpacity
+                onPress={() => setType(type === 'back' ? 'front' : 'back')}
+                testID="kickoff-camera-flip"
+                accessibilityRole="button"
+                accessibilityLabel={t('kickoff.camera.flipA11y')}
+                style={styles.buttonsCamera}
+              >
+                <FontAwesome name="rotate-right" size={25} color={css.flow.cameraButtonIcon} />
+              </TouchableOpacity>
 
-          <TouchableOpacity
-            onPress={() => setFlashMode(flashMode === 'off' ? 'on' : 'off')}
-            style={styles.buttonsCamera}
-          >
-            <FontAwesome
-              name="flash"
-              size={25}
-              color={flashMode === 'off' ? css.palette.white : '#e8be4b'}
-            />
-          </TouchableOpacity>
-        </View>
+              <TouchableOpacity
+                onPress={() => setFlashMode(flashMode === 'off' ? 'on' : 'off')}
+                testID="kickoff-camera-flash"
+                accessibilityRole="button"
+                accessibilityLabel={
+                  flashMode === 'off'
+                    ? t('kickoff.camera.flashOnA11y')
+                    : t('kickoff.camera.flashOffA11y')
+                }
+                style={styles.buttonsCamera}
+              >
+                <FontAwesome
+                  name="flash"
+                  size={25}
+                  color={flashMode === 'off' ? css.flow.cameraButtonIcon : css.flow.flashOn}
+                />
+              </TouchableOpacity>
+            </View>
+          </>
+        ) : (
+          <CameraPermissionPanel canAskAgain={permission.canAskAgain} onAllow={requestPermission} />
+        )}
       </View>
       <UnmatchedChips
         names={unmatched}
@@ -635,13 +668,14 @@ export default function KickoffScreen({ navigation }) {
           <MyButton
             dataFlow={() => handleBtn()}
             testID="kickoff-next"
+            disabled={totalSlots === 0}
             text={nextText}
             textColor={css.flow.actionText}
             icon={{
               name: 'angle-double-right',
               size: 24,
               position: 'right',
-              color: css.flow.actionIcon,
+              color: totalSlots === 0 ? css.flow.actionIconDisabled : css.flow.actionIcon,
             }}
             accessibilityLabel={nextA11y}
             buttonType={[
@@ -653,16 +687,18 @@ export default function KickoffScreen({ navigation }) {
         </View>
       </View>
 
-      <View style={styles.snapContainer}>
-        <TouchableOpacity
-          onPress={takePicture}
-          testID="kickoff-snap"
-          accessibilityRole="button"
-          accessibilityLabel={t('kickoff.scan.snapA11y')}
-        >
-          <FontAwesome name="circle-thin" size={95} color={css.flow.shutterRing} />
-        </TouchableOpacity>
-      </View>
+      {cameraGranted && (
+        <View style={styles.snapContainer}>
+          <TouchableOpacity
+            onPress={takePicture}
+            testID="kickoff-snap"
+            accessibilityRole="button"
+            accessibilityLabel={t('kickoff.scan.snapA11y')}
+          >
+            <FontAwesome name="circle-thin" size={95} color={css.flow.shutterRing} />
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 }
@@ -790,15 +826,22 @@ const makeStyles = (css) =>
       overflow: 'hidden',
     },
 
+    // Without a size the CameraView is 0 px high, and the frame stays black
+    // with no error: it happened when its style was a name React Native had
+    // removed (StyleSheet.absoluteFillObject).
     camera: {
       height: '100%',
       width: '100%',
     },
 
+    // Over the preview, which fills the frame in the layout flow: the buttons
+    // cannot follow it there.
     buttonsCameraContainer: {
-      flex: 0.1,
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
       flexDirection: 'row',
-      alignItems: 'flex-end',
       justifyContent: 'space-between',
       // cameraContainer has a pill borderRadius (99) + overflow: hidden,
       // so the top corners clip anything placed too close to the edges.
@@ -809,11 +852,11 @@ const makeStyles = (css) =>
     },
 
     buttonsCamera: {
-      width: 44,
-      height: 44,
+      width: 48,
+      height: 48,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: 'rgba(0, 0, 0, 0.2)',
+      backgroundColor: css.flow.cameraButtonBg,
       borderRadius: css.radius.pill,
     },
 
@@ -824,11 +867,13 @@ const makeStyles = (css) =>
       position: 'absolute',
       top: Platform.OS === 'ios' ? 78 : 52,
       left: 12,
-      width: 44,
-      height: 44,
+      width: 48,
+      height: 48,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: css.palette.white,
+      // Same grey/teal (dark) or green/amber (light) disc as + and below,
+      // instead of a white disc glaring on the dark theme.
+      backgroundColor: css.flow.actionBg,
       borderRadius: css.radius.pill,
       zIndex: 10,
     },
@@ -957,8 +1002,10 @@ const makeStyles = (css) =>
       zIndex: 3,
     },
 
+    // The word stays readable (4.5:1, flow.label) while the frame and the
+    // icon of an empty slot keep the faint placeholder ink.
     text: {
-      color: css.flow.placeholder,
+      color: css.flow.label,
     },
 
     containerButtonBottom: {
@@ -1000,7 +1047,7 @@ const makeStyles = (css) =>
       // double the gap on devices with a home indicator.
     },
 
-    // Plan 003 D.2 — inventory grid for logged-in users with pantry data.
+    // Inventory grid for logged-in users with pantry data.
     // The maxHeight cap is critical: this screen has no master scroll, so
     // without a height ceiling a large pantry would push the bottom action
     // row (Search / Next / shutter) off-screen on smaller devices.

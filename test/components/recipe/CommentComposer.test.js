@@ -4,7 +4,7 @@ import CommentComposer from '../../../components/recipe/CommentComposer';
 import { renderWithProviders } from '../../helpers/renderWithProviders';
 import { makeUserState } from '../../factories/user';
 
-// Plan 016, PR 3: POST /comments/add used to carry the session token in its
+// POST /comments/add used to carry the session token in its
 // body. It now travels in the Authorization header only.
 describe('CommentComposer session token', () => {
   it('posts the comment with the token in the header, not in the body', async () => {
@@ -15,13 +15,13 @@ describe('CommentComposer session token', () => {
       json: async () => ({ result: true, comment: { _id: 'c1', message: 'Great dish' } }),
     });
     const onClose = jest.fn();
-    const screen = renderWithProviders(<CommentComposer recipeId="r1" onClose={onClose} />, {
+    const screen = await renderWithProviders(<CommentComposer recipeId="r1" onClose={onClose} />, {
       preloadedState: { user },
       withNavigation: false,
     });
 
-    fireEvent.changeText(screen.getByLabelText('Comment text input'), 'Great dish');
-    fireEvent.press(screen.getByLabelText('Post comment'));
+    await fireEvent.changeText(screen.getByLabelText('Comment text input'), 'Great dish');
+    await fireEvent.press(screen.getByLabelText('Post comment'));
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     const [url, init] = global.fetch.mock.calls[0];

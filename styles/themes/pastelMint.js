@@ -49,6 +49,9 @@ const card = {
   bg: palette.surfaceCard,
   tagBg: '#d9ece8',
   tagText: palette.primary800,
+  // A greyed mint, not tagBg: tagBg is also the Dashboard's background (`surface`), where the
+  // recently viewed cards are all image. ΔE 9 to 21 from the card, `surface` and `background`.
+  placeholderGradient: ['#bfcfcb', '#adc0bb'],
 };
 
 const input = {
@@ -67,6 +70,11 @@ const tabBar = {
   activeTintColor: palette.primary800,
   inactiveTintColor: palette.neutral500,
   indicatorBg: '#c5d8d3',
+  glass: {
+    ...css.tabBar.glass,
+    tint: 'rgba(217,236,232,0.3)',
+    tintNoBlur: 'rgba(217,236,232,0.97)',
+  },
 };
 
 const button = {
@@ -88,6 +96,7 @@ const pill = {
   ...css.pill,
   bgSelected: palette.primary800,
   textNeutral: palette.primary800,
+  nutritionInk: palette.neutral900,
 };
 
 // Shadows tinted with deep teal — integrate with mint surfaces
@@ -136,6 +145,11 @@ const surface = {
   base: palette.background,
   raised: palette.surface,
   card: palette.surfaceCard,
+  // Recipe comments: between the cards and the screen, apart from the steps.
+  comment: palette.surface,
+  commentPill: palette.surfaceCard,
+  commentAvatar: palette.neutral900,
+  commentInk: palette.primary900, // names, messages and title in the comments
   overlay: palette.overlay,
   glass: 'rgba(217,236,232,0.88)',
 };
@@ -220,6 +234,9 @@ const pastelMint = {
   border,
   surface,
   elevation,
+
+  // The mint hero is too pale for white status bar icons.
+  heroStatusBarStyle: 'dark',
 };
 
 export default pastelMint;

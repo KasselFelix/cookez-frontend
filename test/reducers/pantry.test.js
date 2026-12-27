@@ -43,7 +43,7 @@ describe('pantry slice', () => {
     state = reducer(state, addItem(named('y', 'Égg')));
     state = reducer(state, addItem(named('z', 'rice')));
     state = reducer(state, addItem(named('w', 'zucchini')));
-    // Same order as GET /inventory (plan 013): by name, accents ignored.
+    // Same order as GET /inventory: by name, accents ignored.
     expect(state.value.items.map((i) => i._id)).toEqual(['y', 'z', 'x', 'w']);
     state = reducer(initial, addItem({ _id: 'x', qty: 1 }));
     state = reducer(state, addItem({ _id: 'y', qty: 1 }));

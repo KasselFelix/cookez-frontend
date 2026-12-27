@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from 'react';
 
 import addressIp from '../modules/addressIp';
 import { authHeaders } from '../modules/authHeaders';
+import { guardSession } from '../modules/sessionExpiry';
 
 /**
  * @param {string|undefined} token - session token; none means an empty list
@@ -24,9 +25,12 @@ export default function useRecentlyViewed(token) {
     }
     let recipes = [];
     try {
-      const response = await fetch(`${addressIp}/users/me/last-viewed`, {
-        headers: authHeaders(token),
-      });
+      const response = await guardSession(
+        token,
+        fetch(`${addressIp}/users/me/last-viewed`, {
+          headers: authHeaders(token),
+        }),
+      );
       const data = await response.json();
       if (data?.result && Array.isArray(data.recipes)) recipes = data.recipes;
     } catch {

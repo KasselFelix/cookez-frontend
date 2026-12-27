@@ -45,8 +45,8 @@ export default function ExcludedIngredientsEditor({ value = [], onChange, showHe
   const [searching, setSearching] = useState(false);
   const [resolvedNames, setResolvedNames] = useState({});
 
-  // Chips in alphabetical order of their name, whatever the order of addition
-  // (plan 013). An id without a resolved name yet sorts by itself.
+  // Chips in alphabetical order of their name, whatever the order of addition.
+  // An id without a resolved name yet sorts by itself.
   const sortedIds = useMemo(
     () =>
       [...value].sort((a, b) =>

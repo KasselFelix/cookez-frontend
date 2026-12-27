@@ -1,5 +1,5 @@
 // ToastProvider — one non-blocking message at a time, at the top of the
-// screen, for a success, an info or a recoverable error (plan 020).
+// screen, for a success, an info or a recoverable error.
 //
 //   const { show } = useToast();
 //   show({ type: 'success', message: t('addRecipe.published') });

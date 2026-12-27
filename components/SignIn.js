@@ -2,10 +2,10 @@ import { useState, useEffect } from 'react';
 import { Modal, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useDispatch, useSelector } from 'react-redux';
 import addressIp from '../modules/addressIp';
 import { enterApp } from '../modules/sessionNavigation';
+import { storeToken } from '../modules/sessionToken';
 import { addUserToStore } from '../reducers/user';
 import buttonStyles from '../styles/Button';
 import css from '../styles/Global';
@@ -21,7 +21,7 @@ export default function SignIn({ navigation }) {
   const [modalVisible, setModalVisible] = useState(false);
   // hook state to launch the animation
   const [submitted, setSubmitted] = useState(false);
-  // Error shown inside the modal: a toast would stay hidden under it (plan 020).
+  // Error shown inside the modal: a toast would stay hidden under it.
   const [error, setError] = useState('');
   const t = useT();
   // Typing again clears the last error.
@@ -47,11 +47,19 @@ export default function SignIn({ navigation }) {
         }),
       });
 
+      // Too many attempts: the API's 429 is JSON with an English error, the
+      // firewall's is plain text. Both get the same translated message.
+      if (response.status === 429) {
+        setError(t('auth.tooManySignIns'));
+        return;
+      }
       const data = await response.json();
       if (data.result) {
-        await AsyncStorage.setItem('userToken', data.userLogged.token);
         setSubmitted(true);
+        // In the store first: a refused token being removed meanwhile must see
+        // the new session, or it would sign it out.
         dispatch(addUserToStore(data.userLogged));
+        await storeToken(data.userLogged.token);
       } else {
         setError(data.error || t('common.error'));
       }
@@ -67,6 +75,18 @@ export default function SignIn({ navigation }) {
     enterApp(navigation);
   };
 
+  // Closed during the request, the window has no animation left to end: the
+  // user would stay on this screen, signed in.
+  useEffect(() => {
+    if (submitted && !modalVisible) enterApp(navigation);
+  }, [submitted, modalVisible, navigation]);
+
+  // Android back button. The end of the success animation enters the app: the
+  // window stays open until then.
+  const handleBack = () => {
+    if (!submitted) setModalVisible(false);
+  };
+
   return (
     <SafeAreaView style={styles.buttonWrapper}>
       <MyButton
@@ -78,10 +98,11 @@ export default function SignIn({ navigation }) {
         testID="login-open"
         buttonType={buttonStyles.buttonOne}
       />
-      <Modal visible={modalVisible} animationType="fade" transparent>
+      <Modal visible={modalVisible} onRequestClose={handleBack} animationType="fade" transparent>
         <View style={styles.modal}>
           {submitted ? (
             <LottieView
+              testID="login-success"
               source={require('../assets/animation/Animation - 1723553895120.json')}
               autoPlay
               loop={false}

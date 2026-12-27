@@ -1,5 +1,5 @@
 // ScanSummary — on Recap, the photo analyses still running and the failed ones
-// (plan 015: "Next" never waits), then the names nobody recognized. A name
+// ("Next" never waits), then the names nobody recognized. A name
 // sends the user back to Kickoff with the search opened on it.
 
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';

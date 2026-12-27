@@ -20,34 +20,12 @@ import { Check, X } from 'lucide-react-native';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { putUserProfile } from '../../modules/recipesApi';
+import { profileErrorKey } from '../../modules/profileErrors';
 import { updateUserInStore } from '../../reducers/user';
 import { useTheme } from '../../contexts/ThemeProvider';
 import useT from '../../i18n/useT';
 import InlineMessage from '../feedback/InlineMessage';
-
-export const DIET_OPTIONS = [
-  'gluten_free',
-  'dairy_free',
-  'no_pork',
-  'no_meat',
-  'no_nuts',
-  'no_red_fruits',
-];
-
-/**
- * Resolve the user's current restrictions array, supporting both
- * the new `dietRestrictions[]` array and the legacy single string.
- */
-export function readDietRestrictions(user) {
-  if (Array.isArray(user?.dietRestrictions) && user.dietRestrictions.length > 0) {
-    return [...user.dietRestrictions];
-  }
-  const legacy = user?.settings?.diet;
-  if (typeof legacy === 'string' && legacy.trim().length > 0) {
-    return [legacy.trim()];
-  }
-  return [];
-}
+import { DIET_OPTIONS, readDietRestrictions } from '../../modules/diets';
 
 export default function DietMultiSelect({ visible, onClose }) {
   const css = useTheme();
@@ -58,7 +36,7 @@ export default function DietMultiSelect({ visible, onClose }) {
   const initial = useMemo(() => readDietRestrictions(user), [user]);
   const [selected, setSelected] = useState(initial);
   const [isSaving, setIsSaving] = useState(false);
-  // Shown inside the modal: a toast would stay hidden under it (plan 020).
+  // Shown inside the modal: a toast would stay hidden under it.
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -91,7 +69,7 @@ export default function DietMultiSelect({ visible, onClose }) {
         if (data.updated) dispatch(updateUserInStore(data.updated));
         onClose?.();
       } else {
-        setError(data.error || t('common.networkError'));
+        setError(t(profileErrorKey(data.error)));
       }
     } catch {
       setError(t('common.networkError'));

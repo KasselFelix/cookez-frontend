@@ -6,7 +6,6 @@ import useT from '../i18n/useT';
 
 // the filter
 export default function ListIngredients({
-  setClicked,
   data,
   onItemPress,
   onItemRemove,
@@ -65,18 +64,14 @@ export default function ListIngredients({
     if (data === 'No ingredients found') {
       return;
     }
-    // The server already matched and ranked the list (plan 013), aliases
+    // The server already matched and ranked the list, aliases
     // and accents included: "oeuf" returns "egg". No local filter on top.
     return <Item name={item.name} itemData={item} />;
   };
 
   return (
     <SafeAreaView style={styles.listContainer}>
-      <View
-        onStartShouldSetResponder={() => {
-          setClicked(false);
-        }}
-      >
+      <View>
         {data.length === 0 && <Text style={styles.text}>{t('kickoff.modal.waiting')}</Text>}
         {data === 'No ingredients found' && (
           <Text style={styles.text}>{t('kickoff.modal.notFound')}</Text>

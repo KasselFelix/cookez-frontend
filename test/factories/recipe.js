@@ -52,16 +52,21 @@ export default makeRecipe;
 /**
  * Preloaded `recipe` slice: the table of known recipes plus the Dashboard
  * catalog and ResultScreen lists (ids). Without `catalog`, every recipe of
- * the table is in the catalog.
+ * the table is in the catalog. The catalog belongs to `catalogKey`: a guest's
+ * by default (modules/catalogLoad.js), pass `catalogKey(user)` for a user's.
  *
  * @param {object[]} table
- * @param {{ catalog?: object[], results?: object[] }} [lists]
- * @returns {{ value: object[], catalogIds: string[], resultIds: string[] }}
+ * @param {{ catalog?: object[], results?: object[], catalogKey?: string | null }} [lists]
+ * @returns {{ value: object[], catalogIds: string[], resultIds: string[], catalogKey: string | null }}
  */
-export function makeRecipeState(table = [], { catalog = table, results = [] } = {}) {
+export function makeRecipeState(
+  table = [],
+  { catalog = table, results = [], catalogKey = 'anon' } = {},
+) {
   return {
     value: table,
     catalogIds: catalog.map((r) => String(r._id)),
     resultIds: results.map((r) => String(r._id)),
+    catalogKey,
   };
 }

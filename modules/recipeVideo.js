@@ -1,4 +1,4 @@
-// Recipe video resolver — Plan 005 U-A16 (frontend resilience).
+// Recipe video resolver (frontend resilience).
 //
 // Imported recipes may carry a `videoUrl` (YouTube embed, Tasty mp4…) or null
 // (backend contract: string-when-present, else null). These pure helpers
@@ -26,7 +26,7 @@ export function resolveVideoUrl(recipe) {
 }
 
 // Exact hosts: a substring test let `youtube.com.evil.com` or
-// `x.com/?a=.youtube.com` pass for YouTube (audit 2.4).
+// `x.com/?a=.youtube.com` pass for YouTube.
 const YOUTUBE_HOSTS = new Set([
   'youtube.com',
   'www.youtube.com',

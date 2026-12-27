@@ -1,7 +1,8 @@
 // OriginPicker — searchable bottom-sheet, MULTI-select, flag emoji per row.
 //
 // Source of truth for the list: `modules/countries.js` (static ISO list with
-// EN + FR names). Always shows the full world so users can discover cuisines
+// EN + FR names, plus the catalogue's regions such as Cajun, under a globe).
+// Always shows the full world so users can discover cuisines
 // we don't yet have recipes for. Empty-result handling happens downstream
 // (ResultScreen).
 //
@@ -42,12 +43,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 
 import { useTheme } from '../../contexts/ThemeProvider';
+import { resolveLocale } from '../../i18n';
 import useT from '../../i18n/useT';
 import {
-  COUNTRIES,
-  flagEmoji,
+  ORIGINS,
   flagForOriginName,
   localizedCountryName,
+  searchOrigins,
 } from '../../modules/countries';
 
 // Use SCREEN height (not window) so dimensions account for the Android system
@@ -66,8 +68,10 @@ export default function OriginPicker({ value, onChange }) {
   const css = useTheme();
   const t = useT();
   const insets = useSafeAreaInsets();
-  const localeMode = useSelector((state) => state?.locale?.value?.lang ?? 'system');
-  const isFrench = localeMode === 'fr';
+  // The effective language, not the stored mode: 'system' on a French phone
+  // must give French country names, sorted in French.
+  const lang = resolveLocale(useSelector((state) => state?.locale?.value?.lang ?? 'system'));
+  const isFrench = lang === 'fr';
 
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -240,17 +244,13 @@ export default function OriginPicker({ value, onChange }) {
   ).current;
 
   const filtered = useMemo(() => {
-    const sorted = [...COUNTRIES].sort((a, b) => {
+    const sorted = [...ORIGINS].sort((a, b) => {
       const aName = isFrench ? a.nameFr : a.name;
       const bName = isFrench ? b.nameFr : b.name;
-      return aName.localeCompare(bName);
+      return aName.localeCompare(bName, lang);
     });
-    if (!query) return sorted;
-    const q = query.toLowerCase();
-    return sorted.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.nameFr.toLowerCase().includes(q),
-    );
-  }, [query, isFrench]);
+    return searchOrigins(sorted, query);
+  }, [query, isFrench, lang]);
 
   const toggle = (countryName) => {
     // Explicit blur of the search input — Keyboard.dismiss() alone left
@@ -271,9 +271,7 @@ export default function OriginPicker({ value, onChange }) {
   const triggerLabel =
     selected.length === 0
       ? t('recipe.filters.origin.placeholder')
-      : selected
-          .map((s) => `${flagForOriginName(s)} ${localizedCountryName(s, localeMode)}`)
-          .join(', ');
+      : selected.map((s) => `${flagForOriginName(s)} ${localizedCountryName(s, lang)}`).join(', ');
 
   return (
     <>
@@ -433,7 +431,7 @@ export default function OriginPicker({ value, onChange }) {
 
                   <FlatList
                     data={filtered}
-                    keyExtractor={(item) => item.code}
+                    keyExtractor={(item) => item.name}
                     // `"always"` lets every tap reach the row's `onPress` even
                     // when the keyboard is up, AND keeps the keyboard open
                     // across selections — exactly the desired UX. Earlier
@@ -469,7 +467,7 @@ export default function OriginPicker({ value, onChange }) {
                             },
                           ]}
                         >
-                          <Text style={styles.flag}>{flagEmoji(item.code)}</Text>
+                          <Text style={styles.flag}>{flagForOriginName(item.name)}</Text>
                           <Text
                             style={{
                               flex: 1,

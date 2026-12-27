@@ -1,9 +1,11 @@
-// Plan 013 — the dashboard search asks the server, debounced, ranks by name
+// The dashboard search asks the server, debounced, ranks by name
 // relevance then votes, and never shows the answer to an older query.
 import React from 'react';
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderWithProviders } from '../helpers/renderWithProviders';
 import { makeRecipeState } from '../factories/recipe';
+import { catalogKey } from '../../modules/catalogLoad';
+import { setSessionExpiryHandler } from '../../modules/sessionExpiry';
 
 // The harness has no SafeAreaProvider; the tab bar height is irrelevant here.
 jest.mock('../../hooks/useTabBarHeight', () => ({ __esModule: true, default: () => 0 }));
@@ -30,9 +32,12 @@ const json = (body) => Promise.resolve({ json: () => Promise.resolve(body) });
 let answers;
 let held;
 let searchCalls;
+// Extra fields of the search answer, per query.
+let searchExtra;
 
 beforeEach(() => {
   answers = {};
+  searchExtra = {};
   held = {};
   searchCalls = [];
   global.fetch = jest.fn((url) => {
@@ -40,7 +45,7 @@ beforeEach(() => {
     if (url.includes('/recipes/search')) {
       const q = new URL(url).searchParams.get('q');
       searchCalls.push(q);
-      const body = { result: true, recipes: answers[q] || [] };
+      const body = { result: true, recipes: answers[q] || [], ...(searchExtra[q] || {}) };
       if (held[q])
         return new Promise((resolve) => {
           held[q] = () => resolve({ json: () => Promise.resolve(body) });
@@ -67,14 +72,14 @@ const shownRecipes = () =>
     .queryAllByLabelText(/^View recipe: /)
     .map((node) => node.props.accessibilityLabel.replace('View recipe: ', ''));
 
-describe('UserDashboardScreen search (plan 013)', () => {
+describe('UserDashboardScreen search', () => {
   it('finds a recipe the dashboard did not load, exact name first', async () => {
     answers.japchae = [
       recipe('s2', 'Easy Japchae', { matchRank: 2, votes: [{ username: 'a', note: 5 }] }),
       recipe('s1', 'Japchae', { matchRank: 0 }),
     ];
-    renderScreen();
-    typeSearch('japchae');
+    await renderScreen();
+    await typeSearch('japchae');
 
     expect(await screen.findByText('Search results')).toBeTruthy();
     await screen.findByLabelText('View recipe: Japchae');
@@ -86,10 +91,10 @@ describe('UserDashboardScreen search (plan 013)', () => {
   });
 
   it('waits for the typing to stop before asking the server', async () => {
-    renderScreen();
-    typeSearch('ja');
-    typeSearch('jap');
-    typeSearch('japc');
+    await renderScreen();
+    await typeSearch('ja');
+    await typeSearch('jap');
+    await typeSearch('japc');
     await act(async () => {
       await new Promise((r) => setTimeout(r, 400));
     });
@@ -100,13 +105,13 @@ describe('UserDashboardScreen search (plan 013)', () => {
     held.jap = true;
     answers.jap = [recipe('old', 'Old Jap Answer', { matchRank: 1 })];
     answers.japchae = [recipe('new', 'Japchae', { matchRank: 0 })];
-    renderScreen();
+    await renderScreen();
 
-    typeSearch('jap');
+    await typeSearch('jap');
     await act(async () => {
       await new Promise((r) => setTimeout(r, 300));
     });
-    typeSearch('japchae');
+    await typeSearch('japchae');
     await screen.findByLabelText('View recipe: Japchae');
 
     await act(async () => {
@@ -117,8 +122,8 @@ describe('UserDashboardScreen search (plan 013)', () => {
     expect(shownRecipes()).toContain('Japchae');
   });
 
-  it('loads the recently viewed recipes with the token in the header, not the URL (plan 010)', async () => {
-    renderWithProviders(<UserDashboardScreen navigation={{ navigate: jest.fn() }} />, {
+  it('loads the recently viewed recipes with the token in the header, not the URL', async () => {
+    await renderWithProviders(<UserDashboardScreen navigation={{ navigate: jest.fn() }} />, {
       preloadedState: {
         user: { value: { token: 'session-token' } },
         recipe: makeRecipeState(LOADED),
@@ -133,9 +138,31 @@ describe('UserDashboardScreen search (plan 013)', () => {
     expect(call[1].headers.Authorization).toBe('Bearer session-token');
   });
 
+  it('reports a refused session and shows no message of its own', async () => {
+    const onRefused = jest.fn();
+    setSessionExpiryHandler(onRefused);
+    answers.tatin = [recipe('s1', 'Tarte Tatin', { matchRank: 0 })];
+    searchExtra.tatin = { isLogged: false };
+    const user = { _id: 'u1', token: 'tok-1', username: 'cook' };
+    await renderWithProviders(<UserDashboardScreen navigation={{ navigate: jest.fn() }} />, {
+      preloadedState: {
+        user: { value: user },
+        recipe: makeRecipeState(LOADED, { catalogKey: catalogKey(user) }),
+      },
+    });
+    await typeSearch('tatin');
+
+    await waitFor(() =>
+      expect(onRefused).toHaveBeenCalledWith({ token: 'tok-1', atStartup: false }),
+    );
+    // The guest answer never shows.
+    expect(shownRecipes()).toEqual([]);
+    expect(screen.queryByText(/session has expired/)).toBeNull();
+  });
+
   it('does not search with one letter', async () => {
-    renderScreen();
-    typeSearch('j');
+    await renderScreen();
+    await typeSearch('j');
     await act(async () => {
       await new Promise((r) => setTimeout(r, 400));
     });

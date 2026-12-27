@@ -10,9 +10,9 @@ import {
   TextInput,
   Image,
   Dimensions,
-  accessibilityLabel,
 } from 'react-native';
 import css from '../styles/Global';
+import StaticScreenStatusBar from '../components/StaticScreenStatusBar';
 import buttonStyles from '../styles/Button';
 import MyButton from '../components/MyButton';
 import MySmallButton from '../components/MySmallButton';
@@ -21,6 +21,7 @@ import OptionPicker from '../components/addRecipe/OptionPicker';
 import useT from '../i18n/useT';
 import addressIp from '../modules/addressIp';
 import { authHeaders, jsonAuthHeaders } from '../modules/authHeaders';
+import { guardSession } from '../modules/sessionExpiry';
 import { useDispatch, useSelector } from 'react-redux';
 import IngredientsList from '../components/IngredientsList';
 import StepsList from '../components/StepsList';
@@ -38,13 +39,8 @@ export default function AddRecipeScreen({ navigation }) {
   const t = useT();
   const { show: showToast } = useToast();
   // Message under the photo buttons, where the user just touched: the name
-  // field is at the top of the form, often scrolled out of sight (plan 020).
+  // field is at the top of the form, often scrolled out of sight.
   const [photoMessage, setPhotoMessage] = useState('');
-
-  // ETATS POUR LES PICKERS \\
-  const [selectedNumber, setSelectedNumber] = useState(null);
-  const [selectedNumber2, setSelectedNumber2] = useState(null);
-  const [selectedUnit, setSelectedUnit] = useState(null);
 
   //ETATS POUR CHAQUE INPUT \\
   const [recipeName, setRecipeName] = useState('');
@@ -57,7 +53,6 @@ export default function AddRecipeScreen({ navigation }) {
   const [recipeUnit, setRecipeUnit] = useState('');
   const [recipeIngredients, setRecipeIngredients] = useState('');
   const [recipeSteps, setRecipeSteps] = useState('');
-  const [recipePicture, setRecipePicture] = useState('');
 
   // //ETATS POUR LA LISTE DES INGREDIENTS\\
   const [ingredientsList, setIngredientsList] = useState([]);
@@ -66,7 +61,6 @@ export default function AddRecipeScreen({ navigation }) {
   const [modalVisible2, setModalVisible2] = useState(false);
 
   //ETATS POUR LES HANDLES \\
-  const [recipe, setRecipe] = useState('');
   const [stepsArray, setStepsArray] = useState([]);
 
   // Reducer user
@@ -74,10 +68,10 @@ export default function AddRecipeScreen({ navigation }) {
   const picture = useSelector((state) => state.picture.value);
   const dispatch = useDispatch();
 
+  // Leaving the screen drops the photo taken or picked for this recipe.
   useEffect(() => {
-    'REMOVE PICTURE:';
     return () => dispatch(clearPicture());
-  }, []);
+  }, [dispatch]);
 
   // The next name typed or photo chosen clears the photo message.
   useEffect(() => {
@@ -100,14 +94,14 @@ export default function AddRecipeScreen({ navigation }) {
 
         // Envoi de l'image. A `?`, `#` or `/` in the recipe name would cut the
         // path: the name is encoded, and the server cleans it into its id.
-        const uploadResponse = await fetch(
-          `${addressIp}/upload/${encodeURIComponent(pictureName)}`,
-          {
+        const uploadResponse = await guardSession(
+          user.token,
+          fetch(`${addressIp}/upload/${encodeURIComponent(pictureName)}`, {
             method: 'POST',
             // No Content-Type: fetch sets the multipart boundary itself.
             headers: authHeaders(user.token),
             body: formData,
-          },
+          }),
         );
 
         // The upload route answers its errors with a 4xx/5xx status and a JSON
@@ -121,7 +115,7 @@ export default function AddRecipeScreen({ navigation }) {
         }
 
         if (!uploadResponse.ok || !uploadData?.result) {
-          // Silent before plan 020 when the status was 200: nothing happened.
+          // Silent before when the status was 200: nothing happened.
           showToast({
             type: 'error',
             title: t('addRecipe.publishFailed'),
@@ -131,22 +125,25 @@ export default function AddRecipeScreen({ navigation }) {
           // Envoi des informations de la recette. The server sets the
           // author, the date, the votes and the comments; `picture` is the
           // id it gave the uploaded photo.
-          const recipeResponse = await fetch(`${addressIp}/recipes/add`, {
-            method: 'POST',
-            headers: jsonAuthHeaders(user.token),
-            body: JSON.stringify({
-              name: recipeName,
-              origin: null,
-              ingredients: ingredientsList,
-              difficulty: recipeDifficulty,
-              picture: uploadData.picture,
-              preparationTime: recipePreptime,
-              cookingTime: recipeCooktime,
-              description: recipeDescription,
-              servings: recipeServings,
-              steps: stepsArray,
+          const recipeResponse = await guardSession(
+            user.token,
+            fetch(`${addressIp}/recipes/add`, {
+              method: 'POST',
+              headers: jsonAuthHeaders(user.token),
+              body: JSON.stringify({
+                name: recipeName,
+                origin: null,
+                ingredients: ingredientsList,
+                difficulty: recipeDifficulty,
+                picture: uploadData.picture,
+                preparationTime: recipePreptime,
+                cookingTime: recipeCooktime,
+                description: recipeDescription,
+                servings: recipeServings,
+                steps: stepsArray,
+              }),
             }),
-          });
+          );
 
           const recipeData = await recipeResponse.json();
           //console.log('Recipe creation response data:', recipeData);
@@ -156,13 +153,11 @@ export default function AddRecipeScreen({ navigation }) {
 
             // Réinitialisation du formulaire
             setIngredientsList([]);
-            setRecipe('');
             setRecipeCooktime('');
             setRecipeDescription('');
             setRecipeDifficulty('');
             setRecipeIngredients('');
             setRecipeName('');
-            setRecipePicture('');
             setRecipePreptime('');
             setRecipeQuantity('');
             setRecipeServings('');
@@ -264,6 +259,7 @@ export default function AddRecipeScreen({ navigation }) {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
+      <StaticScreenStatusBar />
       <View style={styles.header}>
         {/* <View style={styles.buttonReturn}> */}
         <MySmallButton
@@ -278,7 +274,7 @@ export default function AddRecipeScreen({ navigation }) {
       {/* The space for the floating tab bar sits on the card, not on the
           KeyboardAvoidingView: in iOS "padding" mode, that view replaces its
           paddingBottom with the keyboard height (0 when closed), and the card
-          then ran under the tab bar, hiding "Add Recipe" (plan 017, step 29). */}
+          then ran under the tab bar, hiding "Add Recipe". */}
       <View
         testID="addRecipe-card"
         style={[styles.formBloc, { marginBottom: tabBarHeight + css.spacing.md }]}
@@ -599,7 +595,7 @@ const styles = StyleSheet.create({
     backgroundColor: css.palette.secondary500,
     elevation: 5,
     borderRadius: 20,
-    shadowColor: '#000',
+    shadowColor: css.palette.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 1,
     shadowRadius: 3,
@@ -614,7 +610,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderColor: css.palette.secondary500,
     padding: 10,
-    shadowColor: '#000',
+    shadowColor: css.palette.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.8,
     shadowRadius: 2,
@@ -632,7 +628,7 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    fontSize: 16,
+    fontSize: css.typography.bodySize,
     fontWeight: 'bold',
     marginBottom: 5,
     color: css.palette.primary800,
@@ -677,8 +673,8 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     padding: 10,
     marginVertical: 5,
-    fontSize: 12,
-    backgroundColor: 'white',
+    fontSize: css.typography.captionSize,
+    backgroundColor: css.palette.white,
   },
 
   formInputSmall: {
@@ -689,8 +685,8 @@ const styles = StyleSheet.create({
     borderColor: css.palette.primary800,
     borderRadius: 5,
     padding: 8,
-    fontSize: 12,
-    backgroundColor: 'white',
+    fontSize: css.typography.captionSize,
+    backgroundColor: css.palette.white,
   },
 
   settings: {
@@ -714,14 +710,14 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    fontSize: 14,
+    fontSize: css.typography.bodySmSize,
     marginRight: 8,
     marginLeft: 2,
     color: css.palette.primary800,
   },
 
   unit: {
-    fontSize: 14,
+    fontSize: css.typography.bodySmSize,
     marginLeft: 5,
     color: css.palette.primary800,
   },
@@ -777,8 +773,8 @@ const styles = StyleSheet.create({
     borderColor: css.palette.primary800,
     borderRadius: 5,
     paddingHorizontal: 10,
-    fontSize: 12,
-    backgroundColor: 'white',
+    fontSize: css.typography.captionSize,
+    backgroundColor: css.palette.white,
     marginRight: 2,
   },
 
@@ -789,8 +785,8 @@ const styles = StyleSheet.create({
     borderColor: css.palette.primary800,
     borderRadius: 5,
     paddingHorizontal: 10,
-    fontSize: 12,
-    backgroundColor: 'white',
+    fontSize: css.typography.captionSize,
+    backgroundColor: css.palette.white,
     marginLeft: 2,
   },
 
@@ -823,6 +819,6 @@ const styles = StyleSheet.create({
   },
   addButtonText: {
     color: css.palette.accent500,
-    fontSize: 12,
+    fontSize: css.typography.captionSize,
   },
 });

@@ -1,5 +1,5 @@
 // DashboardSearchBar — search field and the filters button with its count.
-// FontAwesome stays until the Lucide migration (plan 018, step 4).
+// FontAwesome stays until the Lucide migration.
 import { FontAwesome } from '@expo/vector-icons';
 import { SlidersHorizontal } from 'lucide-react-native';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -74,6 +74,7 @@ export default function DashboardSearchBar({
           { backgroundColor: hasFilters ? css.palette.primary800 : css.palette.surfaceCard },
           css.shadow.sm,
         ]}
+        testID="dashboard-filters-button"
         onPress={onOpenFilters}
         accessibilityRole="button"
         accessibilityLabel={t('userDashboard.filtersButton.a11y')}

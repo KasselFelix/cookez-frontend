@@ -33,3 +33,17 @@ export function enterApp(navigation, screen = 'UserDashboard') {
 export function exitToHome(navigation) {
   rootOf(navigation).reset({ index: 0, routes: [{ name: 'Home' }] });
 }
+
+/**
+ * Makes Home → Login the root stack, Login saying the session expired: the
+ * server refused the token. The back gesture on Login leads to Home, never to
+ * the signed-in screens.
+ *
+ * @param navigation react-navigation prop, or the root navigation ref
+ */
+export function exitToLogin(navigation) {
+  rootOf(navigation).reset({
+    index: 1,
+    routes: [{ name: 'Home' }, { name: 'Login', params: { sessionExpired: true } }],
+  });
+}

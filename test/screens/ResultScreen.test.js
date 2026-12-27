@@ -1,7 +1,8 @@
 import React from 'react';
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { renderWithProviders } from '../helpers/renderWithProviders';
 import { makeRecipeState } from '../factories/recipe';
+import { updateUserInStore } from '../../reducers/user';
 
 // Mock the three external collaborators so we drive each terminal state.
 jest.mock('../../modules/recipesApi', () => {
@@ -24,7 +25,7 @@ jest.mock('../../modules/recipeCache', () => ({
 import ResultScreen from '../../screens/ResultScreen';
 import { fetchRecipeResult, ApiError } from '../../modules/recipesApi';
 import { useConnectivity } from '../../hooks/useConnectivity';
-import { getCachedResult } from '../../modules/recipeCache';
+import { getCachedResult, setCachedResult } from '../../modules/recipeCache';
 
 const preloadedState = {
   user: { value: {} },
@@ -42,12 +43,12 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('ResultScreen error states (Plan 006 B2)', () => {
+describe('ResultScreen error states', () => {
   it('shows ErrorScreen (not OfflineScreen) on a server 500 while online', async () => {
     useConnectivity.mockReturnValue({ isConnected: true, isInternetReachable: true });
     fetchRecipeResult.mockRejectedValue(new ApiError('boom', { status: 500 }));
     getCachedResult.mockResolvedValue(null);
-    renderScreen();
+    await renderScreen();
     expect(await screen.findByTestId('result-error-screen')).toBeTruthy();
     expect(screen.queryByTestId('result-offline-screen')).toBeNull();
   });
@@ -55,7 +56,7 @@ describe('ResultScreen error states (Plan 006 B2)', () => {
   it('shows OfflineScreen when genuinely offline with no cache', async () => {
     useConnectivity.mockReturnValue({ isConnected: false, isInternetReachable: false });
     getCachedResult.mockResolvedValue(null);
-    renderScreen();
+    await renderScreen();
     expect(await screen.findByTestId('result-offline-screen')).toBeTruthy();
   });
 
@@ -66,7 +67,7 @@ describe('ResultScreen error states (Plan 006 B2)', () => {
       data: { recipes: [{ _id: 'r1', name: 'Cached Dish' }] },
       stale: true,
     });
-    renderScreen();
+    await renderScreen();
     expect(await screen.findByText('Cached Dish')).toBeTruthy();
     expect(screen.queryByTestId('result-error-screen')).toBeNull();
   });
@@ -86,7 +87,7 @@ describe('ResultScreen error states (Plan 006 B2)', () => {
           });
         }),
     );
-    renderScreen();
+    await renderScreen();
     await jest.advanceTimersByTimeAsync(15000);
     expect(await screen.findByTestId('result-error-screen')).toBeTruthy();
     jest.useRealTimers(); // assert BEFORE restoring real timers (avoids flake)
@@ -99,12 +100,64 @@ describe('ResultScreen error states (Plan 006 B2)', () => {
     fetchRecipeResult
       .mockRejectedValueOnce(new ApiError('boom', { status: 500 }))
       .mockResolvedValueOnce({ result: true, recipes: [{ _id: 'r9', name: 'Recovered Dish' }] });
-    renderScreen();
+    await renderScreen();
     // The retry CTA of ErrorScreen (the result list also has a back button).
     const errorScreen = await screen.findByTestId('result-error-screen');
     const retry = within(errorScreen).getByRole('button');
-    fireEvent.press(retry);
+    await fireEvent.press(retry);
     expect(await screen.findByText('Recovered Dish')).toBeTruthy();
     expect(screen.queryByTestId('result-error-screen')).toBeNull();
+  });
+});
+
+describe('ResultScreen back button', () => {
+  it('goes back to the Recap that opened it instead of pushing a second one', async () => {
+    useConnectivity.mockReturnValue({ isConnected: true, isInternetReachable: true });
+    getCachedResult.mockResolvedValue(null);
+    fetchRecipeResult.mockResolvedValue({ result: true, recipes: [{ _id: 'r1', name: 'Dish' }] });
+    const navigation = { navigate: jest.fn(), popTo: jest.fn() };
+    await renderWithProviders(<ResultScreen navigation={navigation} />, {
+      preloadedState,
+      withNavigation: false,
+    });
+    await screen.findByText('Dish');
+
+    await fireEvent.press(screen.getByTestId('result-back'));
+    expect(navigation.popTo).toHaveBeenCalledWith('Recap');
+    expect(navigation.navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('ResultScreen diets', () => {
+  const USER = {
+    _id: 'u1',
+    token: 'tok-1',
+    dietRestrictions: ['no_pork', 'gluten_free', 'vegan'],
+    settings: { allergy: [] },
+  };
+
+  it('sends the known diets in the body and the cache key, and asks again only when they change', async () => {
+    useConnectivity.mockReturnValue({ isConnected: true, isInternetReachable: true });
+    getCachedResult.mockResolvedValue(null);
+    fetchRecipeResult.mockResolvedValue({ result: true, recipes: [{ _id: 'r1', name: 'Dish' }] });
+    const { store, rerender } = await renderWithProviders(<ResultScreen navigation={nav} />, {
+      preloadedState: { ...preloadedState, user: { value: USER } },
+      withNavigation: false,
+    });
+    await screen.findByText('Dish');
+    expect(fetchRecipeResult).toHaveBeenCalledTimes(1);
+    expect(fetchRecipeResult.mock.calls[0][0].diets).toEqual(['gluten_free', 'no_pork']);
+    expect(setCachedResult.mock.calls[0][0].diets).toEqual(['gluten_free', 'no_pork']);
+
+    // A new render, and a new user object with the same diets: no request.
+    await rerender(<ResultScreen navigation={nav} />);
+    await act(async () =>
+      store.dispatch(updateUserInStore({ dietRestrictions: ['gluten_free', 'no_pork'] })),
+    );
+    expect(fetchRecipeResult).toHaveBeenCalledTimes(1);
+
+    await act(async () => store.dispatch(updateUserInStore({ dietRestrictions: ['no_meat'] })));
+    await waitFor(() => expect(fetchRecipeResult).toHaveBeenCalledTimes(2));
+    expect(fetchRecipeResult.mock.calls[1][0].diets).toEqual(['no_meat']);
   });
 });

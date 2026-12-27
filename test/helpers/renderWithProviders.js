@@ -86,9 +86,9 @@ export function makeStore(preloadedState) {
  *   Set to `false` for pure presentational components that don't use
  *   navigation hooks (slightly faster, fewer warnings).
  * @param {object} [options.renderOptions] - forwarded to RTL's `render`.
- * @returns {ReturnType<typeof render> & { store: import('@reduxjs/toolkit').EnhancedStore }}
+ * @returns {Promise<Awaited<ReturnType<typeof render>> & { store: import('@reduxjs/toolkit').EnhancedStore }>}
  */
-export function renderWithProviders(
+export async function renderWithProviders(
   ui,
   {
     preloadedState,
@@ -111,7 +111,7 @@ export function renderWithProviders(
 
   return {
     store,
-    ...render(ui, { wrapper: Wrapper, ...renderOptions }),
+    ...(await render(ui, { wrapper: Wrapper, ...renderOptions })),
   };
 }
 

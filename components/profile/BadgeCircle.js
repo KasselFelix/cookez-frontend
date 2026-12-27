@@ -6,17 +6,18 @@ import { useTheme } from '../../contexts/ThemeProvider';
 /**
  * BadgeCircle
  * Bordered circular icon with caption label below (used in profile badges row
- * and the empty pantry state). Colors follow the active theme (plan 017).
+ * and the empty pantry state). Colors follow the active theme.
  *
  * Props:
  *  - icon  (node)   — lucide icon element
  *  - label (string) — caption text
  *  - size  (number) — outer circle diameter (default 42)
+ *  - accessibilityLabel (string) — what a screen reader says, `label` if omitted
  */
-export default function BadgeCircle({ icon, label, size = 42 }) {
+export default function BadgeCircle({ icon, label, size = 42, accessibilityLabel }) {
   const css = useTheme();
   return (
-    <View style={styles.container} accessible accessibilityLabel={label}>
+    <View style={styles.container} accessible accessibilityLabel={accessibilityLabel ?? label}>
       <View
         style={[
           styles.circle,

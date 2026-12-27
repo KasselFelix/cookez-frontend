@@ -42,6 +42,9 @@ const palette = {
   accent300: '#fcefdb',
   accent200: '#fef6eb',
 
+  // Deeper than the default warningInk, which falls to 2.7:1 on the lavender background.
+  warningInk: '#92400e',
+
   // Aubergine-tinted neutrals — paint feel
   neutral900: '#2c1e3e', // deep aubergine — primary text
   neutral700: '#4d3d65',
@@ -56,6 +59,9 @@ const card = {
   bg: palette.surfaceCard,
   tagBg: '#dccff0',
   tagText: palette.primary800,
+  // A greyed lilac, not tagBg: tagBg is also the Dashboard's background (`surface`), where the
+  // recently viewed cards are all image. ΔE 10 to 22 from the card, `surface` and `background`.
+  placeholderGradient: ['#c6bfd2', '#b6aec4'],
 };
 
 const input = {
@@ -74,6 +80,11 @@ const tabBar = {
   activeTintColor: palette.primary800,
   inactiveTintColor: palette.neutral500,
   indicatorBg: '#dccff0',
+  glass: {
+    ...css.tabBar.glass,
+    tint: 'rgba(220,207,240,0.3)',
+    tintNoBlur: 'rgba(220,207,240,0.97)',
+  },
 };
 
 const button = {
@@ -96,6 +107,7 @@ const pill = {
   bgNeutral: palette.neutral100, // #ebe5f0 — pale aubergine-tinted, on-mood
   bgSelected: palette.primary800,
   textNeutral: palette.primary800,
+  nutritionInk: palette.neutral900,
 };
 
 // Shadows tinted with deep aubergine — watercolor depth
@@ -148,6 +160,11 @@ const surface = {
   base: palette.background,
   raised: palette.surface,
   card: palette.surfaceCard,
+  // Recipe comments: between the cards and the screen, apart from the steps.
+  comment: palette.surface,
+  commentPill: palette.surfaceCard,
+  commentAvatar: palette.neutral900,
+  commentInk: palette.primary900, // names, messages and title in the comments
   overlay: palette.overlay,
   glass: 'rgba(220,207,240,0.88)',
 };

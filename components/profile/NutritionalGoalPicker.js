@@ -15,6 +15,7 @@ import { Check, X } from 'lucide-react-native';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { putUserProfile } from '../../modules/recipesApi';
+import { profileErrorKey } from '../../modules/profileErrors';
 import { updateUserInStore } from '../../reducers/user';
 import { useTheme } from '../../contexts/ThemeProvider';
 import useT from '../../i18n/useT';
@@ -30,7 +31,7 @@ export default function NutritionalGoalPicker({ visible, onClose }) {
 
   const [selected, setSelected] = useState(user?.nutritionalGoal || null);
   const [isSaving, setIsSaving] = useState(false);
-  // Shown inside the modal: a toast would stay hidden under it (plan 020).
+  // Shown inside the modal: a toast would stay hidden under it.
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -52,7 +53,7 @@ export default function NutritionalGoalPicker({ visible, onClose }) {
         if (data.updated) dispatch(updateUserInStore(data.updated));
         onClose?.();
       } else {
-        setError(data.error || t('common.networkError'));
+        setError(t(profileErrorKey(data.error)));
       }
     } catch {
       setError(t('common.networkError'));

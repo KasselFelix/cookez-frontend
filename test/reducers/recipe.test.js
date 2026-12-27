@@ -1,4 +1,4 @@
-// Plan 017, points 1 and 26 — the recipe slice keeps one table of known
+// The recipe slice keeps one table of known
 // recipes and two lists of ids: the Dashboard catalog and the ResultScreen
 // search. Each writer touches only its own list.
 
@@ -37,7 +37,27 @@ const catalog = [
 
 describe('recipe slice', () => {
   it('starts with an empty table and empty lists', () => {
-    expect(initial).toEqual({ value: [], catalogIds: [], resultIds: [] });
+    expect(initial).toEqual({
+      value: [],
+      catalogIds: [],
+      resultIds: [],
+      catalogLoadedAt: null,
+      catalogKey: null,
+    });
+  });
+
+  it('stores whom the catalog was loaded for, and clearRecipes forgets it', () => {
+    const state = reducer(initial, setCatalogRecipes(catalog, 'anon'));
+    expect(state.catalogKey).toBe('anon');
+    expect(reducer(state, clearRecipes()).catalogKey).toBeNull();
+  });
+
+  it('dates each catalog load, and clearRecipes forgets the date', () => {
+    jest.spyOn(Date, 'now').mockReturnValue(1234);
+    const state = reducer(initial, setCatalogRecipes(catalog));
+    Date.now.mockRestore();
+    expect(state.catalogLoadedAt).toBe(1234);
+    expect(reducer(state, clearRecipes()).catalogLoadedAt).toBeNull();
   });
 
   it('a search result never empties or replaces the catalog (point 1)', () => {
@@ -144,7 +164,7 @@ describe('recipe slice', () => {
   });
 });
 
-// Plan 021: a comment keeps its counts only, from either backend shape.
+// A comment keeps its counts only, from either backend shape.
 describe('recipe slice comment votes', () => {
   const oldComment = {
     _id: 'k1',

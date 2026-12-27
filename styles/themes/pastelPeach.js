@@ -58,6 +58,9 @@ const card = {
   bg: palette.surfaceCard,
   tagBg: '#fef0d2',
   tagText: palette.primary800,
+  // A sand, not tagBg: tagBg is also the Dashboard's background (`surface`), where the recently
+  // viewed cards are all image. ΔE 10 to 21 from the card, `surface` and `background`.
+  placeholderGradient: ['#ebd3b3', '#dcc3a2'],
 };
 
 const input = {
@@ -76,6 +79,11 @@ const tabBar = {
   activeTintColor: palette.primary800,
   inactiveTintColor: palette.neutral500,
   indicatorBg: '#fef0d2',
+  glass: {
+    ...css.tabBar.glass,
+    tint: 'rgba(254,240,210,0.3)',
+    tintNoBlur: 'rgba(254,240,210,0.97)',
+  },
 };
 
 const button = {
@@ -97,6 +105,7 @@ const pill = {
   ...css.pill,
   bgSelected: palette.primary800,
   textNeutral: palette.primary800,
+  nutritionInk: palette.neutral900,
 };
 
 // Shadows tinted with deep amber — integrate with peach surfaces
@@ -149,6 +158,11 @@ const surface = {
   base: palette.background,
   raised: palette.surface,
   card: palette.surfaceCard,
+  // Recipe comments: between the cards and the screen, apart from the steps.
+  comment: palette.surface,
+  commentPill: palette.surfaceCard,
+  commentAvatar: palette.neutral900,
+  commentInk: palette.primary900, // names, messages and title in the comments
   overlay: palette.overlay,
   glass: 'rgba(254,240,210,0.88)',
 };
@@ -233,6 +247,9 @@ const pastelPeach = {
   border,
   surface,
   elevation,
+
+  // The peach hero is too pale for white status bar icons.
+  heroStatusBarStyle: 'dark',
 };
 
 export default pastelPeach;

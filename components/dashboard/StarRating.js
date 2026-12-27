@@ -1,5 +1,5 @@
 // StarRating — five stars, the average vote rounded down.
-// FontAwesome stays until the Lucide migration (plan 018, step 4).
+// FontAwesome stays until the Lucide migration.
 import { FontAwesome } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 

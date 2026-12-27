@@ -70,7 +70,7 @@ export function ThemeProvider({ children }) {
  *
  * Pilot screens (Profile, Settings, PublicProfile, Notifications) use
  * this in place of `import css from '../styles/Global'`. Other screens
- * keep the static import — see plan 001 (dette explicite).
+ * keep the static import for now (known debt).
  */
 export function useTheme() {
   return useContext(ThemeContext).theme;

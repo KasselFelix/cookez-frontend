@@ -7,11 +7,12 @@ import moment from 'moment';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import addressIp from '../../modules/addressIp';
 import { jsonAuthHeaders } from '../../modules/authHeaders';
+import { guardSession } from '../../modules/sessionExpiry';
 import { commentCounts, userCommentVote, voteFromResponse } from '../../modules/commentVotes';
 import { updateCommentVotes } from '../../reducers/recipe';
 import { setCommentVote } from '../../reducers/user';
 import { useAuthGate } from '../../contexts/AuthGateProvider';
-import css from '../../styles/Global';
+import { useTheme } from '../../contexts/ThemeProvider';
 
 const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
 
@@ -38,6 +39,9 @@ export default function CommentCard({
   usersAlreadyUpVoted,
   usersAlreadyDownVoted,
 }) {
+  const css = useTheme();
+  const styles = makeStyles(css);
+
   const user = useSelector((state) => state.user.value);
   const dispatch = useDispatch();
   const { requireAuth } = useAuthGate();
@@ -84,11 +88,14 @@ export default function CommentCard({
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     animatePress(upScale);
     try {
-      const res = await fetch(`${addressIp}/comments/upvote`, {
-        method: 'POST',
-        headers: jsonAuthHeaders(user.token),
-        body: JSON.stringify({ _id }),
-      });
+      const res = await guardSession(
+        user.token,
+        fetch(`${addressIp}/comments/upvote`, {
+          method: 'POST',
+          headers: jsonAuthHeaders(user.token),
+          body: JSON.stringify({ _id }),
+        }),
+      );
       const data = await res.json();
       if (data.result === true) syncVoteToRedux(data);
     } catch (err) {
@@ -101,11 +108,14 @@ export default function CommentCard({
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     animatePress(downScale);
     try {
-      const res = await fetch(`${addressIp}/comments/downvote`, {
-        method: 'POST',
-        headers: jsonAuthHeaders(user.token),
-        body: JSON.stringify({ _id }),
-      });
+      const res = await guardSession(
+        user.token,
+        fetch(`${addressIp}/comments/downvote`, {
+          method: 'POST',
+          headers: jsonAuthHeaders(user.token),
+          body: JSON.stringify({ _id }),
+        }),
+      );
       const data = await res.json();
       if (data.result === true) syncVoteToRedux(data);
     } catch (err) {
@@ -174,97 +184,102 @@ export default function CommentCard({
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: css.palette.surfaceCard,
-    borderRadius: css.radius.lg,
-    padding: css.spacing.md,
-    marginBottom: css.spacing.sm,
-    ...css.shadow.sm,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: css.spacing.sm,
-  },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: css.radius.pill,
-    backgroundColor: css.palette.primary800,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: css.spacing.sm,
-  },
-  avatarText: {
-    color: css.palette.white,
-    fontFamily: css.typography.fontHeading,
-    fontSize: css.typography.h5Size,
-  },
-  headerText: {
-    flex: 1,
-  },
-  username: {
-    fontFamily: css.typography.fontHeading,
-    fontSize: css.typography.h5Size,
-    color: css.palette.neutral900,
-  },
-  date: {
-    fontFamily: css.typography.fontBody,
-    fontSize: css.typography.captionSize,
-    color: css.palette.neutral500,
-  },
-  message: {
-    fontFamily: css.typography.fontBody,
-    fontSize: css.typography.bodySize,
-    lineHeight: css.typography.bodyLine,
-    color: css.palette.neutral900,
-    marginBottom: css.spacing.sm,
-  },
-  voteRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: css.spacing.sm,
-  },
-  votePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: css.spacing.xs,
-    paddingVertical: css.spacing.xs,
-    paddingHorizontal: css.spacing.sm,
-    borderRadius: css.radius.pill,
-    backgroundColor: css.palette.neutral100,
-    minHeight: 32,
-    minWidth: 56,
-    justifyContent: 'center',
-  },
-  votePillActiveUp: {
-    backgroundColor: css.palette.successBg,
-  },
-  votePillActiveDown: {
-    backgroundColor: css.palette.errorBg,
-  },
-  votePillText: {
-    fontFamily: css.typography.fontUI,
-    fontSize: css.typography.captionSize,
-    color: css.palette.neutral700,
-  },
-  votePillTextActiveUp: {
-    color: css.palette.success,
-  },
-  votePillTextActiveDown: {
-    color: css.palette.error,
-  },
-  scorePill: {
-    marginLeft: 'auto',
-    paddingVertical: css.spacing.xs,
-    paddingHorizontal: css.spacing.sm,
-    borderRadius: css.radius.pill,
-    backgroundColor: css.palette.secondary200,
-  },
-  scoreText: {
-    fontFamily: css.typography.fontHeading,
-    fontSize: css.typography.captionSize,
-    color: css.palette.primary800,
-  },
-});
+const makeStyles = (css) =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: css.surface.comment,
+      borderRadius: css.radius.lg,
+      padding: css.spacing.md,
+      marginBottom: css.spacing.sm,
+      ...css.shadow.sm,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: css.spacing.sm,
+    },
+    avatar: {
+      width: 36,
+      height: 36,
+      borderRadius: css.radius.pill,
+      // The theme's action colours, darker than the card in dark, where the
+      // action background is the card's own colour. The initial takes the action
+      // ink: white on primary800, a light teal in dark, fell to 2.5:1.
+      backgroundColor: css.surface.commentAvatar,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: css.spacing.sm,
+    },
+    avatarText: {
+      color: css.flow.actionText,
+      fontFamily: css.typography.fontHeading,
+      fontSize: css.typography.h5Size,
+    },
+    headerText: {
+      flex: 1,
+    },
+    username: {
+      fontFamily: css.typography.fontHeading,
+      fontSize: css.typography.h5Size,
+      color: css.surface.commentInk,
+    },
+    date: {
+      fontFamily: css.typography.fontBody,
+      fontSize: css.typography.captionSize,
+      color: css.palette.neutral500,
+    },
+    message: {
+      fontFamily: css.typography.fontBody,
+      fontSize: css.typography.bodySize,
+      lineHeight: css.typography.bodyLine,
+      color: css.surface.commentInk,
+      marginBottom: css.spacing.sm,
+    },
+    voteRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: css.spacing.sm,
+    },
+    votePill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: css.spacing.xs,
+      paddingVertical: css.spacing.xs,
+      paddingHorizontal: css.spacing.sm,
+      borderRadius: css.radius.pill,
+      // Not neutral100, almost the colour of the card in dark and in mint.
+      backgroundColor: css.surface.commentPill,
+      minHeight: 32,
+      minWidth: 56,
+      justifyContent: 'center',
+    },
+    votePillActiveUp: {
+      backgroundColor: css.palette.successBg,
+    },
+    votePillActiveDown: {
+      backgroundColor: css.palette.errorBg,
+    },
+    votePillText: {
+      fontFamily: css.typography.fontUI,
+      fontSize: css.typography.captionSize,
+      color: css.palette.neutral700,
+    },
+    votePillTextActiveUp: {
+      color: css.palette.success,
+    },
+    votePillTextActiveDown: {
+      color: css.palette.error,
+    },
+    scorePill: {
+      marginLeft: 'auto',
+      paddingVertical: css.spacing.xs,
+      paddingHorizontal: css.spacing.sm,
+      borderRadius: css.radius.pill,
+      backgroundColor: css.surface.commentPill,
+    },
+    scoreText: {
+      fontFamily: css.typography.fontHeading,
+      fontSize: css.typography.captionSize,
+      color: css.palette.neutral700,
+    },
+  });

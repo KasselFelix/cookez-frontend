@@ -1,5 +1,6 @@
 import addressIp from './addressIp';
 import { jsonAuthHeaders } from './authHeaders';
+import { guardSession } from './sessionExpiry';
 
 // Why a thin wrapper instead of calling fetch from screens?
 //   1. The backend uses a dual error channel: HTTP status codes for auth /
@@ -10,6 +11,8 @@ import { jsonAuthHeaders } from './authHeaders';
 //      …). Wrapping every call in try/catch here means the UI never sees
 //      a thrown promise and can rely on `const { ok, data, error } = ...`
 //      without writing its own try/catch around every dispatch.
+//   3. A session the server refused never reaches the screen: guardSession
+//      signs the user out and the call never settles.
 
 // Some error paths (502 from Vercel cold-start, network errors that still
 // return a response shell) don't carry a JSON body. Swallow the parse
@@ -39,9 +42,12 @@ const handle = async (res) => {
 // GET /inventory → { result, items: PantryItem[] }
 export const getPantry = async (token) => {
   try {
-    const res = await fetch(`${addressIp}/inventory`, {
-      headers: jsonAuthHeaders(token),
-    });
+    const res = await guardSession(
+      token,
+      fetch(`${addressIp}/inventory`, {
+        headers: jsonAuthHeaders(token),
+      }),
+    );
     return handle(res);
   } catch (e) {
     return { ok: false, data: null, error: e.message };
@@ -52,11 +58,14 @@ export const getPantry = async (token) => {
 // `body` shape: { ingredientId, quantity, unit, storageLocation?, expiryDate? }
 export const addPantryItem = async (token, body) => {
   try {
-    const res = await fetch(`${addressIp}/inventory`, {
-      method: 'POST',
-      headers: jsonAuthHeaders(token),
-      body: JSON.stringify(body),
-    });
+    const res = await guardSession(
+      token,
+      fetch(`${addressIp}/inventory`, {
+        method: 'POST',
+        headers: jsonAuthHeaders(token),
+        body: JSON.stringify(body),
+      }),
+    );
     return handle(res);
   } catch (e) {
     return { ok: false, data: null, error: e.message };
@@ -67,11 +76,14 @@ export const addPantryItem = async (token, body) => {
 // `body` is a partial patch — only changed fields.
 export const updatePantryItem = async (token, itemId, body) => {
   try {
-    const res = await fetch(`${addressIp}/inventory/${itemId}`, {
-      method: 'PATCH',
-      headers: jsonAuthHeaders(token),
-      body: JSON.stringify(body),
-    });
+    const res = await guardSession(
+      token,
+      fetch(`${addressIp}/inventory/${itemId}`, {
+        method: 'PATCH',
+        headers: jsonAuthHeaders(token),
+        body: JSON.stringify(body),
+      }),
+    );
     return handle(res);
   } catch (e) {
     return { ok: false, data: null, error: e.message };
@@ -81,10 +93,13 @@ export const updatePantryItem = async (token, itemId, body) => {
 // DELETE /inventory/:itemId → { result: true }
 export const removePantryItem = async (token, itemId) => {
   try {
-    const res = await fetch(`${addressIp}/inventory/${itemId}`, {
-      method: 'DELETE',
-      headers: jsonAuthHeaders(token),
-    });
+    const res = await guardSession(
+      token,
+      fetch(`${addressIp}/inventory/${itemId}`, {
+        method: 'DELETE',
+        headers: jsonAuthHeaders(token),
+      }),
+    );
     return handle(res);
   } catch (e) {
     return { ok: false, data: null, error: e.message };
@@ -97,9 +112,12 @@ export const removePantryItem = async (token, itemId) => {
 export const searchIngredients = async (token, query) => {
   try {
     const q = encodeURIComponent(query || '');
-    const res = await fetch(`${addressIp}/ingredients/search?q=${q}&limit=20`, {
-      headers: jsonAuthHeaders(token),
-    });
+    const res = await guardSession(
+      token,
+      fetch(`${addressIp}/ingredients/search?q=${q}&limit=20`, {
+        headers: jsonAuthHeaders(token),
+      }),
+    );
     return handle(res);
   } catch (e) {
     return { ok: false, data: null, error: e.message };

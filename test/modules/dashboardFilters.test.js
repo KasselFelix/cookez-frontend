@@ -1,5 +1,4 @@
-// The Dashboard's Community Favorites filters, moved out of the screen
-// (plan 017, point 1).
+// The Dashboard's Community Favorites filters, moved out of the screen.
 import {
   applyCategoryFilter,
   COMMUNITY_LIMIT,
@@ -40,6 +39,16 @@ describe('applyCategoryFilter', () => {
     // Trending needs five votes or more.
     expect(ids(applyCategoryFilter(recipes, 'Trending'))).toEqual(['loved']);
     expect(applyCategoryFilter(recipes, 'All')).toHaveLength(5);
+  });
+
+  it('Quick leaves out a recipe without a time or at 0 min', () => {
+    const timed = [
+      recipe('quick', { preparationTime: 15 }),
+      recipe('none', { preparationTime: null }),
+      recipe('missing'),
+      recipe('zero', { preparationTime: 0 }),
+    ];
+    expect(ids(applyCategoryFilter(timed, 'Quick'))).toEqual(['quick']);
   });
 });
 

@@ -1,6 +1,5 @@
 // Toast — a non-blocking message (success, info, recoverable error), drawn
-// only: ToastProvider owns the timer, the animation and the announcement
-// (plan 020).
+// only: ToastProvider owns the timer, the animation and the announcement.
 //
 // Text in neutral900 on surfaceCard, the pair of cards and modals, legible in
 // the five themes. The semantic colours (identical in every theme) fail as
@@ -10,7 +9,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 // Root import like the other Lucide files: lucide-react-native 1.14 exports no
-// per-icon path (plan 018, step 3).
+// per-icon path.
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react-native';
 
 import { useTheme } from '../../contexts/ThemeProvider';

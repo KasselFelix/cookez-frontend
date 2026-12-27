@@ -2,6 +2,7 @@
 // chip, tag and origin filters, then ranking. Pure, so it is tested without
 // rendering the screen.
 
+import { hasDuration } from './recipeDuration';
 import { rankByPreparationTime, rankRecipes } from './recipeRanking';
 
 export const DASHBOARD_FILTERS = ['All', 'Quick', 'Vegan', 'Dessert', 'Trending'];
@@ -21,7 +22,8 @@ const hasTag = (recipe, tag) => recipe.tags?.some?.((t) => t?.toLowerCase() === 
 export function applyCategoryFilter(recipes, filter) {
   switch (filter) {
     case 'Quick':
-      return recipes.filter((r) => r.preparationTime <= 20);
+      // A recipe without a time (null, 0) is not known to be quick.
+      return recipes.filter((r) => hasDuration(r.preparationTime) && r.preparationTime <= 20);
     case 'Vegan':
       return recipes.filter((r) => hasTag(r, 'vegan'));
     case 'Dessert':

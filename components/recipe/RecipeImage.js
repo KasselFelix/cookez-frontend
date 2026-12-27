@@ -33,7 +33,15 @@ export default function RecipeImage({
   const unusable = !key || isPlaceholderSource(source) || failedKey === key;
 
   if (unusable) {
-    return <RecipeImagePlaceholder style={style} iconSize={iconSize} />;
+    // The recipe name too: a grid of tiles without a title (public profile) has nothing else
+    // for a screen reader to say.
+    return (
+      <RecipeImagePlaceholder
+        style={style}
+        iconSize={iconSize}
+        accessibilityLabel={accessibilityLabel}
+      />
+    );
   }
   return (
     <Image

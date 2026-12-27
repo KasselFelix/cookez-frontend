@@ -26,6 +26,7 @@ import BottomSheet, { BottomSheetBackdrop, BottomSheetView } from '@gorhom/botto
 import DateTimePicker from '@react-native-community/datetimepicker';
 
 import { useTheme } from '../../contexts/ThemeProvider';
+import useSheetBackButton from '../../hooks/useSheetBackButton';
 import useT from '../../i18n/useT';
 import PillChip from '../profile/PillChip';
 import { searchIngredients } from '../../modules/pantryApi';
@@ -65,6 +66,7 @@ export default function InventoryAddSheet({ bottomSheetRef, initial, onSubmit })
   const css = useTheme();
   const t = useT();
   const token = useSelector((s) => s.user.value.token);
+  const animatedIndex = useSheetBackButton(bottomSheetRef);
 
   const snapPoints = useMemo(() => ['75%', '95%'], []);
 
@@ -197,6 +199,7 @@ export default function InventoryAddSheet({ bottomSheetRef, initial, onSubmit })
     <BottomSheet
       ref={bottomSheetRef}
       index={-1}
+      animatedIndex={animatedIndex}
       snapPoints={snapPoints}
       enablePanDownToClose
       keyboardBehavior="interactive"

@@ -1,4 +1,4 @@
-// Plan 019, step 3.3 (audit 2.17): logging out empties the recipe filters, so
+// Logging out empties the recipe filters, so
 // the next account on the phone does not inherit the origins, tags and
 // servings the previous one chose.
 import React from 'react';
@@ -15,13 +15,45 @@ jest.mock('../../components/profile/ExpandableSettingsRow', () => () => null);
 describe('SettingsScreen, logout', () => {
   afterEach(() => jest.restoreAllMocks());
 
+  it('leaves the tabs before emptying the slices', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation((title, msg, buttons) => {
+      buttons?.find((b) => b.style === 'destructive')?.onPress?.();
+    });
+    // The state the screens still mounted under the tabs would see at reset.
+    let stateAtReset;
+    let store;
+    const navigation = {
+      navigate: jest.fn(),
+      goBack: jest.fn(),
+      reset: jest.fn(() => {
+        stateAtReset = store.getState();
+      }),
+    };
+    ({ store } = await renderWithProviders(<SettingsScreen navigation={navigation} />, {
+      preloadedState: {
+        user: makeUserState(),
+        locale: { value: { lang: 'en' } },
+        recipe: { value: [{ _id: 'r1', name: 'One' }], catalogIds: ['r1'], resultIds: [] },
+      },
+    }));
+
+    await act(async () => {
+      await fireEvent.press(screen.getByText('Log out'));
+    });
+
+    await waitFor(() => expect(navigation.reset).toHaveBeenCalled());
+    expect(stateAtReset.user.value.token).toBeTruthy();
+    expect(stateAtReset.recipe.catalogIds).toEqual(['r1']);
+    expect(store.getState().recipe.catalogIds).toEqual([]);
+  });
+
   it('empties the recipe filters and returns to Home', async () => {
     // Confirm the dialog by pressing its destructive button.
     jest.spyOn(Alert, 'alert').mockImplementation((title, msg, buttons) => {
       buttons?.find((b) => b.style === 'destructive')?.onPress?.();
     });
     const navigation = { navigate: jest.fn(), goBack: jest.fn(), reset: jest.fn() };
-    const { store } = renderWithProviders(<SettingsScreen navigation={navigation} />, {
+    const { store } = await renderWithProviders(<SettingsScreen navigation={navigation} />, {
       preloadedState: {
         user: makeUserState(),
         locale: { value: { lang: 'en' } },
@@ -32,7 +64,7 @@ describe('SettingsScreen, logout', () => {
     });
 
     await act(async () => {
-      fireEvent.press(screen.getByText('Log out'));
+      await fireEvent.press(screen.getByText('Log out'));
     });
 
     await waitFor(() =>

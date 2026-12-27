@@ -1,6 +1,6 @@
 // Every authenticated API call builds its headers here: the session token
-// travels in the Authorization header only, never in a URL or a body
-// (plan 010, S1, S2 and S6). test/security/authHeader.test.js checks that each
+// travels in the Authorization header only, never in a URL or a body.
+// test/security/authHeader.test.js checks that each
 // authenticated route is called through these helpers.
 
 /**

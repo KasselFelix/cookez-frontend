@@ -1,6 +1,6 @@
 // DashboardStatus — what the Dashboard shows instead of its list: the
 // catalog is loading, failed to load, or the database has no recipe.
-// FontAwesome stays until the Lucide migration (plan 018, step 4).
+// FontAwesome stays until the Lucide migration.
 import { FontAwesome } from '@expo/vector-icons';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 

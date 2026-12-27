@@ -41,6 +41,11 @@ const palette = {
   primary700: '#33b5af',
   primary600: '#009e97',
   primary500: '#009e97',
+
+  // The light amber reads on charcoal; the default dark amber does not (2.9:1).
+  warningInk: '#f59e0b',
+  // A warm charcoal for the warning banner: the light cream default held light text at 1.1:1.
+  warningBg: '#3a2c12',
 };
 
 const card = {
@@ -48,6 +53,7 @@ const card = {
   bg: palette.surfaceCard,
   tagBg: '#3a3a3c',
   tagText: palette.primary400,
+  placeholderGradient: ['#3a3a3c', '#444446'], // tagBg to a lighter grey
 };
 
 const input = {
@@ -66,6 +72,28 @@ const tabBar = {
   activeTintColor: palette.primary500,
   inactiveTintColor: palette.neutral500,
   indicatorBg: '#3a3a3c',
+  glass: {
+    ...css.tabBar.glass,
+    blurTint: 'dark',
+    tint: 'rgba(28,28,30,0.35)',
+    tintNoBlur: 'rgba(44,44,46,0.97)',
+    sheen: ['rgba(255,255,255,0.12)', 'rgba(255,255,255,0)'],
+    rim: [
+      'rgba(255,255,255,0.5)',
+      'rgba(255,255,255,0.08)',
+      'rgba(255,255,255,0.08)',
+      'rgba(255,255,255,0.35)',
+    ],
+    puckFill: ['rgba(255,255,255,0.22)', 'rgba(255,255,255,0.06)'],
+    puckRim: ['rgba(255,255,255,0.75)', 'rgba(255,255,255,0.12)'],
+    puckFringe: [
+      'rgba(220,207,240,0.7)',
+      'rgba(171,209,198,0.7)',
+      'rgba(253,227,176,0.7)',
+      'rgba(220,207,240,0.7)',
+    ],
+    puckIcon: '#ffffff',
+  },
 };
 
 const button = {
@@ -87,6 +115,9 @@ const pill = {
   bgSelected: palette.primary800, // #33b5af (already overridden above)
   textNeutral: palette.primary500, // #009e97 accent teal
   textSelected: '#ffffff',
+  // The kcal pill keeps the light amber ramp: dark ink, not the inverted
+  // neutral900 (off-white) of this theme.
+  nutritionInk: css.palette.neutral900,
 };
 
 // Shadows on dark: pure black, high opacity for visible depth
@@ -115,6 +146,7 @@ const glassmorphism = {
   ...css.glassmorphism,
   backgroundColor: 'rgba(28,28,30,0.88)',
   borderColor: 'rgba(255,255,255,0.08)',
+  blurTint: 'dark',
 };
 
 // ─── Semantic layer remap ───
@@ -140,6 +172,11 @@ const surface = {
   base: palette.background,
   raised: palette.surface,
   card: palette.surfaceCard,
+  // A distinct comment card hurt the sheet's clarity in dark: same as cards.
+  comment: palette.surfaceCard,
+  commentPill: palette.surface,
+  commentAvatar: palette.background, // flow.actionBg is the colour of the card here
+  commentInk: palette.neutral900, // primary900 is a dark teal, unreadable here
   overlay: palette.overlay,
   glass: 'rgba(28,28,30,0.88)',
 };
@@ -172,10 +209,11 @@ const flow = {
   chipBorder: palette.primary800,
   placeholder: 'rgba(255,255,255,0.3)',
   cardIcon: palette.primary900,
-  // Buttons like the Home pills: grey with blue ink (4.3:1).
+  // Buttons like the Home pills: grey with teal ink.
   actionBg: pill.bgNeutral, // #2a2a2c
-  actionIcon: pill.textNeutral, // #009e97
-  actionText: pill.textNeutral,
+  // The lighter teal: #009e97 (pill.textNeutral) read at 4.3:1 on actionBg.
+  actionIcon: palette.primary800, // #33b5af, 5.7:1
+  actionText: palette.primary800,
   clearIcon: palette.error, // 4.2:1 on actionBg
   shutterBg: pill.bgNeutral,
   shutterRing: pill.textNeutral,
@@ -225,6 +263,9 @@ const dark = {
   border,
   surface,
   elevation,
+
+  // Light icons and clock on the charcoal surfaces.
+  statusBarStyle: 'light',
 };
 
 export default dark;

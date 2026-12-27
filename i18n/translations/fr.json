@@ -29,6 +29,21 @@
     "profile": "Profil"
   },
   "auth": {
+    "tooManySignIns": "Trop de tentatives de connexion. Réessayez dans quelques minutes.",
+    "tooManySignUps": "Trop de comptes créés depuis ce réseau. Réessayez plus tard.",
+    "passwordTooShort": "Le mot de passe doit contenir au moins {{min}} caractères.",
+    "sessionExpired": "Votre session a expiré. Reconnectez-vous.",
+    "signUp": {
+      "open": "S'INSCRIRE",
+      "title": "Inscription",
+      "firstname": "Prénom",
+      "lastname": "Nom",
+      "username": "Nom d'utilisateur",
+      "age": "Âge",
+      "email": "Email",
+      "password": "Mot de passe",
+      "submit": "S'inscrire"
+    },
     "gate": {
       "title": "Créez un compte pour continuer",
       "reason": {
@@ -43,9 +58,46 @@
         "signup": "Créer un compte",
         "cancel": "Plus tard"
       }
+    },
+    "moreFeatures": {
+      "title": "Pour profiter de toutes les fonctions, créez votre compte",
+      "features": {
+        "like": "Aimer",
+        "comment": "Commenter",
+        "vote": "Noter",
+        "createRecipes": "Créer des recettes",
+        "savePreferences": "Enregistrer vos préférences"
+      },
+      "signUp": "S'INSCRIRE",
+      "skip": "PASSER"
+    }
+  },
+  "commentHub": {
+    "eyebrow": "Vos contributions",
+    "sharedOne": "Vous avez partagé {{count}} avis",
+    "sharedMany": "Vous avez partagé {{count}} avis",
+    "likesOne": "et reçu {{count}} j'aime de la communauté",
+    "likesMany": "et reçu {{count}} j'aime de la communauté",
+    "editTitle": "Modifier votre avis",
+    "emptyTitle": "Aucun avis pour l'instant",
+    "emptyBody": "Cuisinez, puis donnez votre avis : vos avis s'affichent ici.",
+    "explore": "Explorer les recettes",
+    "sort": {
+      "recent": "Plus récents",
+      "liked": "Plus aimés",
+      "a11y": "Trier par : {{label}}"
+    },
+    "editPlaceholder": "Écrivez votre avis...",
+    "a11y": {
+      "loading": "Chargement de vos avis",
+      "retry": "Recharger vos avis",
+      "editField": "Texte de votre avis",
+      "cancelEdit": "Annuler la modification",
+      "saveEdit": "Enregistrer l'avis modifié"
     }
   },
   "profile": {
+    "topBarPreview": "Voir mon profil public",
     "topBarShare": "Partager le profil",
     "topBarNotifications": "Notifications",
     "topBarSettings": "Paramètres",
@@ -53,13 +105,8 @@
       "recipes": "Recettes",
       "favorites": "Favoris",
       "inventory": "Stock",
-      "badges": "Badges"
-    },
-    "stats": {
-      "recipes": "Recettes",
-      "favorites": "Favoris",
-      "cooked": "Cuisinées",
-      "badges": "Badges"
+      "badges": "Badges",
+      "withCount": "{{label}}, {{count}}"
     },
     "empty": {
       "recipes": "Pas encore de recettes.",
@@ -68,10 +115,19 @@
     "inventory": {
       "tab_label": "Garde-manger",
       "summary": {
-        "total": "Total",
-        "expiring_soon": "Bientôt périmés",
-        "expired": "Périmés",
-        "low_stock": "Stock faible"
+        "items": {
+          "zero": "Aucun article",
+          "one": "{{count}} article",
+          "other": "{{count}} articles"
+        },
+        "expiringSoon": {
+          "one": "{{count}} bientôt périmé",
+          "other": "{{count}} bientôt périmés"
+        },
+        "expired": {
+          "one": "{{count}} périmé",
+          "other": "{{count}} périmés"
+        }
       },
       "search": {
         "placeholder": "Rechercher dans votre garde-manger…",
@@ -98,7 +154,10 @@
       "card": {
         "expired": "Périmé",
         "expires_today": "Périme aujourd'hui",
-        "expires_in": "Périme dans {{days}} jours",
+        "expires_in": {
+          "one": "Périme dans {{count}} jour",
+          "other": "Périme dans {{count}} jours"
+        },
         "edit_a11y": "Modifier {{name}}",
         "delete_a11y": "Supprimer {{name}}"
       },
@@ -127,23 +186,11 @@
         "quantity_required": "Saisissez une quantité."
       }
     },
+    "avatarChange": "Changer d'avatar",
     "avatarModalTitle": "Choisissez votre avatar",
     "avatarModalDismiss": "Fermer le sélecteur d'avatar",
     "avatarChoose": "Choisir {{name}}",
-    "shareMessage": "Découvre {{username}} sur Cookez : https://cookez.app/u/{{username}}",
-    "impactStats": {
-      "title": "Impact (bêta)",
-      "seasonal": "Saisonnier ce mois",
-      "cooked": "Recettes cuisinées",
-      "seasonalIngredients": "Ingrédients de saison"
-    },
-    "statsCard": {
-      "recipes": "Recettes",
-      "followers": "Abonnés",
-      "following": "Abonnements",
-      "a11yLabel": "{{name}} — {{recipes}} recettes, {{followers}} abonnés, {{following}} abonnements",
-      "a11yHint": "Ouvre le profil complet"
-    },
+    "shareMessage": "Découvre le profil de {{username}} sur Cookez (Android) : {{url}}",
     "subtitle": {
       "weight_loss": "Objectif : perte de poids",
       "muscle_gain": "Objectif : prise de muscle",
@@ -151,16 +198,25 @@
       "seasonal_local": "Objectif : saisonnier & local"
     },
     "badges": {
-      "first_recipe": "Première recette",
-      "ten_cooked": "10 cuisinées",
-      "seasonal": "Saisonnier",
-      "top_chef": "Top chef",
-      "fifty_recipes": "50 recettes",
-      "rated": "Bien noté"
+      "first_recipe": "Numéro 1"
     },
+    "badgeLocked": "{{badge}}, à débloquer",
+    "untitledRecipe": "Recette sans titre",
     "identity": {
       "noDiet": "Aucun régime",
-      "dietSummary": "{{first}}{{more}}"
+      "dietSummary": "{{first}}{{more}}",
+      "homeCook": "Cuisine maison",
+      "cookezChef": "Chef Cookez",
+      "household": {
+        "zero": "{{count}} personne",
+        "one": "{{count}} personne",
+        "other": "{{count}} personnes"
+      },
+      "allergies": {
+        "zero": "Aucune allergie",
+        "one": "{{count}} allergie",
+        "other": "{{count}} allergies"
+      }
     }
   },
   "settings": {
@@ -175,6 +231,7 @@
     },
     "account": {
       "personal": "Informations personnelles",
+      "publicProfile": "Voir mon profil public",
       "security": "Sécurité & mot de passe"
     },
     "culinary": {
@@ -193,11 +250,11 @@
     },
     "socialSection": {
       "invite": "Inviter des amis",
-      "shareLink": "Essaie Cookez avec moi : https://cookez.app/install"
+      "shareLink": "Essaie Cookez avec moi (Android) : {{url}}"
     },
     "about": {
       "version": "Version",
-      "appVersion": "v1.0.0"
+      "appVersion": "v{{version}}"
     },
     "danger": {
       "logout": "Se déconnecter",
@@ -220,7 +277,12 @@
       "allergiesLabel": "Autres allergies (séparées par des virgules)",
       "allergiesPlaceholder": "ex : kiwi, ananas",
       "allergiesUnknownTitle": "Termes non reconnus",
-      "allergiesUnknownMessage": "Nous ne connaissons pas : {{terms}}. Les recettes qui citent ces mots seront masquées, mais un produit qui en contient sous un autre nom restera visible. Vérifiez toujours les ingrédients."
+      "allergiesUnknownMessage": "Aucun ingrédient ne porte ce nom : {{terms}}. Les ingrédients des recettes sont en anglais : ces mots ne masqueront presque aucune recette. Essayez le nom anglais de l'ingrédient, et vérifiez toujours les ingrédients.",
+      "allergySuggestionsTitle": "Ingrédients des recettes (en anglais) :",
+      "allergySuggestionsNone": "Aucun ingrédient des recettes ne porte le nom « {{term}} ». Essayez son nom anglais.",
+      "allergySuggestionA11y": "Choisir {{name}}",
+      "allergiesMatchedTitle": "Allergies enregistrées",
+      "allergiesMatchedMessage": "Les recettes qui contiennent {{terms}} seront masquées. Un produit qui en contient sous un autre nom restera visible : vérifiez toujours les ingrédients."
     },
     "allergens": {
       "gluten": "Gluten",
@@ -303,13 +365,21 @@
       "alreadyExcluded": "Déjà exclu"
     }
   },
+  "profileErrors": {
+    "emailInvalid": "Cette adresse email n'est pas valide.",
+    "emailTaken": "Cette adresse email est déjà utilisée par un autre compte.",
+    "ageOutOfRange": "L'âge doit être compris entre 1 et 130 ans.",
+    "locationInvalid": "La ville ou la région ne doit pas dépasser 100 caractères.",
+    "allergyListInvalid": "La liste d'allergies est trop longue : 100 termes de 100 caractères au plus.",
+    "saveFailed": "Impossible d'enregistrer vos modifications. Réessayez."
+  },
   "publicProfile": {
     "title": "@{{username}}",
     "headerBack": "Retour",
     "headerMore": "Plus d'options",
     "follow": "Suivre",
     "unfollow": "Abonné",
-    "editProfile": "Modifier le profil",
+    "previewNotice": "Aperçu : votre profil tel que les autres le voient.",
     "stats": {
       "recipes": "Recettes",
       "followers": "Abonnés",
@@ -320,7 +390,8 @@
     "filters": "Ouvrir les filtres",
     "empty": "Pas encore de recettes.",
     "emptyMatch": "Aucun résultat.",
-    "loadMore": "Charger plus"
+    "loadMore": "Charger plus",
+    "notFound": "Ce profil n'existe pas."
   },
   "notifications": {
     "title": "Notifications",
@@ -380,7 +451,15 @@
       "photoA11y": "Photo {{index}} : {{status}}",
       "snapA11y": "Prendre une photo"
     },
-    "photoFailed": "La photo n'a pas pu être prise. Réessayez."
+    "photoFailed": "La photo n'a pas pu être prise. Réessayez.",
+    "camera": {
+      "denied": "Autorisez l'appareil photo pour reconnaître vos ingrédients sur une photo. Vous pouvez aussi les ajouter par la recherche.",
+      "allow": "Autoriser l'appareil photo",
+      "openSettings": "Ouvrir les réglages",
+      "flipA11y": "Changer de caméra",
+      "flashOnA11y": "Allumer le flash",
+      "flashOffA11y": "Éteindre le flash"
+    }
   },
   "recap": {
     "ingredient": "Ingrédient",
@@ -392,9 +471,21 @@
     "step4": "4. Choisissez les tags",
     "goToResults": "Recettes >>",
     "confirmClear": "Voulez-vous vraiment tout supprimer ?",
+    "clearAll": "Retirer tous les ingrédients",
     "noIngredients": "Plus d'ingrédients à supprimer",
     "emptyHint1": "Revenez en arrière pour ajouter vos ingrédients en photo ou par la recherche",
     "emptyHint2": "Vos prochaines recettes vous attendent !",
+    "nutrition": {
+      "open": "Valeurs nutritionnelles de {{name}}",
+      "per100g": "Pour 100 g",
+      "kcal": "kcal",
+      "proteins": "Protéines",
+      "carbs": "Glucides",
+      "fat": "Lipides",
+      "fibers": "Fibres",
+      "grams": "{{value}} g",
+      "unknown": "Les valeurs nutritionnelles de cet ingrédient ne sont pas encore connues."
+    },
     "scan": {
       "pending": {
         "one": "{{count}} photo en cours d’analyse…",
@@ -407,6 +498,22 @@
     }
   },
   "recipe": {
+    "actions": {
+      "save": "Enregistrer",
+      "saved": "Enregistrée",
+      "addFavorite": "Ajouter aux favoris",
+      "removeFavorite": "Retirer des favoris",
+      "votes": {
+        "one": "{{count}} vote",
+        "other": "{{count}} votes"
+      },
+      "rate": {
+        "one": "Noter cette recette. Note actuelle {{average}}, {{count}} vote",
+        "other": "Noter cette recette. Note actuelle {{average}}, {{count}} votes"
+      },
+      "comment": "Commenter",
+      "commentA11y": "Ajouter un commentaire"
+    },
     "servings": {
       "label": "Portions",
       "increment": "Augmenter les portions",
@@ -429,7 +536,7 @@
         "label": "Origine",
         "title": "Choisir l'origine",
         "placeholder": "Toutes les origines",
-        "searchPlaceholder": "Rechercher un pays…",
+        "searchPlaceholder": "Rechercher un pays ou une région…",
         "clear": "Toutes les origines (effacer)"
       },
       "tags": {
@@ -482,7 +589,11 @@
       "title": "Description"
     },
     "ingredients": {
+      "title": "Ingrédients",
       "or": "ou"
+    },
+    "vote": {
+      "title": "Notez cette recette"
     },
     "comments": {
       "title": "Commentaires",
@@ -521,7 +632,13 @@
       "originA11y": "Origine {{name}} {{state}}",
       "stateNeutral": "neutre",
       "stateRequired": "requis",
-      "stateExcluded": "exclu"
+      "stateExcluded": "exclu",
+      "dragHintA11y": "Touchez ou glissez vers le bas pour fermer",
+      "activeCount": {
+        "zero": "aucun filtre actif",
+        "one": "{{count}} filtre actif",
+        "other": "{{count}} filtres actifs"
+      }
     },
     "viewRecipeA11y": "Voir la recette : {{name}}",
     "filterA11y": "Filtre : {{filter}}",
@@ -610,7 +727,7 @@
       "cards": "Cartes",
       "fields": "Champs",
       "states": "États vide, erreur et hors ligne",
-      "nutrition": "NutritionPill (Skia)",
+      "nutrition": "NutritionPill",
       "sheets": "Feuilles",
       "sandbox": "Bac à sable"
     },

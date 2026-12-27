@@ -9,14 +9,14 @@ export const ingredientSlice = createSlice({
   initialState,
   reducers: {
     addIngredient: (state, action) => {
-      // Phase C.5 — dev-time guard. The backend's /recipes/result
+      // Dev-time guard. The backend's /recipes/result
       // validator now rejects ingredient payloads missing a Mongo
       // `_id`. Catching the omission at the dispatch site is far
       // cheaper than tracing a 400 from the algorithm later.
       //
       // Stays warning-only in __DEV__ so a legacy path without an id
       // never breaks production. Scanned ingredients carry their
-      // catalog id (POST /vision/analyze, plan 015).
+      // catalog id (POST /vision/analyze).
       const payload = action.payload;
       if (__DEV__ && !payload?.data?._id) {
         console.warn(
@@ -71,7 +71,7 @@ export const ingredientSlice = createSlice({
         target.photo = photo;
       }
     },
-    // A scanned ingredient flagged "to confirm" (plan 015) that the user
+    // A scanned ingredient flagged "to confirm" that the user
     // accepted on Kickoff or Recap.
     setIngredientConfirmed: (state, action) => {
       const target = state.value.find(

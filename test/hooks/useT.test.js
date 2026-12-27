@@ -23,13 +23,13 @@ function TranslateProbe({ tKey, vars }) {
 }
 
 describe('useT()', () => {
-  it('resolves a known key in English by default (system → en)', () => {
-    renderWithProviders(<TranslateProbe tKey="common.save" />, { withNavigation: false });
+  it('resolves a known key in English by default (system → en)', async () => {
+    await renderWithProviders(<TranslateProbe tKey="common.save" />, { withNavigation: false });
     expect(screen.getByTestId('out')).toHaveTextContent('Save');
   });
 
-  it('resolves the same key in French when locale slice is preloaded to fr', () => {
-    renderWithProviders(<TranslateProbe tKey="common.save" />, {
+  it('resolves the same key in French when locale slice is preloaded to fr', async () => {
+    await renderWithProviders(<TranslateProbe tKey="common.save" />, {
       withNavigation: false,
       preloadedState: { locale: { value: { lang: 'fr' } } },
     });
@@ -38,13 +38,13 @@ describe('useT()', () => {
     expect(i18n.locale).toBe('fr');
   });
 
-  it('returns an empty string for a falsy key (defensive contract)', () => {
-    renderWithProviders(<TranslateProbe tKey={null} />, { withNavigation: false });
+  it('returns an empty string for a falsy key (defensive contract)', async () => {
+    await renderWithProviders(<TranslateProbe tKey={null} />, { withNavigation: false });
     expect(screen.getByTestId('out')).toHaveTextContent('');
   });
 
-  it('falls back to the key itself for an unknown key (defaultValue)', () => {
-    renderWithProviders(<TranslateProbe tKey="totally.unknown.key" />, {
+  it('falls back to the key itself for an unknown key (defaultValue)', async () => {
+    await renderWithProviders(<TranslateProbe tKey="totally.unknown.key" />, {
       withNavigation: false,
     });
     expect(screen.getByTestId('out')).toHaveTextContent('totally.unknown.key');
