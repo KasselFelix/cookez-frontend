@@ -32,14 +32,19 @@ export function readDietRestrictions(user) {
 
 /**
  * The known diets of a user, once each and sorted: what the searches send and
- * compare.
+ * compare. Like the server, the legacy `settings.diet` adds to
+ * `dietRestrictions`, which may hold only values it ignores.
  *
  * @param {object | null | undefined} user
  * @returns {string[]}
  */
 export function userDiets(user) {
   return [
-    ...new Set(readDietRestrictions(user).filter((diet) => DIET_OPTIONS.includes(diet))),
+    ...new Set(
+      [...readDietRestrictions(user), user?.settings?.diet].filter((diet) =>
+        DIET_OPTIONS.includes(diet),
+      ),
+    ),
   ].sort();
 }
 

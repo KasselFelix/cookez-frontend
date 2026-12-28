@@ -1,5 +1,6 @@
 import {
   fetchCatalog,
+  fetchRecipeDetail,
   fetchRecipeResult,
   ApiError,
   patchUserSettings,
@@ -177,5 +178,58 @@ describe('searchRecipes', () => {
     global.fetch = jest.fn().mockResolvedValue(makeResponse({ result: true, isLogged: false }));
     await expectPending(searchRecipes({ token: 't', query: 'tatin' }));
     expect(onRefused).toHaveBeenCalledWith({ token: 't', atStartup: false });
+  });
+});
+
+describe('fetchRecipeDetail', () => {
+  const recipe = { _id: 'r1', name: 'Rice bowl' };
+
+  it('sends the token in the header only: the server marks what the user excludes', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(makeResponse({ result: true, isLogged: true, recipe }));
+    await expect(fetchRecipeDetail({ token: 'session-token', recipeId: 'r1' })).resolves.toEqual({
+      recipe,
+      isMarked: true,
+    });
+    const [url, init] = global.fetch.mock.calls[0];
+    expect(url).toMatch(/\/recipes\/detail\/r1$/);
+    expect(init.headers).toEqual({ Authorization: 'Bearer session-token' });
+  });
+
+  it('sends no header for a guest, and takes a guest answer', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(makeResponse({ result: true, isLogged: false, recipe }));
+    await expect(fetchRecipeDetail({ recipeId: 'r1' })).resolves.toEqual({
+      recipe,
+      isMarked: true,
+    });
+    expect(global.fetch.mock.calls[0][1].headers).toEqual({});
+  });
+
+  it('does not vouch for the marks of a server that does not say isLogged', async () => {
+    global.fetch = jest.fn().mockResolvedValue(makeResponse({ result: true, recipe }));
+    await expect(fetchRecipeDetail({ token: 't', recipeId: 'r1' })).resolves.toEqual({
+      recipe,
+      isMarked: false,
+    });
+  });
+
+  it('abandons an answer as to a guest when a token was sent: it has no marks', async () => {
+    const onRefused = jest.fn();
+    setSessionExpiryHandler(onRefused);
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(makeResponse({ result: true, isLogged: false, recipe }));
+    await expectPending(fetchRecipeDetail({ token: 't', recipeId: 'r1' }));
+    expect(onRefused).toHaveBeenCalledWith({ token: 't', atStartup: false });
+  });
+
+  it('returns null when the API refuses the recipe', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(makeResponse({ result: false, error: 'Recipe not found' }));
+    await expect(fetchRecipeDetail({ recipeId: 'gone' })).resolves.toBeNull();
   });
 });

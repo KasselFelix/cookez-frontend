@@ -36,9 +36,18 @@ const hasCommentObjects = (recipe) =>
 
 function mergeRecipe(existing, incoming) {
   const merged = { ...existing, ...incoming };
-  if (hasPopulatedIngredients(existing) && !hasPopulatedIngredients(incoming)) {
+  // `_filtersKey` says whose allergies and diets the rows are marked for
+  // (isMarkedFor): it always comes from the copy the rows come from. A marked
+  // copy is a full one, even with a row whose ingredient was deleted.
+  const isFull = (recipe) =>
+    hasPopulatedIngredients(recipe) || typeof recipe?._filtersKey === 'string';
+  if (isFull(existing) && !isFull(incoming)) {
     merged.ingredients = existing.ingredients;
+    merged._filtersKey = existing._filtersKey;
+  } else if (incoming.ingredients) {
+    merged._filtersKey = incoming._filtersKey;
   }
+  if (merged._filtersKey === undefined) delete merged._filtersKey;
   if (hasCommentObjects(existing) && !hasCommentObjects(incoming)) {
     merged.comments = existing.comments;
   }

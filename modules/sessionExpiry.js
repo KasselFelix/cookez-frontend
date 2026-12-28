@@ -11,7 +11,7 @@
 // - a 401 whose JSON body is the back's own `{ result: false, error: <string> }`.
 //   A 401 from something in between (Vercel protection of a preview, a proxy,
 //   a Wi-Fi portal) is an HTML page: not a refusal, the screen keeps its error;
-// - `isLogged: false` from one of the three routes open to guests
+// - `isLogged: false` from one of the four routes open to guests
 //   (`refusedAsGuest`): the server did not know the token and answered as to
 //   a guest.
 

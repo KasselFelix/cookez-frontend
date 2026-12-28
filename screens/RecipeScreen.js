@@ -26,7 +26,9 @@ import { enterApp, exitToHome } from '../modules/sessionNavigation';
 import { jsonAuthHeaders } from '../modules/authHeaders';
 import { guardSession } from '../modules/sessionExpiry';
 import { recordRecipeView } from '../modules/session';
-import { fetchRecipeDetail, isRecipeComplete } from '../modules/recipeDetail';
+import { isMarkedFor, isRecipeComplete } from '../modules/recipeDetail';
+import { fetchRecipeDetail } from '../modules/recipesApi';
+import { filtersKey } from '../modules/userFilters';
 import { useTheme } from '../contexts/ThemeProvider';
 import useT from '../i18n/useT';
 import { resolveLocale } from '../i18n';
@@ -108,15 +110,30 @@ export default function RecipeScreen({ route, navigation }) {
   // its populated ingredients (kcal pill, units, shopping list) or comments:
   // load the full recipe once and merge it into the slice. A recipe from
   // ResultScreen is already complete and keeps its search-only fields.
-  const needsDetail = Boolean(selectedRecipeId) && !isRecipeComplete(recipe);
+  //
+  // Load it again when its ingredients were marked for other allergies or diets
+  // than the user's: opened as a guest before signing in, or before they
+  // changed them.
+  const userFiltersKey = filtersKey(user);
+  const isMarked = isMarkedFor(recipe, userFiltersKey);
+  const needsDetail = Boolean(selectedRecipeId) && !(isRecipeComplete(recipe) && isMarked);
   const [isLoadingDetail, setIsLoadingDetail] = useState(needsDetail);
   useEffect(() => {
     if (!needsDetail) return undefined;
     const controller = new AbortController();
     setIsLoadingDetail(true);
-    fetchRecipeDetail(selectedRecipeId, { signal: controller.signal })
+    fetchRecipeDetail({
+      token: user?.token,
+      recipeId: selectedRecipeId,
+      signal: controller.signal,
+    })
       .then((detail) => {
-        if (detail && !controller.signal.aborted) dispatch(setRecipeDetail(detail));
+        if (detail && !controller.signal.aborted) {
+          // Without the server's word on the marks, no key: the recipe shows,
+          // the shopping list stays hidden for a user who excludes something.
+          const _filtersKey = detail.isMarked ? userFiltersKey : undefined;
+          dispatch(setRecipeDetail({ ...detail.recipe, _filtersKey }));
+        }
       })
       .catch((error) => {
         // React Native rejects an aborted request with its own error ("Fetch
@@ -129,9 +146,10 @@ export default function RecipeScreen({ route, navigation }) {
         if (!controller.signal.aborted) setIsLoadingDetail(false);
       });
     return () => controller.abort();
-    // Once per opened recipe: a failed load is not retried in a loop.
+    // Once per opened recipe and set of filters: a failed load is not retried
+    // in a loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedRecipeId]);
+  }, [selectedRecipeId, userFiltersKey]);
 
   // Servings local au RecipeScreen — découplé de Redux pour ne PAS
   // déclencher de re-fetch côté ResultScreen (qui a currentServings dans
@@ -345,7 +363,12 @@ export default function RecipeScreen({ route, navigation }) {
   // nombre de portions augmente (le backend les filtre à la base, donc le
   // scaling proportionnel de missingIngredients n'aurait pas pu les
   // ressusciter).
+  //
+  // Nothing to buy until the ingredients are marked for the user's allergies
+  // and diets: before the detail lands, or if it fails, the list would offer
+  // what they exclude.
   const shoppingList = useMemo(() => {
+    if (!isMarked) return [];
     if (!recipe?.ingredients?.length || !recipe?.servings) return [];
     const ratio = servings / recipe.servings;
 
@@ -392,7 +415,7 @@ export default function RecipeScreen({ route, navigation }) {
         };
       })
       .filter(Boolean);
-  }, [recipe, servings, pantry]);
+  }, [recipe, isMarked, servings, pantry]);
 
   // Guard: prevent rendering with no data
   if (!recipe?.name) {
