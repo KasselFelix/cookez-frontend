@@ -72,6 +72,28 @@
       "skip": "SKIP"
     }
   },
+  "comments": {
+    "openProfile": "{{username}}'s profile",
+    "answers": "replying to",
+    "upvote": "Like, {{count}}",
+    "downvote": "Dislike, {{count}}",
+    "reply": "Reply",
+    "replyTo": "Reply to {{username}}",
+    "showReplies": {
+      "one": "View the reply",
+      "other": "View {{count}} replies"
+    },
+    "showMoreReplies": {
+      "one": "View {{count}} more reply",
+      "other": "View {{count}} more replies"
+    },
+    "hideReplies": {
+      "one": "Hide the reply",
+      "other": "Hide the replies"
+    },
+    "showMore": "View more comments",
+    "loadFailed": "Could not load the comments."
+  },
   "commentHub": {
     "eyebrow": "Contribution Hub",
     "sharedOne": "You shared {{count}} review",

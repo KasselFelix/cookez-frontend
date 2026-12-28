@@ -60,6 +60,9 @@ async function renderInTheme(themeKey) {
   await screen.findByText('130 kcal');
 }
 
+const commentsBackground = () =>
+  StyleSheet.flatten(screen.getByTestId('comments-section').props.style).backgroundColor;
+
 // Contrast of a text against the nearest background behind it.
 function contrastOnBackground(node) {
   return contrastRatio(StyleSheet.flatten(node.props.style).color, backgroundsAbove(node)[0]);
@@ -83,19 +86,31 @@ describe('RecipeScreen theme', () => {
     },
   );
 
-  // The comments card stands apart from the step card and from the screen,
-  // except in dark, where a distinct card hurt the sheet's clarity.
+  // The comments run from edge to edge, apart from the step card.
+  it.each(THEME_KEYS)('sets the comments apart from the steps in %s', async (themeKey) => {
+    await renderInTheme(themeKey);
+    const steps = backgroundsAbove(screen.getByText(/Cook the rice/))[0];
+    expect(commentsBackground()).toBe(THEMES[themeKey].surface.comment);
+    expect(deltaE(commentsBackground(), steps)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // In dark, a single shade of grey separates them from the screen.
   it.each(['light', 'pastelMint', 'pastelPeach', 'pastelLavender'])(
-    'sets the comments card apart from the steps and the screen in %s',
+    'sets the comments apart from the screen in %s',
     async (themeKey) => {
       await renderInTheme(themeKey);
-      const comments = backgroundsAbove(screen.getByText('Be the first to comment'))[0];
-      const steps = backgroundsAbove(screen.getByText(/Cook the rice/))[0];
-      expect(comments).toBe(THEMES[themeKey].surface.comment);
-      expect(deltaE(comments, steps)).toBeGreaterThanOrEqual(4.5);
-      expect(deltaE(comments, THEMES[themeKey].palette.background)).toBeGreaterThanOrEqual(4.5);
+      const { background } = THEMES[themeKey].palette;
+      expect(deltaE(commentsBackground(), background)).toBeGreaterThanOrEqual(4.5);
     },
   );
+
+  // It lies over the comments: in dark, they had its very colour.
+  it.each(THEME_KEYS)('keeps the "+" button visible over the comments in %s', async (themeKey) => {
+    await renderInTheme(themeKey);
+    const plus = screen.getAllByRole('button', { name: 'Add a comment' }).at(-1);
+    const { backgroundColor } = StyleSheet.flatten(plus.props.style);
+    expect(deltaE(backgroundColor, commentsBackground())).toBeGreaterThanOrEqual(5);
+  });
 
   // The comments read in primary900 in light and pastel, and in the usual
   // off-white in dark, where primary900 is a dark teal.

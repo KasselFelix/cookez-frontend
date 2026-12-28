@@ -172,11 +172,13 @@ const surface = {
   base: palette.background,
   raised: palette.surface,
   card: palette.surfaceCard,
-  // A distinct comment card hurt the sheet's clarity in dark: same as cards.
-  comment: palette.surfaceCard,
-  commentPill: palette.surface,
-  commentAvatar: palette.background, // flow.actionBg is the colour of the card here
+  // The comments run to the edges of the screen: in the colour of the cards,
+  // which is also the one of the "+" button, that button would vanish on them.
+  comment: palette.surface,
   commentInk: palette.neutral900, // primary900 is a dark teal, unreadable here
+  commentLink: palette.primary400,
+  avatar: palette.neutral300, // apart from the comments, a card and a sheet
+  avatarInk: palette.neutral900,
   overlay: palette.overlay,
   glass: 'rgba(28,28,30,0.88)',
 };

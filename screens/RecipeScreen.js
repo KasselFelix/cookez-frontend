@@ -51,7 +51,9 @@ import ShoppingList from '../components/recipe/ShoppingList';
 import SeasonalBadge from '../components/result/SeasonalBadge';
 import RecipeVideoButton from '../components/recipe/RecipeVideoButton';
 import { hasDuration } from '../modules/recipeDuration';
+import useCommentVote from '../hooks/useCommentVote';
 import useSheetBackButton from '../hooks/useSheetBackButton';
+import { navigateToProfile } from '../modules/profileNavigation';
 import { resolveRecipeImageSource } from '../modules/recipeImage';
 import { resolveVideoUrl } from '../modules/recipeVideo';
 import { groupIngredients, withoutBlockedMembers } from '../modules/ingredientGroups';
@@ -68,8 +70,9 @@ const SNAP_POINTS = ['45%', '85%'];
  *   <Animated.ScrollView>
  *     <HeroImageParallax />
  *     <ContentCard>
- *       <Meta /> <ActionRow /> <Sections /> <CommentsSection />
+ *       <Meta /> <ActionRow /> <Sections />
  *     </ContentCard>
+ *     <CommentsSection />
  *   </Animated.ScrollView>
  *   <StickyHeader />              // glassmorphism, fades in on scroll, sets the status bar
  *   <FloatingFAB />               // composer entry
@@ -100,6 +103,7 @@ export default function RecipeScreen({ route, navigation }) {
   // Effective language for the origin names ('system' follows the phone).
   const lang = resolveLocale(useSelector((state) => state?.locale?.value?.lang ?? 'system'));
   const { requireAuth } = useAuthGate();
+  const voteOnComment = useCommentVote(selectedRecipeId);
 
   useEffect(() => {
     if (!user?.token || !recipe?._id) return;
@@ -498,7 +502,6 @@ export default function RecipeScreen({ route, navigation }) {
           onScroll={scrollHandler}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scrollContent}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
           <HeroImageParallax scrollY={scrollY} source={heroSource} />
@@ -606,10 +609,18 @@ export default function RecipeScreen({ route, navigation }) {
                 </Text>
               ))}
             </Animatable.View>
-
-            {/* Comments — Redux source of truth */}
-            <CommentsSection recipeId={selectedRecipeId} onPromptCompose={openComposer} />
           </View>
+
+          {/* Comments — Redux source of truth, from edge to edge */}
+          <CommentsSection
+            key={selectedRecipeId}
+            comments={recipe.comments}
+            user={user}
+            isLoading={isLoadingDetail}
+            onPromptCompose={openComposer}
+            onOpenProfile={(username) => navigateToProfile(navigation, username, user.username)}
+            onVote={voteOnComment}
+          />
         </Animated.ScrollView>
 
         <StickyHeader
@@ -687,9 +698,6 @@ const makeStyles = (css) =>
     container: {
       flex: 1,
       backgroundColor: css.palette.background,
-    },
-    scrollContent: {
-      paddingBottom: css.spacing.xxxl + css.spacing.xxl,
     },
     contentCard: {
       marginTop: -css.spacing.xl,

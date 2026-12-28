@@ -72,6 +72,28 @@
       "skip": "PASSER"
     }
   },
+  "comments": {
+    "openProfile": "Profil de {{username}}",
+    "answers": "répond à",
+    "upvote": "J'aime, {{count}}",
+    "downvote": "Je n'aime pas, {{count}}",
+    "reply": "Répondre",
+    "replyTo": "Répondre à {{username}}",
+    "showReplies": {
+      "one": "Voir la réponse",
+      "other": "Voir les {{count}} réponses"
+    },
+    "showMoreReplies": {
+      "one": "Voir {{count}} réponse de plus",
+      "other": "Voir {{count}} réponses de plus"
+    },
+    "hideReplies": {
+      "one": "Masquer la réponse",
+      "other": "Masquer les réponses"
+    },
+    "showMore": "Voir plus de commentaires",
+    "loadFailed": "Les commentaires n'ont pas pu être chargés."
+  },
   "commentHub": {
     "eyebrow": "Vos contributions",
     "sharedOne": "Vous avez partagé {{count}} avis",

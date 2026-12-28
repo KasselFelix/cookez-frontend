@@ -155,7 +155,7 @@ export default function PublicProfileScreen({ navigation, route }) {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${addressIp}/users/public/${username}`);
+      const res = await fetch(`${addressIp}/users/public/${encodeURIComponent(username)}`);
       const data = await res.json();
       if (data.result && data.user) {
         setProfile(data.user);
@@ -219,7 +219,7 @@ export default function PublicProfileScreen({ navigation, route }) {
       // flip a value in the next session's follow slice.
       const res = await guardSession(
         currentUser.token,
-        fetch(`${addressIp}/users/${path}/${username}`, {
+        fetch(`${addressIp}/users/${path}/${encodeURIComponent(username)}`, {
           method: 'POST',
           headers: authHeaders(currentUser.token),
         }),

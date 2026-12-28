@@ -8,6 +8,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import PublicProfileScreen from '../../screens/PublicProfileScreen';
+import { makeUserState } from '../factories/user';
 import { makeResponse } from '../mocks/api';
 import { renderWithProviders } from '../helpers/renderWithProviders';
 import { contrastRatio } from '../helpers/colorDistance';
@@ -178,5 +179,36 @@ describe('PublicProfileScreen, ink buttons', () => {
   it.each(THEME_KEYS)('keeps the label readable on the ink in %s', (key) => {
     const { palette } = THEMES[key];
     expect(contrastRatio(palette.surfaceCard, palette.neutral900)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+// Nothing limits the characters of a username, and the comments open the
+// profile of anyone: unencoded, "léa?#1" asked for the profile of "léa".
+describe('PublicProfileScreen, a username with special characters', () => {
+  it('asks for that very account, to show it and to follow it', async () => {
+    const username = 'léa?#1/x';
+    global.fetch.mockImplementation((url) =>
+      Promise.resolve(
+        makeResponse(
+          String(url).includes('/users/public/')
+            ? { result: true, user: { username } }
+            : { result: true, recipes: [], hasMore: false },
+        ),
+      ),
+    );
+    const navigation = { navigate: jest.fn(), goBack: jest.fn(), setParams: jest.fn() };
+    await renderWithProviders(
+      <PublicProfileScreen navigation={navigation} route={{ params: { username } }} />,
+      { preloadedState: { locale: { value: { lang: 'en' } }, user: makeUserState() } },
+    );
+    await fireEvent.press(await screen.findByRole('button', { name: 'Follow' }));
+
+    const paths = global.fetch.mock.calls.map(([url]) => new URL(url));
+    const encoded = '/l%C3%A9a%3F%231%2Fx';
+    for (const route of ['/users/public', '/users/recipes', '/users/follow']) {
+      const [call] = paths.filter(({ pathname }) => pathname.startsWith(route));
+      expect(call.pathname).toBe(`${route}${encoded}`);
+      expect(call.hash).toBe('');
+    }
   });
 });

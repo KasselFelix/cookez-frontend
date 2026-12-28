@@ -576,9 +576,12 @@ const surface = {
   card: palette.surfaceCard, // cards, modals, sheets (white)
   // Recipe comments, set apart from the white step and ingredient cards.
   comment: palette.secondary200, // pale mint
-  commentPill: palette.surfaceCard, // vote and score pills on a comment
-  commentAvatar: palette.primary800, // circle behind the author's initial (flow.actionText)
   commentInk: palette.primary900, // names, messages and title in the comments
+  commentLink: palette.primary600, // "View 4 replies", the user's own vote
+  // Initial of an account without a chosen photo, on the comments, a card or a
+  // sheet (components/profile/UserAvatar.js).
+  avatar: palette.primary800,
+  avatarInk: palette.white,
   overlay: palette.overlay, // modal overlay (primary800 @ 55%)
   glass: rgba(palette.surface, 0.88), // glassmorphism panels
 };

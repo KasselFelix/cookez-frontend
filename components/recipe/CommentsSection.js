@@ -1,118 +1,187 @@
-import React, { useMemo } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { FontAwesome } from '@expo/vector-icons';
-import { useSelector, shallowEqual } from 'react-redux';
-import CommentCard from './CommentCard';
+import React from 'react';
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ChevronDown } from 'lucide-react-native';
+
+import UserAvatar from '../profile/UserAvatar';
 import { useTheme } from '../../contexts/ThemeProvider';
+import useCommentThreads from '../../hooks/useCommentThreads';
 import useT from '../../i18n/useT';
+import CommentThread from './CommentThread';
+import { MAIN } from './commentGeometry';
 
 /**
  * CommentsSection
- * Reads comments from Redux (single source of truth) — never holds local state.
+ * The comments of a recipe, as threads: the area that ends the recipe, from
+ * edge to edge.
  *
- * @param {string} recipeId
- * @param {() => void} onPromptCompose — opens the BottomSheet composer
+ * @param {{
+ *   comments?: object[],
+ *   user: object,
+ *   isLoading?: boolean,
+ *   onPromptCompose: () => void,
+ *   onOpenProfile: (username: string) => void,
+ *   onVote: (comment: object, direction: 'up' | 'down') => void,
+ *   onReply?: (comment: object) => void,
+ * }} props `comments` is the flat list of the store; `isLoading` while the
+ *   recipe that brings them is on its way
  */
-export default function CommentsSection({ recipeId, onPromptCompose }) {
+export default function CommentsSection({
+  comments,
+  user,
+  isLoading = false,
+  onPromptCompose,
+  onOpenProfile,
+  onVote,
+  onReply,
+}) {
   const css = useTheme();
   const styles = makeStyles(css);
-
   const t = useT();
-  const comments = useSelector((state) => {
-    const recipe = state.recipe.value.find((r) => r._id === recipeId);
-    return recipe?.comments ?? [];
-  }, shallowEqual);
+  const { count, threads, hasMore, showMore, repliesShown, showReplies, hideReplies } =
+    useCommentThreads(comments);
 
-  const hasComments = comments.length > 0;
+  // A recipe opened from a profile holds bare ids, or nothing, until it is
+  // loaded: that is not a recipe without comments.
+  const isLoaded = Array.isArray(comments) && comments.every((comment) => comment?._id != null);
 
-  const sortedComments = useMemo(() => {
-    if (!hasComments) return comments;
-    // Newest first — defensive fallback if `date` missing
-    return [...comments].sort((a, b) => {
-      const ta = a?.date ? new Date(a.date).getTime() : 0;
-      const tb = b?.date ? new Date(b.date).getTime() : 0;
-      return tb - ta;
-    });
-  }, [comments, hasComments]);
+  const content = () => {
+    if (!isLoaded) {
+      return isLoading ? (
+        <ActivityIndicator style={styles.loading} color={css.surface.commentLink} />
+      ) : (
+        <Text style={styles.hint}>{t('comments.loadFailed')}</Text>
+      );
+    }
+    if (threads.length === 0) {
+      return (
+        <View style={styles.empty}>
+          {user?.username ? (
+            <UserAvatar username={user.username} image={user.image} size={MAIN.photo} />
+          ) : null}
+          <View style={styles.emptyBody}>
+            <TouchableOpacity
+              style={styles.field}
+              onPress={onPromptCompose}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+            >
+              <Text style={styles.fieldText}>{t('recipe.comments.empty.title')}</Text>
+            </TouchableOpacity>
+            <Text style={styles.hint}>{t('recipe.comments.empty.hint')}</Text>
+          </View>
+        </View>
+      );
+    }
+    return (
+      <>
+        {threads.map((thread) => {
+          const id = String(thread.comment._id);
+          return (
+            <CommentThread
+              key={id}
+              thread={thread}
+              user={user}
+              repliesShown={repliesShown[id]}
+              onShowReplies={() => showReplies(id)}
+              onHideReplies={() => hideReplies(id)}
+              onOpenProfile={onOpenProfile}
+              onVote={onVote}
+              onReply={onReply}
+            />
+          );
+        })}
+        {hasMore ? (
+          <TouchableOpacity
+            style={styles.more}
+            onPress={showMore}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+          >
+            <Text style={styles.moreText}>{t('comments.showMore')}</Text>
+            <ChevronDown size={18} color={css.surface.commentLink} />
+          </TouchableOpacity>
+        ) : null}
+      </>
+    );
+  };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.headerRow}>
-        <Text style={styles.title}>
-          {t('recipe.comments.title')}
-          {hasComments ? ` (${comments.length})` : ''}
-        </Text>
-      </View>
-
-      {!hasComments ? (
-        <TouchableOpacity
-          style={styles.emptyState}
-          onPress={onPromptCompose}
-          accessibilityRole="button"
-          accessibilityLabel={t('recipe.comments.empty.title')}
-          activeOpacity={0.7}
-        >
-          <FontAwesome name="comment-o" size={32} color={css.palette.neutral700} />
-          <Text style={styles.emptyTitle}>{t('recipe.comments.empty.title')}</Text>
-          <Text style={styles.emptyHint}>{t('recipe.comments.empty.hint')}</Text>
-        </TouchableOpacity>
-      ) : (
-        <View>
-          {sortedComments.map((c, i) => (
-            <CommentCard
-              // _id is the canonical key; index fallback guarantees uniqueness
-              // even if both _id and username/date are missing — fixes
-              // "Encountered two children with the same key (undefined-undefined)".
-              key={c._id ? String(c._id) : `comment-fallback-${i}`}
-              recipeId={recipeId}
-              // Votes in either shape: CommentCard reads them through
-              // modules/commentVotes.
-              {...c}
-            />
-          ))}
-        </View>
-      )}
+    <View testID="comments-section" style={styles.zone}>
+      <Text style={styles.title} accessibilityRole="header">
+        {t('recipe.comments.title')}
+        {count > 0 ? ` (${count})` : ''}
+      </Text>
+      {content()}
     </View>
   );
 }
 
 const makeStyles = (css) =>
   StyleSheet.create({
-    container: {
-      marginTop: css.spacing.md,
-    },
-    headerRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginBottom: css.spacing.sm,
+    zone: {
+      marginTop: css.spacing.xl,
+      paddingTop: css.spacing.lg,
+      paddingHorizontal: css.spacing.md,
+      // The last line stops above the "+" button of the recipe.
+      paddingBottom: 112,
+      borderTopLeftRadius: css.radius.card,
+      borderTopRightRadius: css.radius.card,
+      backgroundColor: css.surface.comment,
     },
     title: {
       fontFamily: css.typography.fontHeading,
       fontSize: css.typography.h3Size,
+      lineHeight: css.typography.h3Line,
       color: css.palette.neutral900,
     },
-    emptyState: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: css.spacing.xl,
-      paddingHorizontal: css.spacing.lg,
-      // Comments stand apart from the step and ingredient cards above.
-      backgroundColor: css.surface.comment,
-      borderRadius: css.radius.lg,
-      minHeight: 44,
+    loading: {
+      marginTop: css.spacing.lg,
     },
-    emptyTitle: {
-      marginTop: css.spacing.sm,
-      fontFamily: css.typography.fontHeading,
-      fontSize: css.typography.h4Size,
+    empty: {
+      flexDirection: 'row',
+      gap: MAIN.gap,
+      paddingTop: css.spacing.md,
+    },
+    emptyBody: {
+      flex: 1,
+    },
+    field: {
+      minHeight: 48,
+      justifyContent: 'center',
+      paddingVertical: css.spacing.sm,
+      paddingHorizontal: css.spacing.md,
+      borderRadius: css.radius.md,
+      borderWidth: 1.5,
+      borderColor: css.input.borderColor,
+      backgroundColor: css.palette.surfaceCard,
+    },
+    fieldText: {
+      fontFamily: css.typography.fontUI,
+      fontSize: css.typography.bodySize,
+      lineHeight: css.typography.bodyLine,
       color: css.surface.commentInk,
     },
-    emptyHint: {
-      marginTop: css.spacing.xs,
+    hint: {
+      marginTop: css.spacing.sm,
       fontFamily: css.typography.fontBody,
       fontSize: css.typography.bodySmSize,
+      lineHeight: css.typography.bodySmLine,
       color: css.palette.neutral700,
-      textAlign: 'center',
+    },
+    more: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: css.spacing.xs,
+      minHeight: 48,
+      marginTop: css.spacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: css.border.default,
+    },
+    moreText: {
+      fontFamily: css.typography.fontUI,
+      fontSize: css.typography.bodySmSize,
+      lineHeight: css.typography.bodySmLine,
+      color: css.surface.commentLink,
     },
   });
