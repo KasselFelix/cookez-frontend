@@ -61,6 +61,18 @@ describe('NutritionPill', () => {
     expect(JSON.stringify(screen.toJSON())).not.toMatch(/NaN|undefined/);
   });
 
+  // Eight translucent radial-gradient backgrounds crash the Android emulator when it draws without
+  // a graphics card, as on a CI runner. The opaque one of the surface is fine.
+  it('draws its orbs without a radial-gradient background', async () => {
+    await renderWithProviders(<NutritionPill caloriesPerServing={300} onPress={() => {}} />, {
+      withNavigation: false,
+    });
+
+    const drawing = JSON.stringify(screen.toJSON());
+    expect(drawing.match(/RNSVGRadialGradient/g)).toHaveLength(8);
+    expect(drawing.match(/radial-gradient/g)).toHaveLength(1);
+  });
+
   it('covers the whole pill with its drawing, and is touched over 48 dp', async () => {
     await renderWithProviders(<NutritionPill caloriesPerServing={300} onPress={() => {}} />, {
       withNavigation: false,
