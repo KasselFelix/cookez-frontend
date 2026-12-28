@@ -30,8 +30,17 @@ sleep 30
 maestro --version
 
 failed=()
+# The emulator can die in the middle of a flow. Every adb command then waits for a device that will
+# not come back, until the job's own time limit: check first, and never wait without a limit.
+emulator_up() { [ "$(timeout 20 adb get-state 2> /dev/null)" = device ]; }
+
 run_flow() {
   local kind=$1 name=$2 dir="$RAW/$1-$2"
+  if ! emulator_up; then
+    echo "::error::$kind/$name not run: the emulator is gone"
+    failed+=("$kind/$name (emulator gone)")
+    return
+  fi
   echo "::group::$kind/$name"
   adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null
   adb logcat -c
@@ -40,9 +49,15 @@ run_flow() {
     failed+=("$kind/$name")
     # Native side of the failure (crash buffer, then fatal runtime errors), in the job log only.
     echo "--- logcat crash buffer ($kind/$name)"
-    adb logcat -d -b crash | tail -n 80
+    timeout 30 adb logcat -d -b crash | tail -n 80
     echo "--- logcat fatal errors ($kind/$name)"
-    adb logcat -d '*:E' | grep -E 'AndroidRuntime|FATAL|cookez|ReactNative|libc' | tail -n 60
+    timeout 30 adb logcat -d '*:E' | grep -E 'AndroidRuntime|FATAL|cookez|ReactNative|libc' | tail -n 60
+    if ! emulator_up; then
+      echo "--- the emulator is gone: its process, and the runner's memory"
+      pgrep -a qemu-system | cut -c1-120 || echo "no emulator process left"
+      free -m
+      sudo dmesg 2> /dev/null | grep -iE 'out of memory|oom-kill|segfault' | tail -n 5
+    fi
   fi
   # Captures (takeScreenshot) and failure screenshots; nothing else leaves the runner.
   mkdir -p "$OUT/captures/$kind-$name"
@@ -60,7 +75,7 @@ if grep -rqF -- "$MAESTRO_PASSWORD" "$OUT"; then
   exit 1
 fi
 
-echo "foreground: $(adb shell dumpsys activity activities | grep -m1 -oE "$APP|com\.v2\.cookez[^ /]*")"
+echo "foreground: $(timeout 30 adb shell dumpsys activity activities | grep -m1 -oE "$APP|com\.v2\.cookez[^ /]*")"
 
 # Proof that the app talked to this runner's backend (its first request is GET /recipes/all) and
 # that the backend lived through the flows. The log itself stays private.
