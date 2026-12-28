@@ -172,7 +172,8 @@ export const recipeSlice = createSlice({
         return { ...recipe, comments: updatedComments };
       });
     },
-    // Removes a comment by _id. recipeId is optional — when missing, scans
+    // Removes a comment by _id, with its replies: the server deletes them too,
+    // and names only the comment. recipeId is optional — when missing, scans
     // every recipe (the comment may have been hydrated from
     // GET /comments/:username, which doesn't carry the parent recipe's full
     // payload through the slice).
@@ -181,7 +182,9 @@ export const recipeSlice = createSlice({
       if (!commentId) return;
       state.value = state.value.map((r) => {
         if (recipeId && r._id !== recipeId) return r;
-        const filtered = (r.comments || []).filter((c) => c._id !== commentId);
+        const filtered = (r.comments || []).filter(
+          (c) => c._id !== commentId && c.parent !== commentId,
+        );
         if (filtered.length === (r.comments || []).length) return r;
         return { ...r, comments: filtered };
       });
