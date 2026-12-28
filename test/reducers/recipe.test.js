@@ -129,8 +129,13 @@ describe('recipe slice', () => {
     const recipe = (...actions) => actions.reduce(reducer, initial).value[0];
 
     expect(recipe(detail(rows), thin)).toMatchObject({ ingredients: rows, _filtersKey: 'k' });
-    // A row whose ingredient was deleted: the catalog copy replaces the rows.
-    expect(recipe(detail(deadRows), thin)).not.toHaveProperty('_filtersKey');
+    // A row whose ingredient was deleted: the marked rows stay too, or the
+    // shopping list of the open recipe would vanish.
+    const kept = { ingredients: deadRows, _filtersKey: 'k' };
+    expect(recipe(detail(deadRows), thin)).toMatchObject(kept);
+    // Full rows the server did not mark take over, without the old key.
+    const unmarked = setRecipeDetail({ _id: 'c1', ingredients: [{ ingredient: { _id: 'i1' } }] });
+    expect(recipe(detail(rows), unmarked)).not.toHaveProperty('_filtersKey');
     // A copy without rows (profile tile) changes neither.
     expect(recipe(detail(deadRows), setCatalogRecipes([{ _id: 'c1' }]))).toMatchObject({
       ingredients: deadRows,

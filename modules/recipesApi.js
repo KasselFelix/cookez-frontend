@@ -186,8 +186,11 @@ export async function searchRecipes({ token, query, signal }) {
 // GET /recipes/detail/:id, one recipe with everything RecipeScreen reads.
 // Signed in, the server marks the ingredients the saved allergies and diets
 // exclude (`blockedByAllergy`). A token it no longer knows is answered as to a
-// guest, without marks: a refused session, the call is abandoned. Returns the
-// recipe, or null when the API refuses it.
+// guest, without marks: a refused session, the call is abandoned.
+//
+// Returns `{ recipe, isMarked }`, or null when the API refuses the recipe.
+// `isMarked` is false when a token was sent and the server does not confirm it
+// (a server that does not mark yet): the missing marks then prove nothing.
 export async function fetchRecipeDetail({ token, recipeId, signal }) {
   const res = await guardSession(
     token,
@@ -198,5 +201,6 @@ export async function fetchRecipeDetail({ token, recipeId, signal }) {
   );
   const data = await res.json();
   if (refusedAsGuest(token, data)) return abandonCall();
-  return data?.result && data.recipe?._id ? data.recipe : null;
+  if (!data?.result || !data.recipe?._id) return null;
+  return { recipe: data.recipe, isMarked: !token || data.isLogged === true };
 }

@@ -71,7 +71,9 @@ function holdDetails() {
   global.fetch = jest.fn((url) =>
     isDetail(url)
       ? new Promise((resolve, reject) => {
-          answers.push((recipe) => resolve(response({ result: true, isLogged: true, recipe })));
+          answers.push((recipe, session = { isLogged: true }) =>
+            resolve(response({ result: true, ...session, recipe })),
+          );
           failures.push(() => reject(new TypeError('Network request failed')));
         })
       : Promise.resolve(response({ result: true })),
@@ -105,6 +107,15 @@ describe('RecipeScreen, shopping list of a user with an allergy', () => {
     await act(async () => failures[0]());
     expect(offered()).toEqual([]);
     error.mockRestore();
+  });
+
+  it('offers nothing when the server does not mark yet', async () => {
+    const { answers } = holdDetails();
+    await renderRecipe({ stored: listRecipe, user: allergic });
+    await waitFor(() => expect(answers).toHaveLength(1));
+    await act(async () => answers[0](full(), {}));
+    expect(offered()).toEqual([]);
+    expect(detailCalls()).toHaveLength(1);
   });
 
   it('loads again a recipe opened as a guest before signing in', async () => {

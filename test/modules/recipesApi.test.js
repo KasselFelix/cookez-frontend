@@ -188,9 +188,10 @@ describe('fetchRecipeDetail', () => {
     global.fetch = jest
       .fn()
       .mockResolvedValue(makeResponse({ result: true, isLogged: true, recipe }));
-    await expect(fetchRecipeDetail({ token: 'session-token', recipeId: 'r1' })).resolves.toEqual(
+    await expect(fetchRecipeDetail({ token: 'session-token', recipeId: 'r1' })).resolves.toEqual({
       recipe,
-    );
+      isMarked: true,
+    });
     const [url, init] = global.fetch.mock.calls[0];
     expect(url).toMatch(/\/recipes\/detail\/r1$/);
     expect(init.headers).toEqual({ Authorization: 'Bearer session-token' });
@@ -200,8 +201,19 @@ describe('fetchRecipeDetail', () => {
     global.fetch = jest
       .fn()
       .mockResolvedValue(makeResponse({ result: true, isLogged: false, recipe }));
-    await expect(fetchRecipeDetail({ recipeId: 'r1' })).resolves.toEqual(recipe);
+    await expect(fetchRecipeDetail({ recipeId: 'r1' })).resolves.toEqual({
+      recipe,
+      isMarked: true,
+    });
     expect(global.fetch.mock.calls[0][1].headers).toEqual({});
+  });
+
+  it('does not vouch for the marks of a server that does not say isLogged', async () => {
+    global.fetch = jest.fn().mockResolvedValue(makeResponse({ result: true, recipe }));
+    await expect(fetchRecipeDetail({ token: 't', recipeId: 'r1' })).resolves.toEqual({
+      recipe,
+      isMarked: false,
+    });
   });
 
   it('abandons an answer as to a guest when a token was sent: it has no marks', async () => {

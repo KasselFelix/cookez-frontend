@@ -129,7 +129,10 @@ export default function RecipeScreen({ route, navigation }) {
     })
       .then((detail) => {
         if (detail && !controller.signal.aborted) {
-          dispatch(setRecipeDetail({ ...detail, _filtersKey: userFiltersKey }));
+          // Without the server's word on the marks, no key: the recipe shows,
+          // the shopping list stays hidden for a user who excludes something.
+          const _filtersKey = detail.isMarked ? userFiltersKey : undefined;
+          dispatch(setRecipeDetail({ ...detail.recipe, _filtersKey }));
         }
       })
       .catch((error) => {
