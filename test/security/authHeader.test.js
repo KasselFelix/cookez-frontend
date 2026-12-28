@@ -79,10 +79,10 @@ describe('session token in the Authorization header only', () => {
   // An unknown token on these routes answers as a guest (`isLogged: false`):
   // only refusedAsGuest turns that into a sign-out.
   it('calls the optionalAuth routes from modules/recipesApi.js only', () => {
-    // searchRecipes and fetchRecipeResult check refusedAsGuest themselves;
+    // searchRecipes, fetchRecipeDetail and fetchRecipeResult check refusedAsGuest themselves;
     // fetchCatalog leaves it to its callers (next test).
     const optional = app.fetches.filter((f) => OPTIONAL_AUTH_ROUTES.some((r) => r.test(f.target)));
-    expect(optional).toHaveLength(3);
+    expect(optional).toHaveLength(4);
     expect(optional.filter((f) => !f.at.startsWith('modules/recipesApi.js:')).map(label)).toEqual(
       [],
     );

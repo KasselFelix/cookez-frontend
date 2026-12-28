@@ -14,6 +14,7 @@ import { setCatalogRecipes } from '../reducers/recipe';
 import { userDiets } from './diets';
 import { fetchCatalog } from './recipesApi';
 import { refusedAsGuest } from './sessionExpiry';
+import { savedAllergies } from './userFilters';
 
 // A catalog loaded this recently is not asked again when the Dashboard mounts.
 export const CATALOG_FRESH_MS = 60 * 1000;
@@ -35,10 +36,11 @@ export const GUEST_CATALOG_KEY = 'anon';
  */
 export function catalogKey(user) {
   if (!user?.token) return GUEST_CATALOG_KEY;
-  const allergies = Array.isArray(user.settings?.allergy)
-    ? [...new Set(user.settings.allergy.filter((term) => typeof term === 'string'))].sort()
-    : [];
-  return JSON.stringify([String(user._id ?? user.username ?? ''), userDiets(user), allergies]);
+  return JSON.stringify([
+    String(user._id ?? user.username ?? ''),
+    userDiets(user),
+    savedAllergies(user),
+  ]);
 }
 
 let inFlight = null;

@@ -42,8 +42,10 @@
  *   - `isAltGroup` {boolean} — true only for multi-member groups
  */
 /**
- * The rows to buy from: without the group members /recipes/result flagged with
- * `blockedByAllergy`. The quantity of a group sits on its first member, so a safe
+ * The rows to buy from: without those the server flagged with
+ * `blockedByAllergy`. /recipes/result flags group members only (it drops a
+ * recipe without a safe alternative), /recipes/detail/:id flags any row: what
+ * the user excludes is never offered, even without an alternative. The quantity of a group sits on its first member, so a safe
  * member takes over the quantity of the blocked one.
  *
  * @param {Array<object>} ingredients - raw `recipe.ingredients`

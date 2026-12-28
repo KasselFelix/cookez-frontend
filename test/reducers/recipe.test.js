@@ -119,6 +119,25 @@ describe('recipe slice', () => {
     expect(state.value.find((r) => r._id === 'c1').ingredients).toEqual(populated);
   });
 
+  // `_filtersKey` says which allergies and diets the rows are marked for: it
+  // must never describe rows that came from another copy.
+  it('the filters key follows the ingredient rows', () => {
+    const rows = [{ ingredient: { _id: 'i1' }, blockedByAllergy: true }];
+    const deadRows = [{ ingredient: null, name: 'butter', blockedByAllergy: true }];
+    const detail = (ingredients) => setRecipeDetail({ _id: 'c1', ingredients, _filtersKey: 'k' });
+    const thin = setCatalogRecipes([{ _id: 'c1', ingredients: [{ ingredient: 'i1' }] }]);
+    const recipe = (...actions) => actions.reduce(reducer, initial).value[0];
+
+    expect(recipe(detail(rows), thin)).toMatchObject({ ingredients: rows, _filtersKey: 'k' });
+    // A row whose ingredient was deleted: the catalog copy replaces the rows.
+    expect(recipe(detail(deadRows), thin)).not.toHaveProperty('_filtersKey');
+    // A copy without rows (profile tile) changes neither.
+    expect(recipe(detail(deadRows), setCatalogRecipes([{ _id: 'c1' }]))).toMatchObject({
+      ingredients: deadRows,
+      _filtersKey: 'k',
+    });
+  });
+
   it('a copy with bare comment ids keeps the comment objects', () => {
     const comments = [{ _id: 'k1', message: 'Great' }];
     let state = reducer(initial, setCatalogRecipes([{ _id: 'c1', name: 'Golompke', comments }]));
