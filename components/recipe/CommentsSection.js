@@ -89,37 +89,49 @@ export default function CommentsSection({
         </View>
       );
     }
+    // Between two comments, each with its replies; none among the replies.
+    const separator = <View testID="comment-separator" style={styles.separator} />;
     return (
       <>
-        {threads.map((thread) => {
+        {threads.map((thread, index) => {
           const id = String(thread.comment._id);
           return (
-            <CommentThread
-              key={id}
-              thread={thread}
-              user={user}
-              repliesShown={repliesShown[id]}
-              onShowReplies={() => showReplies(id)}
-              onHideReplies={() => hideReplies(id)}
-              onOpenProfile={onOpenProfile}
-              onVote={onVote}
-              onReply={onReply}
-              onOpenMenu={onOpenMenu}
-            />
+            <React.Fragment key={id}>
+              {index > 0 ? separator : null}
+              <CommentThread
+                thread={thread}
+                user={user}
+                repliesShown={repliesShown[id]}
+                onShowReplies={() => showReplies(id)}
+                onHideReplies={() => hideReplies(id)}
+                onOpenProfile={onOpenProfile}
+                onVote={onVote}
+                onReply={onReply}
+                onOpenMenu={onOpenMenu}
+              />
+            </React.Fragment>
           );
         })}
         {hasMore ? (
-          <TouchableOpacity
-            style={styles.more}
-            onPress={showMore}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-          >
-            <Text style={styles.moreText}>{t('comments.showMore')}</Text>
-            <ChevronDown size={18} color={css.surface.commentLink} />
-          </TouchableOpacity>
+          <>
+            {separator}
+            <TouchableOpacity
+              style={styles.more}
+              onPress={showMore}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+            >
+              <Text style={styles.moreText}>{t('comments.showMore')}</Text>
+              <ChevronDown size={18} color={css.surface.commentLink} />
+            </TouchableOpacity>
+          </>
         ) : null}
-        {isLoaded ? null : missing()}
+        {isLoaded ? null : (
+          <>
+            {threads.length > 0 ? separator : null}
+            {missing()}
+          </>
+        )}
       </>
     );
   };
@@ -152,6 +164,10 @@ const makeStyles = (css) =>
       fontSize: css.typography.h3Size,
       lineHeight: css.typography.h3Line,
       color: css.palette.neutral900,
+    },
+    separator: {
+      height: 1,
+      backgroundColor: css.border.default,
     },
     loading: {
       marginTop: css.spacing.lg,
@@ -199,9 +215,6 @@ const makeStyles = (css) =>
       justifyContent: 'center',
       gap: css.spacing.xs,
       minHeight: 48,
-      marginTop: css.spacing.sm,
-      borderTopWidth: 1,
-      borderTopColor: css.border.default,
     },
     moreText: {
       flexShrink: 1,

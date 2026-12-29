@@ -139,6 +139,58 @@ describe('CommentsSection, when the list changes', () => {
   });
 });
 
+describe('CommentsSection, a line between two comments', () => {
+  // What the zone shows from top to bottom, lines included.
+  const LINE = '---';
+  const outline = () => {
+    const seen = [];
+    const visit = (node) => {
+      if (typeof node === 'string') return;
+      const id = node.props?.testID;
+      if (id === 'comment-separator') seen.push(LINE);
+      else if (id?.startsWith('comment-') && node.props.style) seen.push(id);
+      node.children?.forEach(visit);
+    };
+    visit(screen.getByTestId('comments-section'));
+    return seen.filter((id) => id === LINE || /^comment-[mr]\d+$/.test(id));
+  };
+  const list = [
+    comment('m1', { upCount: 3 }),
+    comment('r1', { parent: 'm1', date: day(1) }),
+    comment('r2', { parent: 'm1', date: day(2) }),
+    comment('m2', { upCount: 2 }),
+    comment('m3', { upCount: 1 }),
+  ];
+
+  it('stands after a comment and its replies, not after each reply', async () => {
+    await renderSection(list);
+    expect(outline()).toEqual(['comment-m1', LINE, 'comment-m2', LINE, 'comment-m3']);
+    await press('View 2 replies');
+    expect(outline()).toEqual([
+      'comment-m1',
+      'comment-r1',
+      'comment-r2',
+      LINE,
+      'comment-m2',
+      LINE,
+      'comment-m3',
+    ]);
+  });
+
+  it('ends the list only when something follows it', async () => {
+    const { update } = await renderSection([...list, comment('m4')]);
+    expect(outline().at(-1)).toBe(LINE);
+    await press('View more comments');
+    expect(outline().at(-1)).toBe('comment-m4');
+
+    // One just published, above the message that says the others are missing.
+    await update([comment('m5'), 'm1', 'm2']);
+    expect(outline()).toEqual(['comment-m5', LINE]);
+    await update(['m1', 'm2']);
+    expect(outline()).toEqual([]);
+  });
+});
+
 describe('CommentsSection, a comment to show', () => {
   const list = [
     ...many(5, (n) => comment(`c${n}`, { upCount: 10 - n })),
