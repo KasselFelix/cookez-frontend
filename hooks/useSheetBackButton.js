@@ -14,10 +14,13 @@ import { useSharedValue } from 'react-native-reanimated';
  * opening, a sheet sends no onChange, and the button would stay taken.
  *
  * @param {{ current: { close: () => void } | null }} sheetRef
+ * @param {number} [opening] another number at each opening, for a sheet that
+ *   the app draws around its navigator: the button asks the last listener
+ *   first, and the navigator's would leave the screen
  * @returns {import('react-native-reanimated').SharedValue<number>} position of
  *   the sheet, kept up to date by the sheet itself: -1 once closed
  */
-export default function useSheetBackButton(sheetRef) {
+export default function useSheetBackButton(sheetRef, opening) {
   const animatedIndex = useSharedValue(-1);
   // The context rather than useFocusEffect(), which throws out of a navigator.
   const navigation = useContext(NavigationContext);
@@ -31,7 +34,7 @@ export default function useSheetBackButton(sheetRef) {
       return true;
     });
     return () => subscription.remove();
-  }, [animatedIndex, navigation, sheetRef]);
+  }, [animatedIndex, navigation, sheetRef, opening]);
 
   return animatedIndex;
 }

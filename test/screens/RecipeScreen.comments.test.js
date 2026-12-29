@@ -5,6 +5,7 @@ import { Alert, ScrollView, View } from 'react-native';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import AuthGateProvider from '../../contexts/AuthGateProvider';
+import CommentSheetProvider from '../../contexts/CommentSheetProvider';
 import { setRecipeDetail } from '../../reducers/recipe';
 import RecipeScreen from '../../screens/RecipeScreen';
 import { makeRecipeState } from '../factories/recipe';
@@ -64,7 +65,9 @@ async function openRecipe({
   const navigation = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn() };
   const { store } = await renderWithProviders(
     <AuthGateProvider>
-      <RecipeScreen route={{ params: { recipe: shown } }} navigation={navigation} />
+      <CommentSheetProvider>
+        <RecipeScreen route={{ params: { recipe: shown } }} navigation={navigation} />
+      </CommentSheetProvider>
     </AuthGateProvider>,
     {
       preloadedState: {

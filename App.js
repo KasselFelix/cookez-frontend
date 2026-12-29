@@ -36,6 +36,7 @@ import { ThemeProvider } from './contexts/ThemeProvider';
 import ThemedStatusBar from './components/ThemedStatusBar';
 import SessionExpiryHandler from './components/session/SessionExpiryHandler';
 import AuthGateProvider from './contexts/AuthGateProvider';
+import CommentSheetProvider from './contexts/CommentSheetProvider';
 import ToastProvider from './contexts/ToastProvider';
 
 // SCREENS
@@ -167,25 +168,27 @@ const AppContent = ({ onLayout }) => {
               {/* The sheets drawn by BottomSheetModal land here, over the screens and
                   their tab bar. */}
               <BottomSheetModalProvider>
-                {/* Android only, iOS keeps its own push. The default of Android 12 and
-                    older zooms both screens, the old one left showing through. */}
-                <Stack.Navigator
-                  screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
-                >
-                  <Stack.Screen name="Home" component={HomeScreen} />
-                  <Stack.Screen name="TabNavigator" component={TabNavigator} />
-                  <Stack.Screen name="Login" component={LoginScreen} />
-                  <Stack.Screen name="Kickoff" component={KickoffScreen} />
-                  <Stack.Screen name="Recap" component={RecapScreen} />
-                  <Stack.Screen name="Loading" component={LoadingScreen} />
-                  <Stack.Screen name="Result" component={ResultScreen} />
-                  <Stack.Screen name="Recipe" component={RecipeScreen} />
-                  <Stack.Screen name="MoreFeatures" component={MoreFeaturesScreen} />
-                  <Stack.Screen name="Settings" component={SettingsScreen} />
-                  <Stack.Screen name="PublicProfile" component={PublicProfileScreen} />
-                  <Stack.Screen name="Notifications" component={NotificationsScreen} />
-                  {__DEV__ && <Stack.Screen name="DevGallery" component={DevGalleryScreen} />}
-                </Stack.Navigator>
+                <CommentSheetProvider>
+                  {/* Android only, iOS keeps its own push. The default of Android 12 and
+                      older zooms both screens, the old one left showing through. */}
+                  <Stack.Navigator
+                    screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
+                  >
+                    <Stack.Screen name="Home" component={HomeScreen} />
+                    <Stack.Screen name="TabNavigator" component={TabNavigator} />
+                    <Stack.Screen name="Login" component={LoginScreen} />
+                    <Stack.Screen name="Kickoff" component={KickoffScreen} />
+                    <Stack.Screen name="Recap" component={RecapScreen} />
+                    <Stack.Screen name="Loading" component={LoadingScreen} />
+                    <Stack.Screen name="Result" component={ResultScreen} />
+                    <Stack.Screen name="Recipe" component={RecipeScreen} />
+                    <Stack.Screen name="MoreFeatures" component={MoreFeaturesScreen} />
+                    <Stack.Screen name="Settings" component={SettingsScreen} />
+                    <Stack.Screen name="PublicProfile" component={PublicProfileScreen} />
+                    <Stack.Screen name="Notifications" component={NotificationsScreen} />
+                    {__DEV__ && <Stack.Screen name="DevGallery" component={DevGalleryScreen} />}
+                  </Stack.Navigator>
+                </CommentSheetProvider>
               </BottomSheetModalProvider>
             </AuthGateProvider>
           </NavigationContainer>

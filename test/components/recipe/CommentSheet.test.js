@@ -75,7 +75,7 @@ async function renderSheet(Sheet, user = makeUserState()) {
   const onGone = jest.fn();
   const { store } = await renderWithProviders(
     <AuthGateProvider>
-      <Sheet ref={ref} onPublished={onPublished} onGone={onGone} />
+      <Sheet ref={ref} />
     </AuthGateProvider>,
     {
       preloadedState: {
@@ -86,7 +86,8 @@ async function renderSheet(Sheet, user = makeUserState()) {
     },
   );
   const open = async (view, options) => {
-    await act(async () => ref.current[view]({ recipeId: 'r1', ...options }));
+    const place = { recipeId: 'r1', onPublished, onGone, ...options };
+    await act(async () => ref.current[view](place));
   };
   return {
     ref,

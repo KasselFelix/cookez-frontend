@@ -37,25 +37,24 @@ const draftKey = ({ view, recipeId, comment }) => `${view}:${comment?._id ?? rec
 /**
  * CommentSheet
  * The one sheet of the comments: write one, answer one, edit or delete one's
- * own. It goes over the whole app, tab bar included (BottomSheetModalProvider,
- * App.js). A screen draws it once and opens it through its ref:
+ * own. The app draws it once, over every screen and the tab bar
+ * (contexts/CommentSheetProvider.js), and a screen opens it through its ref:
  *
- *   sheet.current.write({ recipeId })
- *   sheet.current.reply({ recipeId, comment })
- *   sheet.current.openMenu({ recipeId, comment, replyCount })
+ *   sheet.current.write({ recipeId, onPublished })
+ *   sheet.current.reply({ recipeId, comment, onPublished, onGone })
+ *   sheet.current.openMenu({ recipeId, comment, replyCount, onGone })
  *
- * The store follows each answer of the server. Closed before that answer, the
- * sheet loses nothing: a comment sent joins its thread, a refused one is said
- * by a toast, and its text is there when the sheet opens again.
+ * `onPublished(comment)`: the server has it. `onGone()`: the comment answered or
+ * edited no longer exists, the list on screen is out of date.
  *
- * @param {{
- *   ref: import('react').Ref<object>,
- *   onPublished?: (comment: object) => void,
- *   onGone?: () => void,
- * }} props `onGone`: the comment answered or edited no longer exists, the list
- *   on screen is out of date
+ * The store follows each answer of the server. Closed before that answer, or
+ * its recipe left, the sheet loses nothing: a comment sent joins its thread, a
+ * refused one is said by a toast, and its text is there when the sheet opens
+ * again.
+ *
+ * @param {{ ref: import('react').Ref<object> }} props
  */
-export default function CommentSheet({ ref, onPublished, onGone }) {
+export default function CommentSheet({ ref }) {
   const css = useTheme();
   const styles = makeStyles(css);
   const t = useT();
@@ -66,16 +65,16 @@ export default function CommentSheet({ ref, onPublished, onGone }) {
   const { show: showToast } = useToast();
 
   const sheet = useRef(null);
-  const animatedIndex = useSheetBackButton(sheet);
   // What the sheet shows: `view`, `recipeId`, `comment`, `replyCount`, then
   // `text`, `isSending` and `error` of the draft, `opening` its number. Never
   // null: the React Compiler reads the keys that the callbacks below use while
   // rendering, before anything is shown.
   const [shown, setShown] = useState({ view: null });
+  const animatedIndex = useSheetBackButton(sheet, shown.opening);
   const openings = useRef(0);
-  // For an answer that comes late: the draft shown last, and whether the sheet is
-  // still open. It counts as closed as soon as it starts to close.
-  const shownKey = useRef(null);
+  // For an answer that comes late: what was asked for last, and whether the sheet
+  // is still open. It counts as closed as soon as it starts to close.
+  const latest = useRef({});
   const isOpen = useRef(false);
   // The texts not published yet: { text, isSending, error }, by draftKey().
   const drafts = useRef(new Map());
@@ -83,7 +82,7 @@ export default function CommentSheet({ ref, onPublished, onGone }) {
   const open = (next) => {
     const key = draftKey(next);
     const text = next.view === 'edit' ? next.comment.message : '';
-    shownKey.current = key;
+    latest.current = { ...next, key };
     isOpen.current = true;
     openings.current += 1;
     setShown({ text, ...drafts.current.get(key), ...next, key, opening: openings.current });
@@ -98,10 +97,9 @@ export default function CommentSheet({ ref, onPublished, onGone }) {
   };
 
   useImperativeHandle(ref, () => ({
-    write: ({ recipeId }) => start({ view: 'write', recipeId }),
-    reply: ({ recipeId, comment }) => start({ view: 'reply', recipeId, comment }),
-    openMenu: ({ recipeId, comment, replyCount }) =>
-      open({ view: 'menu', recipeId, comment, replyCount }),
+    write: (place) => start({ ...place, view: 'write' }),
+    reply: (place) => start({ ...place, view: 'reply' }),
+    openMenu: (place) => open({ ...place, view: 'menu' }),
   }));
 
   // A new comment or reply is kept as it is typed, a closed sheet gives it
@@ -135,6 +133,9 @@ export default function CommentSheet({ ref, onPublished, onGone }) {
             logFailure('publication'),
           );
 
+    const isShown = latest.current.key === key;
+    // Its recipe may have been left and opened again since: the last one to ask.
+    const { onPublished, onGone } = isShown ? latest.current : shown;
     if (data?.result === true) {
       drafts.current.delete(key);
       if (view === 'edit') {
@@ -146,13 +147,12 @@ export default function CommentSheet({ ref, onPublished, onGone }) {
       }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       // `isSending` stays: the button must not publish again while it closes.
-      if (shownKey.current === key) close();
+      if (isShown) close();
       return;
     }
 
     const error = reasonOf(view, data);
     drafts.current.set(key, { text, error });
-    const isShown = shownKey.current === key;
     if (isShown) setShown((now) => ({ ...now, isSending: false, error }));
     if (!isShown || !isOpen.current) showToast({ type: 'error', message: error });
     if (data?.error === COMMENT_GONE) onGone?.();
@@ -191,10 +191,10 @@ export default function CommentSheet({ ref, onPublished, onGone }) {
   const content = () => {
     if (!shown.view) return null;
     if (shown.view === 'menu') {
-      const { recipeId, comment } = shown;
+      const { recipeId, comment, onGone } = shown;
       return (
         <CommentMenu
-          onEdit={() => open({ view: 'edit', recipeId, comment })}
+          onEdit={() => open({ view: 'edit', recipeId, comment, onGone })}
           onDelete={confirmRemoval}
         />
       );

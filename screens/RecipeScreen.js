@@ -37,11 +37,11 @@ import { formatQuantity } from '../modules/units';
 import { convertToBaseUnit } from '../modules/unitConversion';
 // COMPONENTS
 import { useAuthGate } from '../contexts/AuthGateProvider';
+import { useCommentSheet } from '../contexts/CommentSheetProvider';
 import HeroImageParallax from '../components/recipe/HeroImageParallax';
 import StickyHeader, { STICKY_HEADER_HEIGHT } from '../components/recipe/StickyHeader';
 import ActionRow from '../components/recipe/ActionRow';
 import CommentsSection from '../components/recipe/CommentsSection';
-import CommentSheet from '../components/recipe/CommentSheet';
 import FloatingFAB, { FAB_ROOM } from '../components/recipe/FloatingFAB';
 import ServingsStepper from '../components/recipeFilters/ServingsStepper';
 import NutritionPill from '../components/recipe/NutritionPill';
@@ -74,7 +74,6 @@ const NUTRITION_ORDER = ['calories', 'proteins', 'carbs', 'fat', 'fibers'];
  *   </Animated.ScrollView>
  *   <StickyHeader />              // glassmorphism, fades in on scroll, sets the status bar
  *   <FloatingFAB />               // composer entry
- *   <CommentSheet />              // write, reply, edit: over the whole app
  */
 export default function RecipeScreen({ route, navigation }) {
   const css = useTheme();
@@ -197,7 +196,7 @@ export default function RecipeScreen({ route, navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [starNote, setStarNote] = useState(0);
 
-  const commentSheet = useRef(null);
+  const commentSheet = useCommentSheet();
   // The comment just published, until the screen has gone to it.
   const [publishedId, setPublishedId] = useState(null);
   const nutritionSheetRef = useRef(null);
@@ -340,8 +339,6 @@ export default function RecipeScreen({ route, navigation }) {
     }
   }, [requireAuth, user.token, isFavorite, selectedRecipeId, recipe, dispatch]);
 
-  const openComposer = () => commentSheet.current?.write({ recipeId: selectedRecipeId });
-
   // Published on a recipe whose comments could not be loaded, a comment would
   // stay alone under the message that says so.
   const showPublished = (comment) => {
@@ -359,6 +356,14 @@ export default function RecipeScreen({ route, navigation }) {
         dispatch(setRecipeDetail({ _id: selectedRecipeId, comments }));
       })
       .catch((error) => console.error('RecipeScreen.reloadComments:', error?.message));
+
+  const sheetFor = (comment) => ({
+    recipeId: selectedRecipeId,
+    comment,
+    onPublished: showPublished,
+    onGone: reloadComments,
+  });
+  const openComposer = () => commentSheet.current?.write(sheetFor());
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -629,11 +634,9 @@ export default function RecipeScreen({ route, navigation }) {
             onPromptCompose={openComposer}
             onOpenProfile={(username) => navigateToProfile(navigation, username, user.username)}
             onVote={voteOnComment}
-            onReply={(comment) =>
-              commentSheet.current?.reply({ recipeId: selectedRecipeId, comment })
-            }
+            onReply={(comment) => commentSheet.current?.reply(sheetFor(comment))}
             onOpenMenu={(comment, replyCount) =>
-              commentSheet.current?.openMenu({ recipeId: selectedRecipeId, comment, replyCount })
+              commentSheet.current?.openMenu({ ...sheetFor(comment), replyCount })
             }
             // Loading the comments sorts them again: it finds its place after.
             revealId={isLoadingDetail ? null : publishedId}
@@ -691,8 +694,6 @@ export default function RecipeScreen({ route, navigation }) {
         </Modal>
 
         <NutritionSheet ref={nutritionSheetRef} nutritionPerServing={orderedNutrition} />
-
-        <CommentSheet ref={commentSheet} onPublished={showPublished} onGone={reloadComments} />
       </View>
     </GestureHandlerRootView>
   );
