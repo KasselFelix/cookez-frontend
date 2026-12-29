@@ -58,9 +58,9 @@ const input = {
   ...css.input,
   bg: palette.surfaceCard,
   borderColor: palette.neutral300,
-  borderColorFocus: palette.primary500,
+  borderColorFocus: palette.neutral700, // primary500 falls to 2.7:1 on the field
   textColor: palette.neutral900,
-  placeholderColor: palette.neutral500,
+  placeholderColor: palette.neutral700, // neutral500 falls to 3.6:1 on the field
   labelColor: palette.neutral700,
 };
 
@@ -187,6 +187,8 @@ const flow = {
   actionBg: palette.neutral900,
   actionIcon: palette.accent500,
   actionText: palette.accent500,
+  sheetActionBg: palette.neutral900,
+  sheetActionText: palette.accent500,
   clearIcon: palette.error, // 3.8:1 or more on actionBg
   shutterBg: palette.neutral900, // same ink as + and »
   shutterRing: palette.accent500,

@@ -14,6 +14,7 @@ import { renderWithProviders } from '../../helpers/renderWithProviders';
 
 const hidden = { includeHiddenElements: true };
 const HOUR = 3600 * 1000;
+const MENU = 'Options for your comment';
 
 const comment = {
   _id: 'c1',
@@ -99,6 +100,27 @@ describe('CommentCard', () => {
     expect(screen.queryByRole('button', { name: 'Reply to chef' })).toBeNull();
     expect(button('Like, 3')).toBeTruthy();
   });
+
+  it('opens the menu of my own comment', async () => {
+    const onOpenMenu = jest.fn();
+    const mine = { ...comment, username: 'alex' };
+    await renderCard({ comment: mine, onOpenMenu });
+    await fireEvent.press(button(MENU));
+    expect(onOpenMenu).toHaveBeenCalledWith(mine);
+  });
+
+  it.each([
+    ["someone else's comment", { onOpenMenu: jest.fn() }],
+    [
+      'a guest, even on a comment without its author',
+      { comment: { ...comment, username: undefined }, user: {}, onOpenMenu: jest.fn() },
+    ],
+    ['a screen that has none', { comment: { ...comment, username: 'alex' } }],
+  ])('offers no menu for %s', async (_label, props) => {
+    await renderCard(props);
+    expect(screen.getByText('Tasty')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: MENU })).toBeNull();
+  });
 });
 
 describe('CommentCard photo', () => {
@@ -165,6 +187,14 @@ describe('CommentCard votes, both backend shapes', () => {
 describe('CommentCard targets and colours', () => {
   afterEach(() => AsyncStorage.clear());
 
+  it.each([false, true])('gives the menu 48 by 48, on a reply too (%s)', async (isReply) => {
+    const mine = { ...comment, username: 'alex' };
+    await renderCard({ comment: mine, isReply, onOpenMenu: jest.fn() });
+    const { width, height, right } = StyleSheet.flatten(button(MENU).props.style);
+    // Half of what is left around its icon of 20: the dots end with the message.
+    expect({ width, height, right }).toEqual({ width: 48, height: 48, right: -14 });
+  });
+
   it('gives the actions 48 by 48, and the photo no more than its own place', async () => {
     await renderCard();
     for (const name of ['Like, 3', 'Dislike, 0', 'Reply to chef']) {
@@ -192,5 +222,15 @@ describe('CommentCard targets and colours', () => {
     }
     expect(colorOf('3')).toBe(surface.commentLink);
     expect(colorOf('0')).not.toBe(colorOf('3'));
+  });
+
+  it.each(THEME_KEYS)('shows the menu on the comments of the %s theme', async (themeKey) => {
+    await AsyncStorage.setItem('userTheme', themeKey);
+    const mine = { ...comment, username: 'alex' };
+    await renderCard({ comment: mine, onOpenMenu: jest.fn() });
+    const { palette, surface } = THEMES[themeKey];
+    const dots = () => button(MENU).children[0].props.stroke;
+    await waitFor(() => expect(dots()).toBe(palette.neutral700));
+    expect(contrastRatio(dots(), surface.comment)).toBeGreaterThanOrEqual(3);
   });
 });

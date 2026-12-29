@@ -38,7 +38,7 @@ afterEach(() => jest.restoreAllMocks());
 
 it.each([
   ['nutrition sheet', 'Open nutrition details', () => screen.queryByText('Per serving')],
-  ['comment sheet', 'Add a comment', () => screen.queryByLabelText('Comment text input')],
+  ['comment sheet', 'Add a comment', () => screen.queryByLabelText('Your comment')],
 ])('closes the %s, then leaves the recipe', async (_name, opener, content) => {
   mockFetchJsonAlways({ result: true });
   const press = fakeBackButton();

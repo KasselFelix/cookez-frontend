@@ -216,6 +216,8 @@ const flow = {
   // The lighter teal: #009e97 (pill.textNeutral) read at 4.3:1 on actionBg.
   actionIcon: palette.primary800, // #33b5af, 5.7:1
   actionText: palette.primary800,
+  sheetActionBg: palette.primary800, // actionBg has the colour of a sheet
+  sheetActionText: palette.primary900, // 6.1:1
   clearIcon: palette.error, // 4.2:1 on actionBg
   shutterBg: pill.bgNeutral,
   shutterRing: pill.textNeutral,

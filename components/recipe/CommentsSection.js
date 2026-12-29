@@ -22,8 +22,11 @@ import { MAIN } from './commentGeometry';
  *   onOpenProfile: (username: string) => void,
  *   onVote: (comment: object, direction: 'up' | 'down') => void,
  *   onReply?: (comment: object) => void,
+ *   onOpenMenu?: (comment: object, replyCount: number) => void,
+ *   revealId?: string | null,
  * }} props `comments` is the flat list of the store; `isLoading` while the
- *   recipe that brings them is on its way
+ *   recipe that brings them is on its way; `revealId`: a comment to unfold the
+ *   list up to
  */
 export default function CommentsSection({
   comments,
@@ -33,12 +36,14 @@ export default function CommentsSection({
   onOpenProfile,
   onVote,
   onReply,
+  onOpenMenu,
+  revealId = null,
 }) {
   const css = useTheme();
   const styles = makeStyles(css);
   const t = useT();
   const { count, threads, hasMore, showMore, repliesShown, showReplies, hideReplies } =
-    useCommentThreads(comments);
+    useCommentThreads(comments, revealId);
 
   // A recipe opened from a profile holds bare ids, or nothing, until it is
   // loaded: that is not a recipe without comments.
@@ -87,6 +92,7 @@ export default function CommentsSection({
               onOpenProfile={onOpenProfile}
               onVote={onVote}
               onReply={onReply}
+              onOpenMenu={onOpenMenu}
             />
           );
         })}
@@ -179,6 +185,7 @@ const makeStyles = (css) =>
       borderTopColor: css.border.default,
     },
     moreText: {
+      flexShrink: 1,
       fontFamily: css.typography.fontUI,
       fontSize: css.typography.bodySmSize,
       lineHeight: css.typography.bodySmLine,

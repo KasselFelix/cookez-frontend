@@ -13,9 +13,7 @@ import {
 } from 'react-native';
 import * as Animatable from 'react-native-animatable';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
-import BottomSheet, { BottomSheetBackdrop } from '@gorhom/bottom-sheet';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import * as Haptics from 'expo-haptics';
 import { shallowEqual, useDispatch, useSelector } from 'react-redux';
 import { setRecipeDetail, updateRecipeVote } from '../reducers/recipe';
 import { setRecipeVote, toggleFavorite } from '../reducers/user';
@@ -41,7 +39,7 @@ import HeroImageParallax from '../components/recipe/HeroImageParallax';
 import StickyHeader from '../components/recipe/StickyHeader';
 import ActionRow from '../components/recipe/ActionRow';
 import CommentsSection from '../components/recipe/CommentsSection';
-import CommentComposer from '../components/recipe/CommentComposer';
+import CommentSheet from '../components/recipe/CommentSheet';
 import FloatingFAB from '../components/recipe/FloatingFAB';
 import ServingsStepper from '../components/recipeFilters/ServingsStepper';
 import NutritionPill from '../components/recipe/NutritionPill';
@@ -52,15 +50,12 @@ import SeasonalBadge from '../components/result/SeasonalBadge';
 import RecipeVideoButton from '../components/recipe/RecipeVideoButton';
 import { hasDuration } from '../modules/recipeDuration';
 import useCommentVote from '../hooks/useCommentVote';
-import useSheetBackButton from '../hooks/useSheetBackButton';
 import { navigateToProfile } from '../modules/profileNavigation';
 import { resolveRecipeImageSource } from '../modules/recipeImage';
 import { resolveVideoUrl } from '../modules/recipeVideo';
 import { groupIngredients, withoutBlockedMembers } from '../modules/ingredientGroups';
 
 const NUTRITION_ORDER = ['calories', 'proteins', 'carbs', 'fat', 'fibers'];
-
-const SNAP_POINTS = ['45%', '85%'];
 
 /**
  * RecipeScreen — 2026 redesign
@@ -76,9 +71,7 @@ const SNAP_POINTS = ['45%', '85%'];
  *   </Animated.ScrollView>
  *   <StickyHeader />              // glassmorphism, fades in on scroll, sets the status bar
  *   <FloatingFAB />               // composer entry
- *   <BottomSheet>                 // gorhom v5
- *     <CommentComposer />
- *   </BottomSheet>
+ *   <CommentSheet />              // write, reply, edit: over the whole app
  */
 export default function RecipeScreen({ route, navigation }) {
   const css = useTheme();
@@ -192,9 +185,9 @@ export default function RecipeScreen({ route, navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [starNote, setStarNote] = useState(0);
 
-  // Bottom sheet — controlled imperatively via ref
-  const bottomSheetRef = useRef(null);
-  const composerIndex = useSheetBackButton(bottomSheetRef);
+  const commentSheet = useRef(null);
+  // The comment just published: its thread unfolds up to it.
+  const [publishedId, setPublishedId] = useState(null);
   const nutritionSheetRef = useRef(null);
   const animatableModalRef = useRef(null);
 
@@ -329,29 +322,18 @@ export default function RecipeScreen({ route, navigation }) {
     }
   }, [requireAuth, user.token, isFavorite, selectedRecipeId, recipe, dispatch]);
 
-  // Composer
-  const openComposer = useCallback(() => {
-    if (!requireAuth('comment')) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    bottomSheetRef.current?.snapToIndex(0);
-  }, [requireAuth]);
+  const openComposer = () => commentSheet.current?.write({ recipeId: selectedRecipeId });
 
-  const closeComposer = useCallback(() => {
-    bottomSheetRef.current?.close();
-  }, []);
-
-  const renderBackdrop = useCallback(
-    (props) => (
-      <BottomSheetBackdrop
-        {...props}
-        appearsOnIndex={0}
-        disappearsOnIndex={-1}
-        opacity={0.5}
-        pressBehavior="close"
-      />
-    ),
-    [],
-  );
+  // A comment answered or edited here was deleted elsewhere. Only the comments
+  // are taken: the ingredients carry the marks of the user's allergies.
+  const reloadComments = () =>
+    fetchRecipeDetail({ token: user.token, recipeId: selectedRecipeId })
+      .then((detail) => {
+        if (!detail) return;
+        const { comments } = detail.recipe;
+        dispatch(setRecipeDetail({ _id: selectedRecipeId, comments }));
+      })
+      .catch((error) => console.error('RecipeScreen.reloadComments:', error?.message));
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -620,6 +602,13 @@ export default function RecipeScreen({ route, navigation }) {
             onPromptCompose={openComposer}
             onOpenProfile={(username) => navigateToProfile(navigation, username, user.username)}
             onVote={voteOnComment}
+            onReply={(comment) =>
+              commentSheet.current?.reply({ recipeId: selectedRecipeId, comment })
+            }
+            onOpenMenu={(comment, replyCount) =>
+              commentSheet.current?.openMenu({ recipeId: selectedRecipeId, comment, replyCount })
+            }
+            revealId={publishedId}
           />
         </Animated.ScrollView>
 
@@ -630,7 +619,7 @@ export default function RecipeScreen({ route, navigation }) {
           onHome={user.token ? () => enterApp(navigation) : () => exitToHome(navigation)}
         />
 
-        <FloatingFAB onPress={openComposer} />
+        <FloatingFAB onPress={openComposer} accessibilityLabel={t('recipe.actions.commentA11y')} />
 
         {/* VOTE STAR MODAL — backdrop animée + tap-to-dismiss */}
         <Modal
@@ -671,20 +660,11 @@ export default function RecipeScreen({ route, navigation }) {
 
         <NutritionSheet ref={nutritionSheetRef} nutritionPerServing={orderedNutrition} />
 
-        <BottomSheet
-          ref={bottomSheetRef}
-          index={-1}
-          animatedIndex={composerIndex}
-          snapPoints={SNAP_POINTS}
-          enablePanDownToClose
-          keyboardBehavior="interactive"
-          keyboardBlurBehavior="restore"
-          backdropComponent={renderBackdrop}
-          backgroundStyle={styles.sheetBg}
-          handleIndicatorStyle={styles.sheetHandle}
-        >
-          <CommentComposer recipeId={selectedRecipeId} onClose={closeComposer} />
-        </BottomSheet>
+        <CommentSheet
+          ref={commentSheet}
+          onPublished={(comment) => setPublishedId(comment._id)}
+          onGone={reloadComments}
+        />
       </View>
     </GestureHandlerRootView>
   );
@@ -827,14 +807,5 @@ const makeStyles = (css) =>
       fontFamily: css.typography.fontBody,
       fontSize: css.typography.bodySize,
       color: css.palette.neutral700,
-    },
-    sheetBg: {
-      backgroundColor: css.palette.surfaceCard,
-      borderTopLeftRadius: css.radius.card,
-      borderTopRightRadius: css.radius.card,
-    },
-    sheetHandle: {
-      backgroundColor: css.palette.neutral300,
-      width: 48,
     },
   });

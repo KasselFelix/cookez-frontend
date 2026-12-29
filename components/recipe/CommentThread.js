@@ -22,7 +22,9 @@ import { MAIN, REPLY } from './commentGeometry';
  *   onOpenProfile: (username: string) => void,
  *   onVote: (comment: object, direction: 'up' | 'down') => void,
  *   onReply?: (comment: object) => void,
- * }} props `repliesShown`: 0 while the thread is folded
+ *   onOpenMenu?: (comment: object, replyCount: number) => void,
+ * }} props `repliesShown`: 0 while the thread is folded; `replyCount`: how many
+ *   replies would go with the comment
  */
 export default function CommentThread({
   thread,
@@ -33,6 +35,7 @@ export default function CommentThread({
   onOpenProfile,
   onVote,
   onReply,
+  onOpenMenu,
 }) {
   const css = useTheme();
   const styles = makeStyles(css);
@@ -43,9 +46,17 @@ export default function CommentThread({
   const hidden = replies.length - visible.length;
   const isOpen = visible.length > 0;
   const row = { user, onOpenProfile, onVote, onReply };
+  const main = (
+    <CommentCard
+      comment={comment}
+      onOpenMenu={onOpenMenu && (() => onOpenMenu(comment, replies.length))}
+      {...row}
+    />
+  );
 
   const toggle = (label, Icon, onPress) => (
     <TouchableOpacity
+      testID="comments-toggle"
       style={styles.toggle}
       onPress={onPress}
       activeOpacity={0.7}
@@ -60,17 +71,22 @@ export default function CommentThread({
     </TouchableOpacity>
   );
 
-  if (replies.length === 0) return <CommentCard comment={comment} {...row} />;
+  if (replies.length === 0) return main;
 
   return (
     <View>
       <View style={styles.line} />
-      <CommentCard comment={comment} {...row} />
+      {main}
       <View style={styles.replies}>
         {visible.map((reply) => (
           <View key={reply._id}>
             <View style={[styles.curve, styles.curveToPhoto]} />
-            <CommentCard comment={reply} isReply {...row} />
+            <CommentCard
+              comment={reply}
+              isReply
+              onOpenMenu={onOpenMenu && (() => onOpenMenu(reply, 0))}
+              {...row}
+            />
           </View>
         ))}
         {hidden > 0
@@ -132,6 +148,7 @@ const makeStyles = (css) =>
     },
     toggle: {
       alignSelf: 'flex-start',
+      maxWidth: '100%',
       minHeight: TOUCH,
       marginTop: css.spacing.sm,
       paddingTop: css.spacing.xs,
@@ -142,6 +159,7 @@ const makeStyles = (css) =>
       gap: css.spacing.xs,
     },
     toggleText: {
+      flexShrink: 1,
       fontFamily: css.typography.fontUI,
       fontSize: css.typography.bodySmSize,
       lineHeight: css.typography.bodySmLine,

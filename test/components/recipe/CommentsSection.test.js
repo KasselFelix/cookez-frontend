@@ -134,6 +134,54 @@ describe('CommentsSection, when the list changes', () => {
   });
 });
 
+describe('CommentsSection, a comment to show', () => {
+  const list = [
+    ...many(5, (n) => comment(`c${n}`, { upCount: 10 - n })),
+    ...many(12, (n) => comment(`r${n}`, { parent: 'c5', date: day(n + 1) })),
+  ];
+
+  it('unfolds down to it once it is there, and lets it be folded again', async () => {
+    const { update } = await renderSection(list.slice(0, -1), { revealId: 'r12' });
+    expect(messages()).toHaveLength(3);
+
+    await update(list, { revealId: 'r12' });
+    expect(messages().slice(3, 5)).toEqual(['message c4', 'message c5']);
+    expect(messages().slice(5)).toEqual(many(12, (n) => `message r${n}`));
+
+    await press('Hide the replies');
+    expect(messages()).toHaveLength(5);
+    await update([...list], { revealId: 'r12' });
+    expect(messages()).toHaveLength(5);
+  });
+
+  it('folds nothing of what is open', async () => {
+    const { update } = await renderSection(list);
+    await press('View more comments');
+    await press('View 12 replies');
+    await press('View 2 more replies');
+    const open = messages();
+    await update(list, { revealId: 'c1' });
+    expect(messages()).toEqual(open);
+  });
+});
+
+it('says how many replies would go with a comment of mine', async () => {
+  const onOpenMenu = jest.fn();
+  const mine = comment('main', { username: 'alex' });
+  const answer = comment('r1', { username: 'alex', parent: 'main' });
+  await renderSection([mine, answer, comment('r2', { parent: 'main', date: day(3) })], {
+    onOpenMenu,
+  });
+  await press('View 2 replies');
+  for (const menu of screen.getAllByRole('button', { name: 'Options for your comment' })) {
+    await fireEvent.press(menu);
+  }
+  expect(onOpenMenu.mock.calls).toEqual([
+    [mine, 2],
+    [answer, 0],
+  ]);
+});
+
 describe('CommentsSection without comments', () => {
   it('offers to be the first, next to my photo', async () => {
     const { onPromptCompose } = await renderSection([]);
@@ -189,8 +237,8 @@ describe.each([
   it('follows the list and what was unfolded', async () => {
     const useThreads = load();
     let view;
-    function Probe({ comments }) {
-      view = useThreads(comments);
+    function Probe({ comments, revealId }) {
+      view = useThreads(comments, revealId);
       return <Text>probe</Text>;
     }
     const shown = () => view.threads.map((thread) => thread.comment._id);
@@ -212,5 +260,13 @@ describe.each([
     expect(view.repliesShown).toEqual({ c1: 20 });
     await act(() => view.hideReplies('c1'));
     expect(view.repliesShown).toEqual({ c1: 0 });
+
+    const mine = comment('r1', { parent: 'c4' });
+    await rerender(<Probe comments={list} revealId="r1" />);
+    expect(view.repliesShown).toEqual({ c1: 0 });
+    await rerender(<Probe comments={[...list, mine]} revealId="r1" />);
+    expect(view.repliesShown).toEqual({ c1: 0, c4: 10 });
+    await act(() => view.hideReplies('c4'));
+    expect(view.repliesShown).toEqual({ c1: 0, c4: 0 });
   });
 });

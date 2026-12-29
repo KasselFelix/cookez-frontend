@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { ArrowRight, ThumbsDown, ThumbsUp } from 'lucide-react-native';
+import { ArrowRight, Ellipsis, ThumbsDown, ThumbsUp } from 'lucide-react-native';
 import { useSelector } from 'react-redux';
 
 import UserAvatar from '../profile/UserAvatar';
@@ -18,6 +18,7 @@ const PHOTO_SLOP = {
   reply: { top: 8, bottom: 12, left: 10, right: 10 },
 };
 const NAME_SLOP = { top: 8, bottom: 8 };
+const MENU_ICON = 20;
 
 /**
  * CommentCard
@@ -31,8 +32,10 @@ const NAME_SLOP = { top: 8, bottom: 8 };
  *   onOpenProfile: (username: string) => void,
  *   onVote: (comment: object, direction: 'up' | 'down') => void,
  *   onReply?: (comment: object) => void,
+ *   onOpenMenu?: (comment: object) => void,
  * }} props `comment` as the API sends it, votes in either shape
- *   (modules/commentVotes.js); `user` is `state.user.value`
+ *   (modules/commentVotes.js); `user` is `state.user.value`; the menu is on my
+ *   own comments only
  */
 export default function CommentCard({
   comment,
@@ -41,6 +44,7 @@ export default function CommentCard({
   onOpenProfile,
   onVote,
   onReply,
+  onOpenMenu,
 }) {
   const css = useTheme();
   const styles = makeStyles(css);
@@ -56,6 +60,7 @@ export default function CommentCard({
   // A server older than the replies sends no `parent`: it would take the reply
   // as a new comment.
   const canReply = Boolean(onReply) && comment.parent !== undefined;
+  const hasMenu = Boolean(onOpenMenu) && Boolean(user?.username) && username === user.username;
 
   const nameLink = (name) => (
     <Pressable
@@ -104,7 +109,9 @@ export default function CommentCard({
       </Pressable>
 
       <View style={styles.body}>
-        <View style={[styles.header, isReply && styles.replyHeader]}>
+        <View
+          style={[styles.header, isReply && styles.replyHeader, hasMenu && styles.headerBesideMenu]}
+        >
           {nameLink(username)}
           {replyTo ? (
             <>
@@ -124,6 +131,7 @@ export default function CommentCard({
           {voteButton('down', counts.down, ThumbsDown)}
           {canReply ? (
             <TouchableOpacity
+              testID="comment-reply"
               style={styles.action}
               onPress={() => onReply(comment)}
               activeOpacity={0.7}
@@ -135,6 +143,19 @@ export default function CommentCard({
           ) : null}
         </View>
       </View>
+
+      {hasMenu ? (
+        <TouchableOpacity
+          testID="comment-menu"
+          style={[styles.menu, isReply && styles.replyMenu]}
+          onPress={() => onOpenMenu(comment)}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel={t('comments.options')}
+        >
+          <Ellipsis size={MENU_ICON} color={css.palette.neutral700} />
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 }
@@ -167,6 +188,24 @@ const makeStyles = (css) =>
     replyHeader: {
       minHeight: REPLY.photo,
       alignContent: 'center',
+    },
+    headerBesideMenu: {
+      paddingRight: 32,
+    },
+    // Its icon stands level with the name, and with the right edge of the
+    // message: the padding brings it there, inside a target of 48.
+    menu: {
+      position: 'absolute',
+      top: 2,
+      right: (MENU_ICON - 48) / 2,
+      width: 48,
+      height: 48,
+      paddingTop: 14,
+      alignItems: 'center',
+    },
+    replyMenu: {
+      top: 0,
+      paddingTop: 12,
     },
     nameLink: {
       flexShrink: 1,

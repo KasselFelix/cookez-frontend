@@ -92,7 +92,44 @@
       "other": "Masquer les réponses"
     },
     "showMore": "Voir plus de commentaires",
-    "loadFailed": "Les commentaires n'ont pas pu être chargés."
+    "loadFailed": "Les commentaires n'ont pas pu être chargés.",
+    "options": "Options de votre commentaire",
+    "edit": "Modifier",
+    "delete": {
+      "action": "Supprimer",
+      "title": "Supprimer ce commentaire ?",
+      "message": {
+        "zero": "C'est définitif.",
+        "one": "Sa réponse sera supprimée aussi. C'est définitif.",
+        "other": "Ses {{count}} réponses seront supprimées aussi. C'est définitif."
+      },
+      "networkError": "Erreur réseau : le commentaire n'a pas été supprimé.",
+      "refused": "Le commentaire n'a pas pu être supprimé. Réessayez plus tard."
+    },
+    "composer": {
+      "title": {
+        "write": "Votre commentaire",
+        "edit": "Modifier votre commentaire"
+      },
+      "placeholder": "Une astuce, un résultat, une question…",
+      "publish": "Publier",
+      "networkError": {
+        "write": "Erreur réseau : votre commentaire n'est pas parti.",
+        "reply": "Erreur réseau : votre réponse n'est pas partie.",
+        "edit": "Erreur réseau : vos modifications ne sont pas enregistrées."
+      },
+      "refused": {
+        "write": "Votre commentaire n'a pas pu être publié. Réessayez plus tard.",
+        "reply": "Votre réponse n'a pas pu être publiée. Réessayez plus tard.",
+        "edit": "Vos modifications n'ont pas pu être enregistrées. Réessayez plus tard."
+      },
+      "gone": {
+        "reply": "Ce commentaire vient d'être supprimé : votre réponse ne peut plus être publiée.",
+        "edit": "Votre commentaire a déjà été supprimé."
+      },
+      "banned": "Votre compte ne peut plus publier de commentaire.",
+      "kept": "Votre texte est gardé."
+    }
   },
   "commentHub": {
     "eyebrow": "Vos contributions",

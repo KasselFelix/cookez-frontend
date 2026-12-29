@@ -8,7 +8,7 @@ import { useTheme } from '../../contexts/ThemeProvider';
  * FloatingFAB
  * Bottom-right floating action button — primary entry point to comment composer.
  */
-export default function FloatingFAB({ onPress, accessibilityLabel = 'Add a comment' }) {
+export default function FloatingFAB({ onPress, accessibilityLabel }) {
   const css = useTheme();
   const styles = makeStyles(css);
 

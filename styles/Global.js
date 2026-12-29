@@ -362,6 +362,10 @@ const flow = {
   // Icon of a disabled + / » button. The button keeps its background, which
   // is dark in every theme, so a faded white reads as "off" in all of them.
   actionIconDisabled: 'rgba(255,255,255,0.35)',
+  // Main button of a sheet: the action colours, except in dark, where they are
+  // those of the sheet itself.
+  sheetActionBg: palette.primary800,
+  sheetActionText: palette.white,
   clearIcon: palette.error, // "clear all" cross in the Recap header
   shutterBg: palette.primary800, // Kickoff shutter, same family as the actions
   shutterRing: palette.white,

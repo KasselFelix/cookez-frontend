@@ -1,7 +1,8 @@
 // The comments on the screen of a recipe: the threads show what the store
 // holds, and each action goes where the screen sends it.
 import React from 'react';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import AuthGateProvider from '../../contexts/AuthGateProvider';
 import RecipeScreen from '../../screens/RecipeScreen';
@@ -9,6 +10,8 @@ import { makeRecipeState } from '../factories/recipe';
 import { makeLoggedOutUserState, makeUserState } from '../factories/user';
 import { renderWithProviders } from '../helpers/renderWithProviders';
 import { makeResponse } from '../mocks/api';
+
+jest.mock('@gorhom/bottom-sheet', () => require('../helpers/movingBottomSheet'));
 
 const comment = (_id, overrides = {}) => ({
   _id,
@@ -66,6 +69,7 @@ async function openRecipe({ shown = recipe, user = makeUserState(), routes = {} 
   );
   return { navigation, store };
 }
+const FIELD = 'A tip, a result, a question…';
 const press = (name) => fireEvent.press(screen.getByRole('button', { name }));
 const calls = (route) => global.fetch.mock.calls.filter(([url]) => String(url).includes(route));
 
@@ -108,6 +112,62 @@ describe('RecipeScreen comments', () => {
       'message c1',
       'message c2',
     ]);
+  });
+
+  it('unfolds the thread down to the answer just published', async () => {
+    const mine = comment('r2', { parent: 'c1', username: 'testuser', message: 'Thanks' });
+    await openRecipe({
+      routes: {
+        '/comments/add': () => Promise.resolve(makeResponse({ result: true, comment: mine })),
+      },
+    });
+    await press('Reply to chef');
+    await fireEvent.changeText(screen.getByPlaceholderText(FIELD), 'Thanks');
+    await press('Post');
+
+    expect(await screen.findByText('Thanks')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Comments (4)' })).toBeTruthy();
+    expect(JSON.parse(calls('/comments/add')[0][1].body)).toMatchObject({ replyTo: 'c1' });
+  });
+
+  // The detail replaces the comments only: its ingredients could come without
+  // the marks of my allergies.
+  it('takes the comments again when the one answered is gone', async () => {
+    const left = recipe.comments.filter(({ _id }) => _id === 'c2');
+    const { store } = await openRecipe({
+      routes: {
+        '/comments/add': () =>
+          Promise.resolve(
+            makeResponse({ result: false, error: 'Comment not found' }, { status: 404, ok: false }),
+          ),
+        '/recipes/detail/': () =>
+          Promise.resolve(
+            makeResponse({ result: true, recipe: { _id: 'r1', ingredients: [], comments: left } }),
+          ),
+      },
+    });
+    const { ingredients } = store.getState().recipe.value[0];
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    await press('Reply to chef');
+    await fireEvent.changeText(screen.getByPlaceholderText(FIELD), 'Thanks');
+    await press('Post');
+
+    expect(await screen.findByRole('header', { name: 'Comments (1)' })).toBeTruthy();
+    expect(screen.getByText(/your reply can no longer be posted/)).toBeTruthy();
+    expect(store.getState().recipe.value[0].ingredients).toBe(ingredients);
+  });
+
+  it('deletes my comment after a confirmation', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await openRecipe();
+    await press('Options for your comment');
+    await press('Delete');
+    const [, , [, confirm]] = alert.mock.lastCall;
+    await act(async () => confirm.onPress());
+
+    expect(calls('/comments/delete/c2')).toHaveLength(1);
+    expect(screen.getByRole('header', { name: 'Comments (2)' })).toBeTruthy();
+    expect(screen.queryByText('message c2')).toBeNull();
   });
 
   it('invites a guest to sign up instead of voting', async () => {

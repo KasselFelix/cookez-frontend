@@ -200,6 +200,8 @@ const flow = {
   actionBg: palette.neutral900,
   actionIcon: palette.accent500,
   actionText: palette.accent500,
+  sheetActionBg: palette.neutral900,
+  sheetActionText: palette.accent500,
   clearIcon: palette.error, // 3.8:1 or more on actionBg
   shutterBg: palette.neutral900, // same ink as + and »
   shutterRing: palette.accent500,
