@@ -14,6 +14,7 @@ import { makeRecipeState } from '../../factories/recipe';
 import { makeLoggedOutUserState, makeUserState } from '../../factories/user';
 import { fakeBackButton } from '../../helpers/backButton';
 import { contrastRatio } from '../../helpers/colorDistance';
+import { holdMoves } from '../../helpers/movingBottomSheet';
 import { requireCompiled } from '../../helpers/reactCompiler';
 import { renderWithProviders } from '../../helpers/renderWithProviders';
 import { makeResponse, mockFetchError, mockFetchJson } from '../../mocks/api';
@@ -260,6 +261,24 @@ describe.each([
       expect(screen.getByText(/Your text is kept/)).toBeTruthy();
       expect(button('Post')).toBeEnabled();
     });
+  });
+
+  // Under the finger that closes it, nobody reads what the sheet says.
+  it('says a refusal in a toast from the moment it starts to close', async () => {
+    const { answer } = holdAnswer();
+    const { write } = await render();
+    await write();
+    await type('Great dish');
+    await press('Post');
+    const arrive = holdMoves();
+    await press('Close');
+    const onItsWay = field();
+    await answer({ result: false, error: 'Internal server error' }, { status: 500, ok: false });
+    await act(async () => arrive());
+
+    expect(onItsWay).not.toBeNull();
+    expect(field()).toBeNull();
+    expect(screen.getByTestId('toast')).toHaveTextContent(/could not be posted/);
   });
 
   it('shows the comment on its way when it opens again', async () => {

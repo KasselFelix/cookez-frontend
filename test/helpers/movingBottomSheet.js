@@ -26,6 +26,19 @@ class MovingBottomSheet extends React.Component {
   }
 }
 
+// Keeps the modal sheets on their way, until the function it returns is called.
+let arrival = null;
+function holdMoves() {
+  let arrive;
+  arrival = new Promise((resolve) => {
+    arrive = resolve;
+  });
+  return () => {
+    arrival = null;
+    arrive();
+  };
+}
+
 // Closed until present(). The library moves it from the UI thread: it tells
 // onAnimate after the call, and only of an index it is not already on, then
 // arrives, and tells onDismiss once closed. Opened again while it closes, it
@@ -41,7 +54,7 @@ class MovingBottomSheetModal extends React.Component {
     await null;
     if (index === this.state.index) return;
     this.props.onAnimate?.(this.state.index, index);
-    await null;
+    await arrival;
     if (index !== this.target) return;
     this.props.animatedIndex?.set(index);
     this.setState({ index });
@@ -66,4 +79,5 @@ module.exports = {
   ...officialMock,
   default: MovingBottomSheet,
   BottomSheetModal: MovingBottomSheetModal,
+  holdMoves,
 };

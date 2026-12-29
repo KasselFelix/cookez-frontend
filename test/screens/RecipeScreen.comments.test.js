@@ -134,6 +134,7 @@ describe('RecipeScreen comments', () => {
   // the marks of my allergies.
   it('takes the comments again when the one answered is gone', async () => {
     const left = recipe.comments.filter(({ _id }) => _id === 'c2');
+    const other = recipe.ingredients.map((row) => ({ ...row, quantity: 1 }));
     const { store } = await openRecipe({
       routes: {
         '/comments/add': () =>
@@ -142,7 +143,10 @@ describe('RecipeScreen comments', () => {
           ),
         '/recipes/detail/': () =>
           Promise.resolve(
-            makeResponse({ result: true, recipe: { _id: 'r1', ingredients: [], comments: left } }),
+            makeResponse({
+              result: true,
+              recipe: { ...recipe, ingredients: other, comments: left },
+            }),
           ),
       },
     });
