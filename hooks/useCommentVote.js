@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useStore } from 'react-redux';
 
 import { useAuthGate } from '../contexts/AuthGateProvider';
 import { downvoteComment, upvoteComment } from '../modules/commentsApi';
@@ -15,7 +15,7 @@ import { setCommentVote } from '../reducers/user';
  * @returns {(comment: object, direction: 'up' | 'down') => Promise<void>}
  */
 export default function useCommentVote(recipeId) {
-  const token = useSelector((state) => state.user.value.token);
+  const store = useStore();
   const dispatch = useDispatch();
   const { requireAuth } = useAuthGate();
 
@@ -23,12 +23,15 @@ export default function useCommentVote(recipeId) {
     if (!requireAuth('comment_vote')) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     const commentId = comment._id;
+    const { token } = store.getState().user.value;
     const send = direction === 'up' ? upvoteComment : downvoteComment;
     const data = await send({ token, commentId }).catch((error) => {
       console.error('Comment vote failed', error);
       return null;
     });
     if (data?.result !== true) return;
+    // Signed out since: the vote is not the next account's.
+    if (store.getState().user.value.token !== token) return;
     dispatch(setCommentVote({ commentId, vote: voteFromResponse(data) }));
     if (data.comment) {
       dispatch(updateCommentVotes({ recipeId, commentId, comment: data.comment }));

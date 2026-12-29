@@ -7,10 +7,11 @@ import { act, screen } from '@testing-library/react-native';
 
 import AuthGateProvider from '../../contexts/AuthGateProvider';
 import useCommentVote from '../../hooks/useCommentVote';
+import { addUserToStore } from '../../reducers/user';
 import { makeRecipeState } from '../factories/recipe';
 import { makeLoggedOutUserState, makeUserState } from '../factories/user';
 import { renderWithProviders } from '../helpers/renderWithProviders';
-import { mockFetchError, mockFetchJson } from '../mocks/api';
+import { makeResponse, mockFetchError, mockFetchJson } from '../mocks/api';
 
 const comment = { _id: 'c1', username: 'chef', message: 'Tasty', upCount: 0, downCount: 0 };
 
@@ -34,6 +35,7 @@ async function setUp(user = makeUserState()) {
     },
   );
   return {
+    store,
     vote: (direction) => act(() => vote(comment, direction)),
     stored: () => store.getState().recipe.value[0].comments[0],
     myVotes: () => store.getState().user.value.commentVotes,
@@ -90,6 +92,18 @@ describe('useCommentVote', () => {
     expect(stored()).toBe(comment);
     expect(myVotes()).toBeUndefined();
     error.mockRestore();
+  });
+
+  it('gives nothing to the next account when the answer comes late', async () => {
+    const { store, vote, stored, myVotes } = await setUp();
+    let answer;
+    global.fetch.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    const voted = vote('up');
+    await act(async () => store.dispatch(addUserToStore({ username: 'ben', token: 'other' })));
+    answer(makeResponse({ result: true, upVote: true, downVote: false, comment }));
+    await voted;
+    expect(myVotes()).toBeUndefined();
+    expect(stored()).toBe(comment);
   });
 
   it('invites a guest to sign up instead of voting', async () => {
