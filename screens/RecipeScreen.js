@@ -14,6 +14,7 @@ import {
 import * as Animatable from 'react-native-animatable';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shallowEqual, useDispatch, useSelector } from 'react-redux';
 import { setRecipeDetail, updateRecipeVote } from '../reducers/recipe';
 import { setRecipeVote, toggleFavorite } from '../reducers/user';
@@ -37,11 +38,11 @@ import { convertToBaseUnit } from '../modules/unitConversion';
 // COMPONENTS
 import { useAuthGate } from '../contexts/AuthGateProvider';
 import HeroImageParallax from '../components/recipe/HeroImageParallax';
-import StickyHeader from '../components/recipe/StickyHeader';
+import StickyHeader, { STICKY_HEADER_HEIGHT } from '../components/recipe/StickyHeader';
 import ActionRow from '../components/recipe/ActionRow';
 import CommentsSection from '../components/recipe/CommentsSection';
 import CommentSheet from '../components/recipe/CommentSheet';
-import FloatingFAB from '../components/recipe/FloatingFAB';
+import FloatingFAB, { FAB_ROOM } from '../components/recipe/FloatingFAB';
 import ServingsStepper from '../components/recipeFilters/ServingsStepper';
 import NutritionPill from '../components/recipe/NutritionPill';
 import NutritionSheet from '../components/recipe/NutritionSheet';
@@ -51,6 +52,7 @@ import SeasonalBadge from '../components/result/SeasonalBadge';
 import RecipeVideoButton from '../components/recipe/RecipeVideoButton';
 import { hasDuration } from '../modules/recipeDuration';
 import useCommentVote from '../hooks/useCommentVote';
+import useScrollToLine from '../hooks/useScrollToLine';
 import { navigateToProfile } from '../modules/profileNavigation';
 import { resolveRecipeImageSource } from '../modules/recipeImage';
 import { resolveVideoUrl } from '../modules/recipeVideo';
@@ -196,7 +198,7 @@ export default function RecipeScreen({ route, navigation }) {
   const [starNote, setStarNote] = useState(0);
 
   const commentSheet = useRef(null);
-  // The comment just published: its thread unfolds up to it.
+  // The comment just published, until the screen has gone to it.
   const [publishedId, setPublishedId] = useState(null);
   const nutritionSheetRef = useRef(null);
   const animatableModalRef = useRef(null);
@@ -253,6 +255,12 @@ export default function RecipeScreen({ route, navigation }) {
     onScroll: (e) => {
       scrollY.value = e.contentOffset.y;
     },
+  });
+  const insets = useSafeAreaInsets();
+  const { scrollView, scrollToLine } = useScrollToLine({
+    scrollY,
+    top: insets.top + STICKY_HEADER_HEIGHT,
+    bottom: FAB_ROOM,
   });
 
   // Vote — fire-and-forget API → updates Redux on success
@@ -498,6 +506,7 @@ export default function RecipeScreen({ route, navigation }) {
     <GestureHandlerRootView testID="recipe-screen" style={styles.root}>
       <View style={styles.container}>
         <Animated.ScrollView
+          ref={scrollView}
           onScroll={scrollHandler}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
@@ -628,6 +637,10 @@ export default function RecipeScreen({ route, navigation }) {
             }
             // Loading the comments sorts them again: it finds its place after.
             revealId={isLoadingDetail ? null : publishedId}
+            onReveal={(line) => {
+              setPublishedId(null);
+              scrollToLine(line);
+            }}
           />
         </Animated.ScrollView>
 

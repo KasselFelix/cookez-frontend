@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useEffectEvent, useRef } from 'react';
 import { Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ArrowRight, Ellipsis, ThumbsDown, ThumbsUp } from 'lucide-react-native';
 import { useSelector } from 'react-redux';
@@ -33,9 +33,11 @@ const MENU_ICON = 20;
  *   onVote: (comment: object, direction: 'up' | 'down') => void,
  *   onReply?: (comment: object) => void,
  *   onOpenMenu?: (comment: object) => void,
+ *   onReveal?: (line: object) => void,
  * }} props `comment` as the API sends it, votes in either shape
  *   (modules/commentVotes.js); `user` is `state.user.value`; the menu is on my
- *   own comments only
+ *   own comments only; `onReveal`, for the comment to bring on screen: is given
+ *   its line, once there
  */
 export default function CommentCard({
   comment,
@@ -45,10 +47,17 @@ export default function CommentCard({
   onVote,
   onReply,
   onOpenMenu,
+  onReveal,
 }) {
   const css = useTheme();
   const styles = makeStyles(css);
   const t = useT();
+  const line = useRef(null);
+  const isRevealed = Boolean(onReveal);
+  const reveal = useEffectEvent(() => onReveal(line.current));
+  useEffect(() => {
+    if (isRevealed) reveal();
+  }, [isRevealed]);
   const lang = resolveLocale(useSelector((state) => state?.locale?.value?.lang ?? 'system'));
 
   const { username, replyTo } = comment;
@@ -95,7 +104,11 @@ export default function CommentCard({
   };
 
   return (
-    <View testID={`comment-${comment._id}`} style={[styles.row, isReply && styles.replyRow]}>
+    <View
+      ref={line}
+      testID={`comment-${comment._id}`}
+      style={[styles.row, isReply && styles.replyRow]}
+    >
       {/* The name next to it is the same button for a screen reader. */}
       <Pressable
         testID={`comment-photo-${comment._id}`}

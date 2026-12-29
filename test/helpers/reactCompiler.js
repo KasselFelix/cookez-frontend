@@ -5,7 +5,6 @@
 // module constant, a value memoised on too few dependencies) passes the usual
 // tests. Render the returned exports to test the code the app actually runs.
 import path from 'node:path';
-import Module from 'node:module';
 import { transformFileSync, transformSync } from '@babel/core';
 
 const METRO_CALLER = {
@@ -34,13 +33,14 @@ export function requireCompiled(file) {
   if (!code.includes('react/compiler-runtime')) {
     throw new Error(`React Compiler did not compile ${file}`);
   }
-  const mod = new Module(file, module);
-  mod.filename = file;
-  mod.paths = Module._nodeModulePaths(path.dirname(file));
   // The module's own imports go through Jest's registry, so it shares the
   // store's react-redux, the i18n singleton and the mocks with the test.
-  mod.require = (request) =>
+  const load = (request) =>
     request.startsWith('.') ? require(path.resolve(path.dirname(file), request)) : require(request);
-  mod._compile(code, file);
+  const mod = { exports: {} };
+  // A function of the test, so that it has its globals: what `Module` compiles
+  // runs outside of Jest, where requestAnimationFrame does not exist.
+  const run = new Function('module', 'exports', 'require', `${code}\n//# sourceURL=${file}`);
+  run(mod, mod.exports, load);
   return mod.exports;
 }

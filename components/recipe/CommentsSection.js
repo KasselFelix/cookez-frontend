@@ -8,6 +8,7 @@ import useCommentThreads from '../../hooks/useCommentThreads';
 import useT from '../../i18n/useT';
 import { areCommentsLoaded } from '../../modules/commentThreads';
 import CommentThread from './CommentThread';
+import { FAB_ROOM } from './FloatingFAB';
 import { MAIN } from './commentGeometry';
 
 /**
@@ -26,9 +27,11 @@ import { MAIN } from './commentGeometry';
  *   onReply?: (comment: object) => void,
  *   onOpenMenu?: (comment: object, replyCount: number) => void,
  *   revealId?: string | null,
+ *   onReveal?: (line: object) => void,
  * }} props `comments` is the flat list of the store; `isLoading` while the
  *   recipe that brings them is on its way, `onRetry` asks for it again;
- *   `revealId`: a comment to unfold the list up to
+ *   `revealId`: a comment to unfold the list up to, `onReveal` is then given
+ *   its line
  */
 export default function CommentsSection({
   comments,
@@ -41,6 +44,7 @@ export default function CommentsSection({
   onReply,
   onOpenMenu,
   revealId = null,
+  onReveal,
 }) {
   const css = useTheme();
   const styles = makeStyles(css);
@@ -108,6 +112,8 @@ export default function CommentsSection({
                 onVote={onVote}
                 onReply={onReply}
                 onOpenMenu={onOpenMenu}
+                revealId={revealId}
+                onReveal={onReveal}
               />
             </React.Fragment>
           );
@@ -153,8 +159,7 @@ const makeStyles = (css) =>
       marginTop: css.spacing.xl,
       paddingTop: css.spacing.lg,
       paddingHorizontal: css.spacing.md,
-      // The last line stops above the "+" button of the recipe.
-      paddingBottom: 112,
+      paddingBottom: FAB_ROOM,
       borderTopLeftRadius: css.radius.card,
       borderTopRightRadius: css.radius.card,
       backgroundColor: css.surface.comment,

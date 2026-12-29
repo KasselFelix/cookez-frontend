@@ -1,7 +1,7 @@
 // The comments on the screen of a recipe: the threads show what the store
 // holds, and each action goes where the screen sends it.
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import AuthGateProvider from '../../contexts/AuthGateProvider';
@@ -135,6 +135,51 @@ describe('RecipeScreen comments', () => {
     expect(await screen.findByText('Thanks')).toBeTruthy();
     expect(screen.getByRole('header', { name: 'Comments (4)' })).toBeTruthy();
     expect(JSON.parse(calls('/comments/add')[0][1].body)).toMatchObject({ replyTo: 'c1' });
+  });
+
+  describe('goes to the comment just published', () => {
+    // Every line of the page stands far below what is on screen.
+    const LINES = { 'comment-r2': 5000, 'comment-c9': 3000 };
+    let scrollTo;
+    beforeEach(() => {
+      scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
+      jest.spyOn(ScrollView.prototype, 'getInnerViewRef').mockReturnValue({});
+      jest.spyOn(View.prototype, 'measureLayout').mockImplementation(function measure(_page, give) {
+        give(0, LINES[this.props.testID], 300, 80);
+      });
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    const publish = async (opener, given) => {
+      await openRecipe({
+        routes: {
+          '/comments/add': () => Promise.resolve(makeResponse({ result: true, comment: given })),
+        },
+      });
+      await fireEvent.press(screen.getAllByRole('button', { name: opener })[0]);
+      await fireEvent.changeText(screen.getByPlaceholderText(FIELD), given.message);
+      await press('Post');
+      await waitFor(() => expect(scrollTo).toHaveBeenCalled());
+      return scrollTo.mock.calls;
+    };
+
+    it('from the top of the recipe', async () => {
+      const mine = comment('c9', { username: 'testuser', message: 'Mine' });
+      const [[{ y }]] = await publish('Add a comment', mine);
+      expect(y).toBeGreaterThan(2000);
+      expect(y).toBeLessThan(3000);
+    });
+
+    it('in its thread, and once: it can be folded and unfolded', async () => {
+      const mine = comment('r2', { parent: 'c1', username: 'testuser', message: 'Thanks' });
+      const calls = await publish('Reply to chef', mine);
+      expect(calls[0][0].y).toBeGreaterThan(4000);
+      await press('Hide the replies');
+      await press('View 2 replies');
+      expect(screen.getByText('Thanks')).toBeTruthy();
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(calls).toHaveLength(1);
+    });
   });
 
   // The detail replaces the comments only: its ingredients could come without

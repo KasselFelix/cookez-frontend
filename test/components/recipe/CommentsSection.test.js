@@ -211,6 +211,28 @@ describe('CommentsSection, a comment to show', () => {
     expect(messages()).toHaveLength(5);
   });
 
+  it.each([
+    ['a comment', 'c5'],
+    ['a reply', 'r12'],
+  ])('gives the line of %s, once', async (_label, revealId) => {
+    const onReveal = jest.fn();
+    const { update } = await renderSection(list, { revealId, onReveal });
+    expect(onReveal).toHaveBeenCalledTimes(1);
+    expect(onReveal.mock.calls[0][0].props.testID).toBe(`comment-${revealId}`);
+
+    const another = jest.fn();
+    await update(list, { revealId, onReveal: another });
+    expect(another).not.toHaveBeenCalled();
+  });
+
+  it('gives the line of a comment already there', async () => {
+    const onReveal = jest.fn();
+    const { update } = await renderSection(list, { onReveal });
+    expect(onReveal).not.toHaveBeenCalled();
+    await update(list, { revealId: 'c1', onReveal });
+    expect(onReveal.mock.calls[0][0].props.testID).toBe('comment-c1');
+  });
+
   it('folds nothing of what is open', async () => {
     const { update } = await renderSection(list);
     await press('View more comments');

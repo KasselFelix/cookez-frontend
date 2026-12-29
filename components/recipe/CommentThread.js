@@ -23,8 +23,11 @@ import { MAIN, REPLY } from './commentGeometry';
  *   onVote: (comment: object, direction: 'up' | 'down') => void,
  *   onReply?: (comment: object) => void,
  *   onOpenMenu?: (comment: object, replyCount: number) => void,
+ *   revealId?: string | null,
+ *   onReveal?: (line: object) => void,
  * }} props `repliesShown`: 0 while the thread is folded; `replyCount`: how many
- *   replies would go with the comment
+ *   replies would go with the comment; `onReveal` is given the line of the
+ *   comment `revealId`
  */
 export default function CommentThread({
   thread,
@@ -36,6 +39,8 @@ export default function CommentThread({
   onVote,
   onReply,
   onOpenMenu,
+  revealId = null,
+  onReveal,
 }) {
   const css = useTheme();
   const styles = makeStyles(css);
@@ -46,10 +51,12 @@ export default function CommentThread({
   const hidden = replies.length - visible.length;
   const isOpen = visible.length > 0;
   const row = { user, onOpenProfile, onVote, onReply };
+  const isToReveal = ({ _id }) => revealId != null && String(_id) === String(revealId);
   const main = (
     <CommentCard
       comment={comment}
       onOpenMenu={onOpenMenu && (() => onOpenMenu(comment, replies.length))}
+      onReveal={isToReveal(comment) ? onReveal : undefined}
       {...row}
     />
   );
@@ -85,6 +92,7 @@ export default function CommentThread({
               comment={reply}
               isReply
               onOpenMenu={onOpenMenu && (() => onOpenMenu(reply, 0))}
+              onReveal={isToReveal(reply) ? onReveal : undefined}
               {...row}
             />
           </View>
