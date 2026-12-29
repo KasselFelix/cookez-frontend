@@ -4,6 +4,7 @@
 import addressIp from './addressIp';
 import { authHeaders, jsonAuthHeaders } from './authHeaders';
 import { guardSession } from './sessionExpiry';
+import { withTimeout } from './withTimeout';
 
 /** `error` of a call about a comment deleted since, or whose thread was. */
 export const COMMENT_GONE = 'Comment not found';
@@ -21,11 +22,13 @@ let answered = 0;
  */
 export const answeredCommentCalls = () => answered;
 
-async function read(res) {
-  const data = await res.json();
-  answered += 1;
-  return data;
-}
+const answerTo = (request) =>
+  withTimeout(async (signal) => {
+    const res = await request(signal);
+    const data = await res.json();
+    answered += 1;
+    return data;
+  });
 
 /**
  * POST /comments/add: a comment on a recipe, or the answer to one.
@@ -38,16 +41,18 @@ async function read(res) {
  * }} call `replyTo`: the id of the comment answered, a reply included
  * @returns {Promise<object>} `{ result, comment }`
  */
-export async function addComment({ token, recipeId, message, replyTo }) {
-  const res = await guardSession(
-    token,
-    fetch(`${addressIp}/comments/add`, {
-      method: 'POST',
-      headers: jsonAuthHeaders(token),
-      body: JSON.stringify({ message, recipe: recipeId, replyTo }),
-    }),
+export function addComment({ token, recipeId, message, replyTo }) {
+  return answerTo((signal) =>
+    guardSession(
+      token,
+      fetch(`${addressIp}/comments/add`, {
+        method: 'POST',
+        headers: jsonAuthHeaders(token),
+        body: JSON.stringify({ message, recipe: recipeId, replyTo }),
+        signal,
+      }),
+    ),
   );
-  return read(res);
 }
 
 /**
@@ -56,16 +61,18 @@ export async function addComment({ token, recipeId, message, replyTo }) {
  * @param {{ token: string, commentId: string, message: string }} call
  * @returns {Promise<object>} `{ result, comment }`
  */
-export async function editComment({ token, commentId, message }) {
-  const res = await guardSession(
-    token,
-    fetch(`${addressIp}/comments/update/${commentId}`, {
-      method: 'PUT',
-      headers: jsonAuthHeaders(token),
-      body: JSON.stringify({ message }),
-    }),
+export function editComment({ token, commentId, message }) {
+  return answerTo((signal) =>
+    guardSession(
+      token,
+      fetch(`${addressIp}/comments/update/${commentId}`, {
+        method: 'PUT',
+        headers: jsonAuthHeaders(token),
+        body: JSON.stringify({ message }),
+        signal,
+      }),
+    ),
   );
-  return read(res);
 }
 
 /**
@@ -75,15 +82,17 @@ export async function editComment({ token, commentId, message }) {
  * @param {{ token: string, commentId: string }} call
  * @returns {Promise<object>} `{ result, commentId }`
  */
-export async function removeComment({ token, commentId }) {
-  const res = await guardSession(
-    token,
-    fetch(`${addressIp}/comments/delete/${commentId}`, {
-      method: 'DELETE',
-      headers: authHeaders(token),
-    }),
+export function removeComment({ token, commentId }) {
+  return answerTo((signal) =>
+    guardSession(
+      token,
+      fetch(`${addressIp}/comments/delete/${commentId}`, {
+        method: 'DELETE',
+        headers: authHeaders(token),
+        signal,
+      }),
+    ),
   );
-  return read(res);
 }
 
 /**
@@ -92,27 +101,31 @@ export async function removeComment({ token, commentId }) {
  * @param {{ token: string, commentId: string }} call
  * @returns {Promise<object>} `{ result, upVote, downVote, comment }`
  */
-export async function upvoteComment({ token, commentId }) {
-  const res = await guardSession(
-    token,
-    fetch(`${addressIp}/comments/upvote`, {
-      method: 'POST',
-      headers: jsonAuthHeaders(token),
-      body: JSON.stringify({ _id: commentId }),
-    }),
+export function upvoteComment({ token, commentId }) {
+  return answerTo((signal) =>
+    guardSession(
+      token,
+      fetch(`${addressIp}/comments/upvote`, {
+        method: 'POST',
+        headers: jsonAuthHeaders(token),
+        body: JSON.stringify({ _id: commentId }),
+        signal,
+      }),
+    ),
   );
-  return read(res);
 }
 
 /** POST /comments/downvote, same call and answer as `upvoteComment`. */
-export async function downvoteComment({ token, commentId }) {
-  const res = await guardSession(
-    token,
-    fetch(`${addressIp}/comments/downvote`, {
-      method: 'POST',
-      headers: jsonAuthHeaders(token),
-      body: JSON.stringify({ _id: commentId }),
-    }),
+export function downvoteComment({ token, commentId }) {
+  return answerTo((signal) =>
+    guardSession(
+      token,
+      fetch(`${addressIp}/comments/downvote`, {
+        method: 'POST',
+        headers: jsonAuthHeaders(token),
+        body: JSON.stringify({ _id: commentId }),
+        signal,
+      }),
+    ),
   );
-  return read(res);
 }

@@ -7,7 +7,7 @@ import {
   BottomSheetScrollView,
 } from '@gorhom/bottom-sheet';
 import * as Haptics from 'expo-haptics';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useSelector, useStore } from 'react-redux';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuthGate } from '../../contexts/AuthGateProvider';
@@ -15,13 +15,8 @@ import { useTheme } from '../../contexts/ThemeProvider';
 import { useToast } from '../../contexts/ToastProvider';
 import useSheetBackButton from '../../hooks/useSheetBackButton';
 import useT from '../../i18n/useT';
-import {
-  COMMENT_GONE,
-  USER_BANNED,
-  addComment,
-  editComment,
-  removeComment,
-} from '../../modules/commentsApi';
+import commentPublisher from '../../modules/commentPublisher';
+import { COMMENT_GONE, USER_BANNED, editComment, removeComment } from '../../modules/commentsApi';
 import { addCommentToRecipe, deleteComment, updateCommentMessage } from '../../reducers/recipe';
 import CommentComposer from './CommentComposer';
 import CommentMenu from './CommentMenu';
@@ -60,7 +55,8 @@ export default function CommentSheet({ ref }) {
   const t = useT();
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch();
-  const token = useSelector((state) => state.user.value.token);
+  const store = useStore();
+  const { token, username } = useSelector((state) => state.user.value);
   const { requireAuth } = useAuthGate();
   const { show: showToast } = useToast();
 
@@ -76,16 +72,20 @@ export default function CommentSheet({ ref }) {
   // is still open. It counts as closed as soon as it starts to close.
   const latest = useRef({});
   const isOpen = useRef(false);
-  // The texts not published yet: { text, isSending, error }, by draftKey().
+  // The texts not published yet, by draftKey(): { text, isSending, error }, and
+  // `attempt`, which sends them and remembers the attempts made (attemptFor).
   const drafts = useRef(new Map());
 
   const open = (next) => {
     const key = draftKey(next);
-    const text = next.view === 'edit' ? next.comment.message : '';
+    const { text, isSending, error } = {
+      text: next.view === 'edit' ? next.comment.message : '',
+      ...drafts.current.get(key),
+    };
     latest.current = { ...next, key };
     isOpen.current = true;
     openings.current += 1;
-    setShown({ text, ...drafts.current.get(key), ...next, key, opening: openings.current });
+    setShown({ ...next, key, text, isSending, error, opening: openings.current });
     sheet.current?.present();
   };
   const close = () => sheet.current?.close();
@@ -107,7 +107,8 @@ export default function CommentSheet({ ref }) {
   // was sent and refused.
   const keepTyped = (text) => {
     const { view, key } = shown;
-    if (view !== 'edit' || drafts.current.has(key)) drafts.current.set(key, { text });
+    const draft = drafts.current.get(key);
+    if (view !== 'edit' || draft) drafts.current.set(key, { text, attempt: draft?.attempt });
   };
 
   const reasonOf = (view, data) => {
@@ -117,21 +118,22 @@ export default function CommentSheet({ ref }) {
     return t(`comments.composer.refused.${view}`);
   };
 
+  const attemptFor = ({ view, recipeId, comment }) => {
+    if (view === 'edit') return (attempt) => editComment({ ...attempt, commentId: comment._id });
+    const recipe = store.getState().recipe.value.find(({ _id }) => _id === recipeId);
+    return commentPublisher({ recipeId, target: comment, comments: recipe?.comments });
+  };
+
   const send = async (text) => {
     const { key, view, recipeId, comment } = shown;
     // Read here and not from `shown`: two quick taps come before it changes.
-    if (drafts.current.get(key)?.isSending) return;
-    drafts.current.set(key, { text, isSending: true });
+    const draft = drafts.current.get(key);
+    if (draft?.isSending) return;
+    const attempt = draft?.attempt ?? attemptFor(shown);
+    drafts.current.set(key, { text, attempt, isSending: true });
     setShown((now) => ({ ...now, isSending: true, error: null }));
 
-    const data =
-      view === 'edit'
-        ? await editComment({ token, commentId: comment._id, message: text }).catch(
-            logFailure('edit'),
-          )
-        : await addComment({ token, recipeId, message: text, replyTo: comment?._id }).catch(
-            logFailure('publication'),
-          );
+    const data = await attempt({ token, username, message: text }).catch(logFailure(view));
 
     const isShown = latest.current.key === key;
     // Its recipe may have been left and opened again since: the last one to ask.
@@ -152,7 +154,7 @@ export default function CommentSheet({ ref }) {
     }
 
     const error = reasonOf(view, data);
-    drafts.current.set(key, { text, error });
+    drafts.current.set(key, { text, attempt, error });
     if (isShown) setShown((now) => ({ ...now, isSending: false, error }));
     if (!isShown || !isOpen.current) showToast({ type: 'error', message: error });
     if (data?.error === COMMENT_GONE) onGone?.();

@@ -174,6 +174,9 @@ describe.each([
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
+  // The comments of the recipe as the server gives them, read before a new attempt.
+  const holds = (...comments) => ({ result: true, recipe: { _id: 'r1', comments } });
+
   it('keeps the text when the network fails, then sends it', async () => {
     mockFetchError();
     const { write, messages } = await render();
@@ -184,10 +187,61 @@ describe.each([
     expect(screen.getByText(reason)).toBeTruthy();
     expect(text()).toBe('Great dish');
 
+    mockFetchJson(holds(theirs, mine, reply));
     mockFetchJson(published('Great dish'));
     await press('Post');
     expect(messages()).toContain('Great dish');
     expect(field()).toBeNull();
+  });
+
+  // The server had it: only its answer was lost.
+  const kept = (message) => comment('c9', { username: 'testuser', message });
+
+  it('publishes once a comment whose answer was lost', async () => {
+    mockFetchError();
+    const { write, messages, onPublished } = await render();
+    await write();
+    await type('Great dish');
+    await press('Post');
+
+    mockFetchJson(holds(theirs, mine, reply, kept('Great dish')));
+    await press('Post');
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(lastCall()[1]).toBe('/recipes/detail/r1');
+    expect(messages()).toEqual(['Tasty', 'Too salty', 'Use less', 'Great dish']);
+    expect(onPublished).toHaveBeenCalledWith(kept('Great dish'));
+    expect(field()).toBeNull();
+  });
+
+  it('remembers it once closed, and with another text', async () => {
+    mockFetchError();
+    const { write, messages } = await render();
+    await write();
+    await type('Great');
+    await press('Post');
+    await press('Close');
+
+    await write();
+    await type('Great dish');
+    mockFetchJson(holds(theirs, mine, reply, kept('Great')));
+    mockFetchJson({ result: true, comment: kept('Great dish') });
+    await press('Post');
+    expect(lastCall()).toEqual(['PUT', '/comments/update/c9', { message: 'Great dish' }]);
+    expect(messages()).toEqual(['Tasty', 'Too salty', 'Use less', 'Great dish']);
+  });
+
+  it('does not take an older comment of mine for it', async () => {
+    mockFetchError();
+    const { write, messages } = await render();
+    await write();
+    await type('Too salty');
+    await press('Post');
+
+    mockFetchJson(holds(theirs, mine, reply));
+    mockFetchJson(published('Too salty'));
+    await press('Post');
+    expect(lastCall()[1]).toBe('/comments/add');
+    expect(messages()).toEqual(['Tasty', 'Too salty', 'Use less', 'Too salty']);
   });
 
   it.each([
