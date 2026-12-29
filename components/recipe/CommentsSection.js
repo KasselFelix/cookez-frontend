@@ -6,6 +6,7 @@ import UserAvatar from '../profile/UserAvatar';
 import { useTheme } from '../../contexts/ThemeProvider';
 import useCommentThreads from '../../hooks/useCommentThreads';
 import useT from '../../i18n/useT';
+import { areCommentsLoaded } from '../../modules/commentThreads';
 import CommentThread from './CommentThread';
 import { MAIN } from './commentGeometry';
 
@@ -18,6 +19,7 @@ import { MAIN } from './commentGeometry';
  *   comments?: object[],
  *   user: object,
  *   isLoading?: boolean,
+ *   onRetry: () => void,
  *   onPromptCompose: () => void,
  *   onOpenProfile: (username: string) => void,
  *   onVote: (comment: object, direction: 'up' | 'down') => void,
@@ -25,13 +27,14 @@ import { MAIN } from './commentGeometry';
  *   onOpenMenu?: (comment: object, replyCount: number) => void,
  *   revealId?: string | null,
  * }} props `comments` is the flat list of the store; `isLoading` while the
- *   recipe that brings them is on its way; `revealId`: a comment to unfold the
- *   list up to
+ *   recipe that brings them is on its way, `onRetry` asks for it again;
+ *   `revealId`: a comment to unfold the list up to
  */
 export default function CommentsSection({
   comments,
   user,
   isLoading = false,
+  onRetry,
   onPromptCompose,
   onOpenProfile,
   onVote,
@@ -45,19 +48,28 @@ export default function CommentsSection({
   const { count, threads, hasMore, showMore, repliesShown, showReplies, hideReplies } =
     useCommentThreads(comments, revealId);
 
-  // A recipe opened from a profile holds bare ids, or nothing, until it is
-  // loaded: that is not a recipe without comments.
-  const isLoaded = Array.isArray(comments) && comments.every((comment) => comment?._id != null);
+  const isLoaded = areCommentsLoaded(comments);
+
+  // Below what is there already: a comment published before the others came.
+  const missing = () =>
+    isLoading ? (
+      <ActivityIndicator style={styles.loading} color={css.surface.commentLink} />
+    ) : (
+      <>
+        <Text style={styles.hint}>{t('comments.loadFailed')}</Text>
+        <TouchableOpacity
+          style={styles.retry}
+          onPress={onRetry}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+        >
+          <Text style={styles.moreText}>{t('common.retry')}</Text>
+        </TouchableOpacity>
+      </>
+    );
 
   const content = () => {
-    if (!isLoaded) {
-      return isLoading ? (
-        <ActivityIndicator style={styles.loading} color={css.surface.commentLink} />
-      ) : (
-        <Text style={styles.hint}>{t('comments.loadFailed')}</Text>
-      );
-    }
-    if (threads.length === 0) {
+    if (isLoaded && threads.length === 0) {
       return (
         <View style={styles.empty}>
           {user?.username ? (
@@ -107,6 +119,7 @@ export default function CommentsSection({
             <ChevronDown size={18} color={css.surface.commentLink} />
           </TouchableOpacity>
         ) : null}
+        {isLoaded ? null : missing()}
       </>
     );
   };
@@ -115,7 +128,7 @@ export default function CommentsSection({
     <View testID="comments-section" style={styles.zone}>
       <Text style={styles.title} accessibilityRole="header">
         {t('recipe.comments.title')}
-        {count > 0 ? ` (${count})` : ''}
+        {isLoaded && count > 0 ? ` (${count})` : ''}
       </Text>
       {content()}
     </View>
@@ -173,6 +186,12 @@ const makeStyles = (css) =>
       fontSize: css.typography.bodySmSize,
       lineHeight: css.typography.bodySmLine,
       color: css.palette.neutral700,
+    },
+    retry: {
+      alignSelf: 'flex-start',
+      justifyContent: 'center',
+      minWidth: 48,
+      minHeight: 48,
     },
     more: {
       flexDirection: 'row',

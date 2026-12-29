@@ -22,6 +22,17 @@ const scoreOf = (comment) => {
  */
 
 /**
+ * Whether the comments of a recipe are there. One opened from a profile holds
+ * bare ids, or nothing, until it is loaded: that is not a recipe without
+ * comments.
+ *
+ * @param {object[] | string[] | undefined} comments
+ * @returns {boolean}
+ */
+export const areCommentsLoaded = (comments) =>
+  Array.isArray(comments) && comments.every((comment) => comment?._id != null);
+
+/**
  * Groups the comments of a recipe by thread: main comments by score then from
  * the latest, replies from the oldest. A reply whose main comment is gone is
  * left out, in `count` too.

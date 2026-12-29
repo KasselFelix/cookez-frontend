@@ -5,6 +5,7 @@ import { Alert } from 'react-native';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import AuthGateProvider from '../../contexts/AuthGateProvider';
+import { setRecipeDetail } from '../../reducers/recipe';
 import RecipeScreen from '../../screens/RecipeScreen';
 import { makeRecipeState } from '../factories/recipe';
 import { makeLoggedOutUserState, makeUserState } from '../factories/user';
@@ -49,7 +50,13 @@ const recipe = {
 };
 
 // `routes`: answers by a part of the address; anything else answers `{ result: true }`.
-async function openRecipe({ shown = recipe, user = makeUserState(), routes = {} } = {}) {
+// `stored`: the recipes the store holds when it opens.
+async function openRecipe({
+  shown = recipe,
+  stored = [shown],
+  user = makeUserState(),
+  routes = {},
+} = {}) {
   global.fetch.mockImplementation((url) => {
     const route = Object.keys(routes).find((part) => String(url).includes(part));
     return route ? routes[route]() : Promise.resolve(makeResponse({ result: true }));
@@ -63,7 +70,7 @@ async function openRecipe({ shown = recipe, user = makeUserState(), routes = {} 
       preloadedState: {
         locale: { value: { lang: 'en' } },
         user,
-        recipe: makeRecipeState([shown]),
+        recipe: makeRecipeState(stored),
       },
     },
   );
@@ -159,6 +166,79 @@ describe('RecipeScreen comments', () => {
     expect(await screen.findByRole('header', { name: 'Comments (1)' })).toBeTruthy();
     expect(screen.getByText(/your reply can no longer be posted/)).toBeTruthy();
     expect(store.getState().recipe.value[0].ingredients).toBe(ingredients);
+  });
+
+  describe('that could not be loaded', () => {
+    const bare = { ...recipe, comments: ['c1', 'c2', 'r1'] };
+    const FAILED = 'Could not load the comments.';
+    const down = () => Promise.reject(new TypeError('Network request failed'));
+    const answers = (body) => () => Promise.resolve(makeResponse({ result: true, ...body }));
+    const loads = (comments) => answers({ recipe: { ...recipe, comments } });
+    // From the bar under the title; the "+" button has the same name.
+    const writeMine = async () => {
+      await fireEvent.press(screen.getAllByRole('button', { name: 'Add a comment' })[0]);
+      await fireEvent.changeText(screen.getByPlaceholderText(FIELD), 'Mine');
+    };
+    const mine = comment('c9', { username: 'testuser', message: 'Mine' });
+
+    beforeEach(() => jest.spyOn(console, 'error').mockImplementation(() => {}));
+    afterEach(() => console.error.mockRestore());
+
+    it('are asked for again, when I retry', async () => {
+      const routes = { '/recipes/detail/': down };
+      await openRecipe({ shown: bare, routes });
+      expect(await screen.findByText(FAILED)).toBeTruthy();
+
+      routes['/recipes/detail/'] = loads(recipe.comments);
+      await press('Retry');
+      expect(await screen.findByRole('header', { name: 'Comments (3)' })).toBeTruthy();
+      expect(calls('/recipes/detail/')).toHaveLength(2);
+      expect(screen.queryByText(FAILED)).toBeNull();
+    });
+
+    // Sorted with the others, mine comes after them: past the first three.
+    it.each([
+      ['the app knows', [bare]],
+      ['the app does not know', []],
+    ])('come with the one I publish, on a recipe %s', async (_label, stored) => {
+      const routes = { '/recipes/detail/': down, '/comments/add': answers({ comment: mine }) };
+      const { store } = await openRecipe({ shown: bare, stored, routes });
+      await screen.findByText(FAILED);
+
+      const better = [1, 2, 3, 4, 5].map((n) => comment(`b${n}`, { upCount: n }));
+      routes['/recipes/detail/'] = loads([...better, mine]);
+      await writeMine();
+      await press('Post');
+      expect(await screen.findByRole('header', { name: 'Comments (6)' })).toBeTruthy();
+      expect(screen.getByText('Mine')).toBeTruthy();
+      expect(screen.queryByText(FAILED)).toBeNull();
+      expect(store.getState().recipe.value[0]).toMatchObject({ name: 'Rice bowl' });
+    });
+
+    // The recipe came while my comment was on its way: nothing is left to load.
+    it('come before the answer to the one I publish', async () => {
+      let settle;
+      const routes = { '/recipes/detail/': down };
+      const { store } = await openRecipe({ shown: bare, routes });
+      await screen.findByText(FAILED);
+      routes['/comments/add'] = () => new Promise((resolve) => (settle = resolve));
+      await writeMine();
+      await act(async () => {
+        fireEvent.press(screen.getByRole('button', { name: 'Post' }));
+      });
+      await act(async () => store.dispatch(setRecipeDetail(recipe)));
+      await act(async () => settle(makeResponse({ result: true, comment: mine })));
+      expect(screen.getByRole('header', { name: 'Comments (4)' })).toBeTruthy();
+
+      // The next answer still unfolds its thread.
+      const answer = comment('r2', { parent: 'c1', username: 'testuser', message: 'Thanks' });
+      routes['/comments/add'] = answers({ comment: answer });
+      await press('Reply to chef');
+      await fireEvent.changeText(screen.getByPlaceholderText(FIELD), 'Thanks');
+      await press('Post');
+      expect(await screen.findByText('Thanks')).toBeTruthy();
+      expect(calls('/recipes/detail/')).toHaveLength(1);
+    });
   });
 
   it('deletes my comment after a confirmation', async () => {

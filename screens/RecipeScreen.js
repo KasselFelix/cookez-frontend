@@ -19,6 +19,7 @@ import { setRecipeDetail, updateRecipeVote } from '../reducers/recipe';
 import { setRecipeVote, toggleFavorite } from '../reducers/user';
 // MODULES
 import addressIp from '../modules/addressIp';
+import { areCommentsLoaded } from '../modules/commentThreads';
 import { userRecipeVote } from '../modules/commentVotes';
 import { enterApp, exitToHome } from '../modules/sessionNavigation';
 import { jsonAuthHeaders } from '../modules/authHeaders';
@@ -115,8 +116,13 @@ export default function RecipeScreen({ route, navigation }) {
   const isMarked = isMarkedFor(recipe, userFiltersKey);
   const needsDetail = Boolean(selectedRecipeId) && !(isRecipeComplete(recipe) && isMarked);
   const [isLoadingDetail, setIsLoadingDetail] = useState(needsDetail);
+  // One more each time it is asked for again, after a load that failed.
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (!needsDetail) return undefined;
+    if (!needsDetail) {
+      setIsLoadingDetail(false);
+      return undefined;
+    }
     const controller = new AbortController();
     setIsLoadingDetail(true);
     fetchRecipeDetail({
@@ -146,7 +152,11 @@ export default function RecipeScreen({ route, navigation }) {
     // Once per opened recipe and set of filters: a failed load is not retried
     // in a loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedRecipeId, userFiltersKey]);
+  }, [selectedRecipeId, userFiltersKey, attempt]);
+  const loadDetailAgain = () => {
+    setIsLoadingDetail(true);
+    setAttempt((count) => count + 1);
+  };
 
   // Servings local au RecipeScreen — découplé de Redux pour ne PAS
   // déclencher de re-fetch côté ResultScreen (qui a currentServings dans
@@ -323,6 +333,13 @@ export default function RecipeScreen({ route, navigation }) {
   }, [requireAuth, user.token, isFavorite, selectedRecipeId, recipe, dispatch]);
 
   const openComposer = () => commentSheet.current?.write({ recipeId: selectedRecipeId });
+
+  // Published on a recipe whose comments could not be loaded, a comment would
+  // stay alone under the message that says so.
+  const showPublished = (comment) => {
+    setPublishedId(comment._id);
+    if (!areCommentsLoaded(recipe.comments)) loadDetailAgain();
+  };
 
   // A comment answered or edited here was deleted elsewhere. Only the comments
   // are taken: the ingredients carry the marks of the user's allergies.
@@ -599,6 +616,7 @@ export default function RecipeScreen({ route, navigation }) {
             comments={recipe.comments}
             user={user}
             isLoading={isLoadingDetail}
+            onRetry={loadDetailAgain}
             onPromptCompose={openComposer}
             onOpenProfile={(username) => navigateToProfile(navigation, username, user.username)}
             onVote={voteOnComment}
@@ -608,7 +626,8 @@ export default function RecipeScreen({ route, navigation }) {
             onOpenMenu={(comment, replyCount) =>
               commentSheet.current?.openMenu({ recipeId: selectedRecipeId, comment, replyCount })
             }
-            revealId={publishedId}
+            // Loading the comments sorts them again: it finds its place after.
+            revealId={isLoadingDetail ? null : publishedId}
           />
         </Animated.ScrollView>
 
@@ -660,11 +679,7 @@ export default function RecipeScreen({ route, navigation }) {
 
         <NutritionSheet ref={nutritionSheetRef} nutritionPerServing={orderedNutrition} />
 
-        <CommentSheet
-          ref={commentSheet}
-          onPublished={(comment) => setPublishedId(comment._id)}
-          onGone={reloadComments}
-        />
+        <CommentSheet ref={commentSheet} onPublished={showPublished} onGone={reloadComments} />
       </View>
     </GestureHandlerRootView>
   );

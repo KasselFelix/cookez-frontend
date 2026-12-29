@@ -27,7 +27,12 @@ const many = (n, make) => Array.from({ length: n }, (_, i) => make(i + 1));
 const me = { username: 'alex', image: 'avatar_F2', token: 't' };
 
 async function renderSection(comments, props = {}) {
-  const actions = { onPromptCompose: jest.fn(), onOpenProfile: jest.fn(), onVote: jest.fn() };
+  const actions = {
+    onPromptCompose: jest.fn(),
+    onOpenProfile: jest.fn(),
+    onVote: jest.fn(),
+    onRetry: jest.fn(),
+  };
   const ui = (list, extra = {}) => (
     <CommentsSection comments={list} user={me} {...actions} {...props} {...extra} />
   );
@@ -201,29 +206,43 @@ describe('CommentsSection without comments', () => {
   it.each([
     ['bare ids', ['c1', 'c2']],
     ['nothing', undefined],
-  ])('waits for the recipe that holds %s, then says so if it fails', async (_label, comments) => {
-    const { update } = await renderSection(comments, { isLoading: true });
+  ])('waits for the recipe that holds %s, then offers to retry', async (_label, comments) => {
+    const { update, onRetry } = await renderSection(comments, { isLoading: true });
     expect(screen.queryByText('Be the first to comment')).toBeNull();
     expect(screen.queryByText('Could not load the comments.')).toBeNull();
 
     await update(comments, { isLoading: false });
     expect(screen.getByText('Could not load the comments.')).toBeTruthy();
+    await press('Retry');
+    expect(onRetry).toHaveBeenCalledTimes(1);
 
     await update([comment('a')], { isLoading: false });
     expect(messages()).toEqual(['message a']);
+    expect(screen.queryByText('Could not load the comments.')).toBeNull();
+  });
+
+  it('shows the comment just published among others that could not be loaded', async () => {
+    await renderSection(['c1', 'c2', comment('mine')]);
+    expect(messages()).toEqual(['message mine']);
+    expect(screen.getByText('Could not load the comments.')).toBeTruthy();
+    // How many there are is not known.
+    expect(screen.getByRole('header', { name: 'Comments' })).toBeTruthy();
   });
 });
 
 it('gives the buttons of the threads 48 in height', async () => {
-  await renderSection([
+  const minHeight = (name) =>
+    StyleSheet.flatten(screen.getByRole('button', { name }).props.style).minHeight;
+  const { update } = await renderSection([
     ...many(4, (n) => comment(`c${n}`)),
     comment('r1', { parent: 'c1' }),
     comment('r2', { parent: 'c1' }),
   ]);
-  for (const name of ['View 2 replies', 'View more comments']) {
-    const { minHeight } = StyleSheet.flatten(screen.getByRole('button', { name }).props.style);
-    expect(minHeight).toBe(48);
-  }
+  expect(minHeight('View 2 replies')).toBe(48);
+  expect(minHeight('View more comments')).toBe(48);
+
+  await update(['c1']);
+  expect(minHeight('Retry')).toBe(48);
 });
 
 // Metro compiles the hook with the React Compiler, Jest does not.
