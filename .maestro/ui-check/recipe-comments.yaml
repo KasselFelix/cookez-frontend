@@ -39,6 +39,13 @@ appId: com.v2.cookez.dev
     file: ../common/capture.yaml
     env:
       SCREEN: recipe-comments-reply
+# Beside the buttons: on Android, a tap can go through the sheet to the backdrop, which closes it.
+- tapOn:
+    id: comment-sheet
+    point: 50%,98%
+- waitForAnimationToEnd
+- assertVisible:
+    id: comment-field
 - tapOn:
     id: comment-close
 - extendedWaitUntil:

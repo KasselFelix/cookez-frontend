@@ -253,6 +253,8 @@ export default function CommentSheet({ ref, onPublished, onGone }) {
           on a small phone. "handled": a tap on a button is not spent on putting
           the keyboard away. */}
       <BottomSheetScrollView
+        testID="comment-sheet"
+        style={styles.body}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         alwaysBounceVertical={false}
@@ -269,6 +271,10 @@ const Handle = (props) => <BottomSheetHandle {...props} accessible={false} />;
 
 const makeStyles = (css) =>
   StyleSheet.create({
+    // The colour of the sheet, said again: without the gesture of its content, a
+    // tap beside a button goes through a view without a background on Android,
+    // down to the backdrop, which closes the sheet.
+    body: { backgroundColor: css.palette.surfaceCard },
     background: {
       backgroundColor: css.palette.surfaceCard,
       borderTopLeftRadius: css.radius.card,

@@ -197,9 +197,12 @@ const makeStyles = (css) =>
       width: 2,
       backgroundColor: css.border.default,
     },
+    // Android cuts a long text for a narrower ellipsis than the one of this
+    // font: without the room on the right, its last dot is clipped.
     quoteText: {
       flex: 1,
       paddingTop: 4,
+      paddingRight: 6,
       fontFamily: css.typography.fontBody,
       fontSize: css.typography.bodySmSize,
       lineHeight: css.typography.bodySmLine,

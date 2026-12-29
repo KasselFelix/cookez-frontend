@@ -454,6 +454,9 @@ describe('CommentSheet colours', () => {
     const sheet = palette.surfaceCard;
     const styleOf = (node) => StyleSheet.flatten(node.props.style);
     await waitFor(() => expect(styleOf(field()).backgroundColor).toBe(input.bg));
+    // Without a background of its own, its content lets a tap beside a button
+    // through to the backdrop on Android, and the sheet closes.
+    expect(styleOf(screen.getByTestId('comment-sheet')).backgroundColor).toBe(sheet);
 
     const { placeholderTextColor } = field().props;
     expect(contrastRatio(placeholderTextColor, input.bg)).toBeGreaterThanOrEqual(4.5);
