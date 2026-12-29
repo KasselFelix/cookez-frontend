@@ -6,7 +6,7 @@
 // tests. Render the returned exports to test the code the app actually runs.
 import path from 'node:path';
 import Module from 'node:module';
-import { transformFileSync } from '@babel/core';
+import { transformFileSync, transformSync } from '@babel/core';
 
 const METRO_CALLER = {
   name: 'metro',
@@ -15,12 +15,22 @@ const METRO_CALLER = {
   supportsReactCompiler: true,
 };
 
+// Loads the compiler along with this module: on a busy machine that takes
+// longer than the time given to a test, and the first one to compile would pay.
+transformSync('', { filename: path.join(__dirname, 'empty.js'), caller: METRO_CALLER });
+
+// Compiled once for a test file, however many of its tests load it.
+const codes = new Map();
+
 /**
  * @param {string} file absolute path of the module to compile
- * @returns {object} its exports
+ * @returns {object} its exports, a new copy of the module each time
  */
 export function requireCompiled(file) {
-  const { code } = transformFileSync(file, { caller: METRO_CALLER });
+  if (!codes.has(file)) {
+    codes.set(file, transformFileSync(file, { caller: METRO_CALLER }).code);
+  }
+  const code = codes.get(file);
   if (!code.includes('react/compiler-runtime')) {
     throw new Error(`React Compiler did not compile ${file}`);
   }
