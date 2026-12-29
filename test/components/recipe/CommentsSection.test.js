@@ -177,6 +177,14 @@ describe('CommentsSection, a line between two comments', () => {
     ]);
   });
 
+  it('goes from one edge of the zone to the other', async () => {
+    await renderSection(list);
+    const zone = StyleSheet.flatten(screen.getByTestId('comments-section').props.style);
+    const [line] = screen.getAllByTestId('comment-separator');
+    expect(zone.paddingHorizontal).toBeGreaterThan(0);
+    expect(StyleSheet.flatten(line.props.style).marginHorizontal).toBe(-zone.paddingHorizontal);
+  });
+
   it('ends the list only when something follows it', async () => {
     const { update } = await renderSection([...list, comment('m4')]);
     expect(outline().at(-1)).toBe(LINE);

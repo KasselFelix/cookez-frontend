@@ -170,8 +170,10 @@ const makeStyles = (css) =>
       lineHeight: css.typography.h3Line,
       color: css.palette.neutral900,
     },
+    // From one edge of the screen to the other, over the margins of the zone.
     separator: {
       height: 1,
+      marginHorizontal: -css.spacing.md,
       backgroundColor: css.border.default,
     },
     loading: {
