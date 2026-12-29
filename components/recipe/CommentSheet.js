@@ -76,8 +76,23 @@ export default function CommentSheet({ ref }) {
   // `attempt`, which sends them and remembers the attempts made (attemptFor).
   const drafts = useRef(new Map());
 
+  const commentsOf = (recipeId) =>
+    store.getState().recipe.value.find(({ _id }) => _id === recipeId)?.comments;
+
+  // Sent without an answer, a comment may show in the list read again since: the
+  // next text is then another comment, not a correction of that one.
+  const forgetPublished = (key, recipeId) => {
+    const { text, isSending, attempt } = drafts.current.get(key) ?? {};
+    if (isSending) return;
+    const published = attempt?.findIn?.({ username, comments: commentsOf(recipeId) });
+    if (!published) return;
+    if (published.message === text) drafts.current.delete(key);
+    else drafts.current.set(key, { text });
+  };
+
   const open = (next) => {
     const key = draftKey(next);
+    forgetPublished(key, next.recipeId);
     const { text, isSending, error } = {
       text: next.view === 'edit' ? next.comment.message : '',
       ...drafts.current.get(key),
@@ -119,10 +134,14 @@ export default function CommentSheet({ ref }) {
   };
 
   const attemptFor = ({ view, recipeId, comment }) => {
-    if (view === 'edit') return (attempt) => editComment({ ...attempt, commentId: comment._id });
-    const recipe = store.getState().recipe.value.find(({ _id }) => _id === recipeId);
-    return commentPublisher({ recipeId, target: comment, comments: recipe?.comments });
+    if (view === 'edit') {
+      return { send: (attempt) => editComment({ ...attempt, commentId: comment._id }) };
+    }
+    return commentPublisher({ recipeId, target: comment, comments: commentsOf(recipeId) });
   };
+
+  // What an account hears of its comments is not for the next one.
+  const isSignedOut = () => store.getState().user.value.token !== token;
 
   const send = async (text) => {
     const { key, view, recipeId, comment } = shown;
@@ -133,7 +152,7 @@ export default function CommentSheet({ ref }) {
     drafts.current.set(key, { text, attempt, isSending: true });
     setShown((now) => ({ ...now, isSending: true, error: null }));
 
-    const data = await attempt({ token, username, message: text }).catch(logFailure(view));
+    const data = await attempt.send({ token, username, message: text }).catch(logFailure(view));
 
     const isShown = latest.current.key === key;
     // Its recipe may have been left and opened again since: the last one to ask.
@@ -153,6 +172,7 @@ export default function CommentSheet({ ref }) {
       return;
     }
 
+    if (isSignedOut()) return;
     const error = reasonOf(view, data);
     drafts.current.set(key, { text, attempt, error });
     if (isShown) setShown((now) => ({ ...now, isSending: false, error }));
@@ -169,6 +189,7 @@ export default function CommentSheet({ ref }) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       return;
     }
+    if (isSignedOut()) return;
     const reason = data ? 'refused' : 'networkError';
     showToast({ type: 'error', message: t(`comments.delete.${reason}`) });
   };

@@ -113,6 +113,17 @@ describe('CommentSheetProvider', () => {
     expect(store.getState().recipe.value[0].comments).toEqual([published]);
   });
 
+  it('says nothing of a refusal that comes after the session', async () => {
+    const { fail } = holdAnswer();
+    const { store } = await openApp();
+    await write('Great dish');
+    await press('Post');
+    await press('Close');
+    await act(async () => store.dispatch(removeUserToStore()));
+    await fail();
+    expect(screen.queryByTestId('toast')).toBeNull();
+  });
+
   it('closes with the session, and keeps nothing for the next one', async () => {
     const { store } = await openApp();
     await write('For me only');

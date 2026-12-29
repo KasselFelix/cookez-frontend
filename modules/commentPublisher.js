@@ -8,20 +8,29 @@ import { addComment, editComment } from './commentsApi';
 import { fetchRecipeDetail } from './recipesApi';
 import { withTimeout } from './withTimeout';
 
+// How far the clock of the phone may be from the server's.
+const CLOCK_GAP_MS = 5 * 60 * 1000;
+
 /**
  * @param {{
  *   recipeId: string,
  *   target?: object,
  *   comments?: (object | string)[],
  * }} place `target`: the comment answered, none for a comment on the recipe;
- *   `comments`: those the app knows before the first attempt, or their ids
- * @returns {(attempt: { token: string, username: string, message: string })
- *   => Promise<object>} one attempt: `{ result, comment }` as `addComment`,
- *   and throws without an answer. The text may change from one to the next.
+ *   `comments`: those the app knows before the first attempt, or their ids;
+ *   none when it does not know them
+ * @returns {{
+ *   send: (attempt: { token: string, username: string, message: string }) => Promise<object>,
+ *   findIn: (list: { username: string, comments?: object[] }) => object | undefined,
+ * }} `send`: one attempt, `{ result, comment }` as `addComment`, throws without
+ *   an answer; the text may change from one to the next. `findIn`: the comment
+ *   of an earlier attempt, in a list read since
  */
 export default function commentPublisher({ recipeId, target, comments }) {
   const known = new Set((comments ?? []).map((comment) => String(comment?._id ?? comment)));
   const sent = new Set();
+  // With nothing known, an older comment with the same text is told by its date.
+  const since = comments ? null : Date.now() - CLOCK_GAP_MS;
   // Where the server puts it: a reply to a reply joins the thread, and names
   // who it answers.
   const parent = target ? String(target.parent ?? target._id) : null;
@@ -31,6 +40,7 @@ export default function commentPublisher({ recipeId, target, comments }) {
     comment.username === username &&
     sent.has(comment.message) &&
     !known.has(String(comment._id)) &&
+    (since === null || new Date(comment.date).getTime() >= since) &&
     (comment.parent == null ? null : String(comment.parent)) === parent &&
     (comment.replyTo ?? null) === replyTo;
 
@@ -40,7 +50,7 @@ export default function commentPublisher({ recipeId, target, comments }) {
     return detail.recipe.comments?.find(isPublished(username));
   };
 
-  return async function publish({ token, username, message }) {
+  const send = async ({ token, username, message }) => {
     const published = sent.size > 0 ? await findPublished({ token, username }) : undefined;
     if (published?.message === message) return { result: true, comment: published };
 
@@ -52,4 +62,8 @@ export default function commentPublisher({ recipeId, target, comments }) {
       ? { ...data, comment: { ...published, message } }
       : { result: false };
   };
+
+  const findIn = ({ username, comments: list }) => list?.find(isPublished(username));
+
+  return { send, findIn };
 }

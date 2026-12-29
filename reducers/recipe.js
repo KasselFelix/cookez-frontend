@@ -144,14 +144,12 @@ export const recipeSlice = createSlice({
       const safeComment = { ...comment };
       state.value = state.value.map((r) => {
         if (r._id !== recipeId) return r;
-        // Dedup by _id: if a comment with this _id already exists, skip the push.
-        // Prevents duplicate-key React errors when the same payload is dispatched twice
-        // (e.g. fast double-tap on Post, or stale composer state across navigation).
-        const existing = (r.comments || []).some(
-          (c) => c._id && safeComment._id && c._id === safeComment._id,
-        );
-        if (existing) return r;
-        return { ...r, comments: [...(r.comments || []), safeComment] };
+        // There already, from a list read again since it was sent: it takes this
+        // text, and never shows twice.
+        const comments = r.comments || [];
+        const isSame = (c) => Boolean(c._id) && c._id === safeComment._id;
+        if (!comments.some(isSame)) return { ...r, comments: [...comments, safeComment] };
+        return { ...r, comments: comments.map((c) => (isSame(c) ? { ...c, ...safeComment } : c)) };
       });
     },
     // `comment` is the comment of a POST /comments/upvote|downvote response,

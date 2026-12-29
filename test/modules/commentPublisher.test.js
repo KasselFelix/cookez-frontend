@@ -4,6 +4,7 @@ import { makeResponse } from '../mocks/api';
 
 const comment = (_id, overrides = {}) => ({
   _id,
+  date: new Date().toISOString(),
   username: 'ana',
   message: 'Great dish',
   parent: null,
@@ -51,8 +52,8 @@ function fakeServer({ comments = [] } = {}) {
 
 const ADD = 'POST /comments/add';
 const READ = 'GET /recipes/detail/r1';
-const attempt = (publish, message = 'Great dish') =>
-  publish({ token: 'tok', username: 'ana', message });
+const attempt = (publisher, message = 'Great dish') =>
+  publisher.send({ token: 'tok', username: 'ana', message });
 const texts = (server) => server.comments.map(({ message }) => message);
 const routes = (server) => server.calls.map(([route]) => route);
 
@@ -150,6 +151,29 @@ describe('commentPublisher', () => {
     server.answers = {};
     await attempt(publish);
     expect(routes(server)).toEqual([ADD, READ, ADD]);
+  });
+
+  // Opened from a profile, a recipe brings no comments until it is loaded.
+  it('does not take an older comment for it when the app knew none', async () => {
+    const old = comment('old', { date: '2026-11-01T10:00:00.000Z' });
+    const server = fakeServer({ comments: [old] });
+    const publisher = commentPublisher({ recipeId: 'r1' });
+    server.answers[ADD] = 'down';
+    await expect(attempt(publisher)).rejects.toThrow();
+    server.answers = {};
+    await attempt(publisher, 'Great dish again');
+    expect(texts(server)).toEqual(['Great dish', 'Great dish again']);
+  });
+
+  it('finds it in a list read since, once it was sent', async () => {
+    const server = fakeServer();
+    const publisher = commentPublisher({ recipeId: 'r1', comments: [] });
+    const list = { username: 'ana', comments: [comment('c1'), 'c2'] };
+    expect(publisher.findIn(list)).toBeUndefined();
+    server.answers[ADD] = LOST;
+    await expect(attempt(publisher)).rejects.toThrow();
+    expect(publisher.findIn(list)).toBe(list.comments[0]);
+    expect(publisher.findIn({ username: 'ana' })).toBeUndefined();
   });
 
   it.each([

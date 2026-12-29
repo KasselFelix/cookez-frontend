@@ -9,6 +9,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import CommentSheet from '../../../components/recipe/CommentSheet';
 import AuthGateProvider from '../../../contexts/AuthGateProvider';
+import { setRecipeDetail } from '../../../reducers/recipe';
 import { THEMES, THEME_KEYS } from '../../../styles/themes';
 import { makeRecipeState } from '../../factories/recipe';
 import { makeLoggedOutUserState, makeUserState } from '../../factories/user';
@@ -91,6 +92,7 @@ async function renderSheet(Sheet, user = makeUserState()) {
   };
   return {
     ref,
+    store,
     onPublished,
     onGone,
     write: () => open('write'),
@@ -228,6 +230,56 @@ describe.each([
     await press('Post');
     expect(lastCall()).toEqual(['PUT', '/comments/update/c9', { message: 'Great dish' }]);
     expect(messages()).toEqual(['Tasty', 'Too salty', 'Use less', 'Great dish']);
+  });
+
+  // Read again meanwhile, the list shows the comment whose answer was lost.
+  const loseThenReload = async () => {
+    mockFetchError();
+    const rendered = await render();
+    await rendered.write();
+    await type('Great');
+    await press('Post');
+    const reload = () =>
+      act(async () =>
+        rendered.store.dispatch(
+          setRecipeDetail({ _id: 'r1', comments: [theirs, mine, reply, kept('Great')] }),
+        ),
+      );
+    return { ...rendered, reload };
+  };
+
+  it('shows the new text of a comment the list had already', async () => {
+    const { messages, reload } = await loseThenReload();
+    await reload();
+    await type('Great dish');
+    mockFetchJson(holds(theirs, mine, reply, kept('Great')));
+    mockFetchJson({ result: true, comment: kept('Great dish') });
+    await press('Post');
+    expect(messages()).toEqual(['Tasty', 'Too salty', 'Use less', 'Great dish']);
+  });
+
+  it('starts again once the list shows it', async () => {
+    const { write, reload } = await loseThenReload();
+    await press('Close');
+    await reload();
+    await write();
+    expect(text()).toBe('');
+    await type('Another idea');
+    mockFetchJson(published('Another idea'));
+    await press('Post');
+    expect(lastCall()[1]).toBe('/comments/add');
+  });
+
+  it('keeps a text typed since, for another comment', async () => {
+    const { write, reload } = await loseThenReload();
+    await type('Another idea');
+    await press('Close');
+    await reload();
+    await write();
+    expect(text()).toBe('Another idea');
+    mockFetchJson(published('Another idea'));
+    await press('Post');
+    expect(lastCall()[1]).toBe('/comments/add');
   });
 
   it('does not take an older comment of mine for it', async () => {

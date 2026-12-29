@@ -239,6 +239,16 @@ describe('recipe slice comment votes', () => {
     state = reducer(state, addCommentToRecipe({ recipeId: 'c1', comment: fresh }));
     expect(commentOf(state)).toEqual(fresh);
   });
+
+  // Read again before its answer came: the text sent last wins.
+  it('addCommentToRecipe brings a comment already there up to date', () => {
+    const there = { _id: 'k3', username: 'alex', message: 'Yum', upCount: 1 };
+    const other = { _id: 'k4', message: 'Hi' };
+    let state = reducer(initial, setCatalogRecipes([{ _id: 'c1', comments: [there, other] }]));
+    const comment = { _id: 'k3', username: 'alex', message: 'Yummy' };
+    state = reducer(state, addCommentToRecipe({ recipeId: 'c1', comment }));
+    expect(state.value[0].comments).toEqual([{ ...there, message: 'Yummy' }, other]);
+  });
 });
 
 // The server deletes the replies of a main comment with it and names only the
