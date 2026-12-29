@@ -652,7 +652,8 @@
       "or": "or"
     },
     "vote": {
-      "title": "Rate this recipe"
+      "title": "Rate this recipe",
+      "star": "Rate {{note}} out of 5"
     },
     "comments": {
       "title": "Comments",

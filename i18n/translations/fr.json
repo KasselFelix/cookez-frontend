@@ -652,7 +652,8 @@
       "or": "ou"
     },
     "vote": {
-      "title": "Notez cette recette"
+      "title": "Notez cette recette",
+      "star": "Donner la note de {{note}} sur 5"
     },
     "comments": {
       "title": "Commentaires",

@@ -493,7 +493,7 @@ export default function RecipeScreen({ route, navigation }) {
         key={i}
         onPress={() => setStarNote(i + 1)}
         accessibilityRole="button"
-        accessibilityLabel={`Rate ${i + 1} out of 5`}
+        accessibilityLabel={t('recipe.vote.star', { note: i + 1 })}
         accessibilityState={{ selected: i < starNote }}
         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
       >
