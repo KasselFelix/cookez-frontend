@@ -79,7 +79,8 @@ export default function RecipeScreen({ route, navigation }) {
   const css = useTheme();
   const styles = makeStyles(css);
 
-  const { recipe: navRecipe = {}, fromRecipeSearch = false } = route.params ?? {};
+  // `commentId`: the comment to open the recipe on.
+  const { recipe: navRecipe = {}, fromRecipeSearch = false, commentId = null } = route.params ?? {};
   const selectedRecipeId = navRecipe._id;
 
   // Always read recipe from Redux — guarantees comments stay in sync after add/vote
@@ -106,7 +107,7 @@ export default function RecipeScreen({ route, navigation }) {
     recordRecipeView(user.token, recipe._id);
   }, [user?.token, recipe?._id]);
 
-  const { isMarked, isLoading, loadAgain, refresh } = useRecipeDetail(recipe);
+  const { isMarked, isLoading, loadAgain, refresh } = useRecipeDetail(recipe, commentId);
 
   // Servings local au RecipeScreen — découplé de Redux pour ne PAS
   // déclencher de re-fetch côté ResultScreen (qui a currentServings dans
@@ -146,8 +147,9 @@ export default function RecipeScreen({ route, navigation }) {
   const [starNote, setStarNote] = useState(0);
 
   const commentSheet = useCommentSheet();
-  // The comment just published, until the screen has gone to it.
-  const [publishedId, setPublishedId] = useState(null);
+  // The comment to go to, until the screen is there: the one the recipe is
+  // opened on, then each one just published. Deleted since, it never comes.
+  const [targetId, setTargetId] = useState(commentId);
   const nutritionSheetRef = useRef(null);
   const animatableModalRef = useRef(null);
 
@@ -291,7 +293,7 @@ export default function RecipeScreen({ route, navigation }) {
   // Published on a recipe whose comments could not be loaded, a comment would
   // stay alone under the message that says so.
   const showPublished = (comment) => {
-    setPublishedId(comment._id);
+    setTargetId(comment._id);
     if (!areCommentsLoaded(recipe.comments)) loadAgain();
   };
 
@@ -585,9 +587,9 @@ export default function RecipeScreen({ route, navigation }) {
               commentSheet.current?.openMenu({ ...sheetFor(comment), replyCount })
             }
             // Loading the comments sorts them again: it finds its place after.
-            revealId={isLoading ? null : publishedId}
+            revealId={isLoading ? null : targetId}
             onReveal={(line) => {
-              setPublishedId(null);
+              setTargetId(null);
               scrollToLine(line);
             }}
           />

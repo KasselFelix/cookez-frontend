@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSelector, useStore } from 'react-redux';
 
 import { fetchRecipeDetail } from '../modules/recipesApi';
-import { isMarkedFor, isRecipeComplete, socialPart } from '../modules/recipeDetail';
+import { hasComment, isMarkedFor, isRecipeComplete, socialPart } from '../modules/recipeDetail';
 import { filtersKey } from '../modules/userFilters';
 import { withTimeout } from '../modules/withTimeout';
 import { setRecipeDetail } from '../reducers/recipe';
@@ -22,7 +22,11 @@ const logFailure = (error) => {
  * its ingredients were marked for other allergies or diets than the user's:
  * opened as a guest before signing in, or before they changed them.
  *
+ * Opened on a comment that it does not have yet, a complete recipe is loaded
+ * again too, once.
+ *
  * @param {object} recipe the one on screen, from the slice if it is there
+ * @param {string | null} [commentId] the comment it is opened on
  * @returns {{
  *   isMarked: boolean,
  *   isLoading: boolean,
@@ -32,13 +36,16 @@ const logFailure = (error) => {
  *   diets; `loadAgain`: after a load that failed; `refresh`: what others wrote
  *   on it since, or all of it while it is incomplete, false when it fails
  */
-export default function useRecipeDetail(recipe) {
+export default function useRecipeDetail(recipe, commentId = null) {
   const store = useStore();
   const token = useSelector((state) => state.user.value?.token);
   const key = useSelector((state) => filtersKey(state.user.value));
   const recipeId = recipe?._id;
   const isMarked = isMarkedFor(recipe, key);
-  const needsDetail = Boolean(recipeId) && !(isRecipeComplete(recipe) && isMarked);
+  // At the opening only: deleted later, that comment is not to be asked for.
+  const [lacksComment] = useState(() => commentId !== null && !hasComment(recipe, commentId));
+  const needsDetail =
+    Boolean(recipeId) && (lacksComment || !(isRecipeComplete(recipe) && isMarked));
 
   const storedRecipe = () => store.getState().recipe.value.find(({ _id }) => _id === recipeId);
 
@@ -56,7 +63,7 @@ export default function useRecipeDetail(recipe) {
     const keyNow = filtersKey(store.getState().user.value);
     if (isRecipeComplete(stored) && isMarkedFor(stored, keyNow)) {
       store.dispatch(setRecipeDetail(socialPart(loaded)));
-    } else if (keyNow === key) {
+    } else {
       // Without the server's word on the marks, no key: the recipe shows, the
       // shopping list stays hidden for a user who excludes something.
       const _filtersKey = detail.isMarked ? key : undefined;

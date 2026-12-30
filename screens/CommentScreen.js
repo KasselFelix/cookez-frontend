@@ -147,7 +147,7 @@ export default function CommentScreen({ navigation }) {
       // `if (!recipe?.name)` guard can show its empty state if needed.
       const fullRecipe = recipeId ? recipesById.get(String(recipeId)) : null;
       const recipe = fullRecipe || comment?.recipe || {};
-      navigation.navigate('Recipe', { recipe });
+      navigation.navigate('Recipe', { recipe, commentId: comment?._id });
     },
     [navigation, recipesById],
   );

@@ -10,7 +10,7 @@ import { act } from '@testing-library/react-native';
 import useRecipeDetail from '../../hooks/useRecipeDetail';
 import { filtersKey } from '../../modules/userFilters';
 import { REQUEST_TIMEOUT_MS } from '../../modules/withTimeout';
-import { clearRecipes, updateRecipeVote } from '../../reducers/recipe';
+import { clearRecipes, deleteComment, updateRecipeVote } from '../../reducers/recipe';
 import { updateUserInStore } from '../../reducers/user';
 import { makeRecipeState } from '../factories/recipe';
 import { makeUserState } from '../factories/user';
@@ -69,11 +69,11 @@ describe('useRecipeDetail', () => {
     jest.restoreAllMocks();
   });
 
-  const setUp = async (recipe, { stored = [recipe], user = allergic } = {}) => {
+  const setUp = async (recipe, { stored = [recipe], user = allergic, commentId } = {}) => {
     const hook = {};
     function Probe() {
       const shown = useSelector((state) => state.recipe.value[0]) ?? recipe;
-      Object.assign(hook, useRecipeDetail(shown));
+      Object.assign(hook, useRecipeDetail(shown, commentId));
       return <Text>probe</Text>;
     }
     const { store } = await renderWithProviders(<Probe />, {
@@ -148,6 +148,14 @@ describe('useRecipeDetail', () => {
     await act(async () => store.dispatch(clearRecipes()));
     await call.give(answer);
     expect(recipe()).toMatchObject(answer);
+  });
+
+  // The screen goes to no comment while the recipe is loading.
+  it('waits for nothing once the comment it was opened on is deleted', async () => {
+    const { hook, store } = await setUp(complete, { commentId: 'c1' });
+    await act(async () => store.dispatch(deleteComment({ commentId: 'c1' })));
+    expect(hook.isLoading).toBe(false);
+    expect(answers).toHaveLength(0);
   });
 
   it.each([

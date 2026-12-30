@@ -42,6 +42,15 @@ export function isMarkedFor(recipe, key) {
   return (recipe?._filtersKey ?? '') === key;
 }
 
+/**
+ * @param {object} recipe
+ * @param {string} commentId
+ * @returns {boolean} true when the recipe holds this comment, not only its id
+ */
+export function hasComment(recipe, commentId) {
+  return Boolean(recipe?.comments?.some((c) => c?._id != null && String(c._id) === commentId));
+}
+
 const SOCIAL_KEYS = ['author', 'comments', 'votes'];
 
 /**
