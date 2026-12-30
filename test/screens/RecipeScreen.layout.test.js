@@ -17,7 +17,7 @@ const recipe = {
   videoUrl: 'https://vid.tasty.co/output/1/mp4_640x640/1',
   servings: 2,
   votes: [],
-  steps: [],
+  steps: ['Cook the rice'],
   comments: [],
   ingredients: [{ ingredient: { _id: 'i1', name: 'rice' }, name: 'rice', quantity: 1, unit: 'g' }],
 };
@@ -49,16 +49,15 @@ describe('RecipeScreen, from top to bottom', () => {
     expect(places).toEqual(sorted(places));
   });
 
-  it('offers the video after the description, before the ingredients', async () => {
+  it('offers the video after the steps, before the comments', async () => {
     await open(recipe);
-    const places = order('Good after sport', 'Watch video', 'Ingredients');
-    expect(places).not.toContain(-1);
-    expect(places).toEqual(sorted(places));
-  });
-
-  it('offers it without a description too', async () => {
-    await open({ ...recipe, description: null });
-    const places = order('Watch video', 'Ingredients');
+    const places = order(
+      'Good after sport',
+      'Ingredients',
+      'Cook the rice',
+      'Watch video',
+      'Comments',
+    );
     expect(places).not.toContain(-1);
     expect(places).toEqual(sorted(places));
   });

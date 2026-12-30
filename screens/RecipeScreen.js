@@ -528,13 +528,6 @@ export default function RecipeScreen({ route, navigation }) {
               </Animatable.View>
             )}
 
-            {/* Video — renders nothing when the recipe carries no usable videoUrl */}
-            {videoUrl && (
-              <View style={styles.videoRow}>
-                <RecipeVideoButton videoUrl={videoUrl} />
-              </View>
-            )}
-
             {/* Ingredients — header inclut le stepper de servings :
                 ajuster les portions met à jour les quantités directement
                 dans la même card (feedback visuel immédiat). */}
@@ -577,6 +570,13 @@ export default function RecipeScreen({ route, navigation }) {
                 </Text>
               ))}
             </Animatable.View>
+
+            {/* Video — renders nothing when the recipe carries no usable videoUrl */}
+            {videoUrl && (
+              <View style={styles.videoRow}>
+                <RecipeVideoButton videoUrl={videoUrl} />
+              </View>
+            )}
           </View>
 
           {/* Comments — Redux source of truth, from edge to edge */}
