@@ -53,7 +53,7 @@ const PUBLIC_ROUTES = [
   /\/ingredients\//,
   /\/users\/(public|recipes)\//,
   /\/users\/(signin|signup)\b/,
-  /\/comments\/\$\{user\.username\}/, // GET /comments/:username
+  /\/comments\/\$\{encodeURIComponent\(username\)\}/, // GET /comments/:username
 ];
 
 const HELPERS = ['jsonAuthHeaders', 'authHeaders'];

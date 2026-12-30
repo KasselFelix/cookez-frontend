@@ -3,5 +3,27 @@
 appId: com.v2.cookez.dev
 ---
 - openLink: cookez-dev://dev/theme?name=${NAME}
+# Until the screen has taken the theme, it stands still in the old one: the view that names the
+# theme on screen tells when.
+- runFlow:
+    when:
+      visible:
+        id: dev-theme-.*
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: dev-theme-${NAME}
+          timeout: 15000
+# A native modal hides that view from Maestro: a fixed wait, for an element that never comes.
+- runFlow:
+    when:
+      notVisible:
+        id: dev-theme-.*
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: no-such-element
+          timeout: 3000
+          optional: true
 - waitForAnimationToEnd:
     timeout: 3000

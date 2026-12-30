@@ -41,7 +41,7 @@ jobs:
       # 375 after the stat cell and test setup cleanups of the SDK 58 upgrade;
       # 366 once the recipe screen and its parts followed the theme, 365 with
       # the video button.
-      - run: yarn lint --max-warnings 319
+      - run: yarn lint --max-warnings 310
       - run: yarn test --ci
       # Blocking. When Expo publishes a patch of an SDK package, this step fails on
       # every PR until the versions are aligned: npx expo install --fix.

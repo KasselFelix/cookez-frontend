@@ -6,7 +6,7 @@ import { useTheme } from '../../contexts/ThemeProvider';
 import useT from '../../i18n/useT';
 import { PAGE_SIZE } from '../../modules/commentThreads';
 import CommentCard from './CommentCard';
-import { MAIN, REPLY } from './commentGeometry';
+import { LINE, LINE_GAP, LINE_LEFT, MAIN, REPLY } from './commentGeometry';
 
 /**
  * CommentThread
@@ -23,10 +23,12 @@ import { MAIN, REPLY } from './commentGeometry';
  *   onVote: (comment: object, direction: 'up' | 'down') => void,
  *   onReply?: (comment: object) => void,
  *   onOpenMenu?: (comment: object, replyCount: number) => void,
+ *   onOpenComment?: (comment: object) => void,
  *   revealId?: string | null,
  *   onReveal?: (line: object) => void,
  * }} props `repliesShown`: 0 while the thread is folded; `replyCount`: how many
- *   replies would go with the comment; `onReveal` is given the line of the
+ *   replies would go with the comment; `onOpenComment`: a touch on a comment, beside
+ *   its buttons; `onReveal` is given the line of the
  *   comment `revealId`
  */
 export default function CommentThread({
@@ -39,6 +41,7 @@ export default function CommentThread({
   onVote,
   onReply,
   onOpenMenu,
+  onOpenComment,
   revealId = null,
   onReveal,
 }) {
@@ -50,14 +53,20 @@ export default function CommentThread({
   const visible = replies.slice(0, repliesShown);
   const hidden = replies.length - visible.length;
   const isOpen = visible.length > 0;
-  const row = { user, onOpenProfile, onVote, onReply };
   const isToReveal = ({ _id }) => revealId != null && String(_id) === String(revealId);
+  const row = (shown) => ({
+    comment: shown,
+    user,
+    onOpenProfile,
+    onVote,
+    onReply,
+    onPress: onOpenComment && (() => onOpenComment(shown)),
+    onReveal: isToReveal(shown) ? onReveal : undefined,
+  });
   const main = (
     <CommentCard
-      comment={comment}
       onOpenMenu={onOpenMenu && (() => onOpenMenu(comment, replies.length))}
-      onReveal={isToReveal(comment) ? onReveal : undefined}
-      {...row}
+      {...row(comment)}
     />
   );
 
@@ -89,11 +98,9 @@ export default function CommentThread({
           <View key={reply._id}>
             <View style={[styles.curve, styles.curveToPhoto]} />
             <CommentCard
-              comment={reply}
               isReply
               onOpenMenu={onOpenMenu && (() => onOpenMenu(reply, 0))}
-              onReveal={isToReveal(reply) ? onReveal : undefined}
-              {...row}
+              {...row(reply)}
             />
           </View>
         ))}
@@ -115,10 +122,7 @@ export default function CommentThread({
 }
 
 const TOUCH = 48;
-const LINE = 2;
-// The line runs under the middle of the main photo; the replies start where
-// the message of the main comment does.
-const LINE_LEFT = MAIN.photo / 2 - LINE / 2;
+// The replies start where the message of the main comment does.
 const REPLIES_LEFT = MAIN.photo + MAIN.gap;
 const CURVE = { width: 28, height: 30, radius: 14 };
 
@@ -128,7 +132,7 @@ const makeStyles = (css) =>
     line: {
       position: 'absolute',
       left: LINE_LEFT,
-      top: MAIN.top + MAIN.photo + 4,
+      top: MAIN.top + MAIN.photo + LINE_GAP,
       bottom: TOUCH,
       width: LINE,
       backgroundColor: css.border.default,

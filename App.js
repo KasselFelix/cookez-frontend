@@ -160,7 +160,6 @@ const AppContent = ({ onLayout }) => {
     <View style={{ flex: 1 }} onLayout={onLayout}>
       <ThemeProvider>
         <ThemedStatusBar />
-        {__DEV__ && <DevThemeLink />}
         <ToastProvider>
           <SessionExpiryHandler />
           <NavigationContainer ref={navigationRef} onReady={onNavigationReady}>
@@ -193,6 +192,8 @@ const AppContent = ({ onLayout }) => {
             </AuthGateProvider>
           </NavigationContainer>
         </ToastProvider>
+        {/* Last: Maestro does not see its view under the screens. */}
+        {__DEV__ && <DevThemeLink />}
       </ThemeProvider>
     </View>
   );

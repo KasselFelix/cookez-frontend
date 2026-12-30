@@ -1,4 +1,4 @@
-// The calls of the comment threads. Each one returns the parsed body, with
+// The calls about comments. Each one returns the parsed body, with
 // `result: false` and an `error` when the server refuses, and throws when
 // there is no answer to read (network, plain text from the firewall).
 import addressIp from './addressIp';
@@ -21,6 +21,25 @@ let answered = 0;
  * @returns {number}
  */
 export const answeredCommentCalls = () => answered;
+
+/**
+ * GET /comments/:username: what an account wrote, public. Asks again when a
+ * comment was written here while the answer was on its way: read before it,
+ * that answer would undo it on screen.
+ *
+ * @param {string} username
+ * @returns {Promise<object>} `{ result, commentsByAuthor }`, each comment with
+ *   its `recipe`; a main one with its `replies`, an answer in someone else's
+ *   thread with `parentUsername`
+ */
+export async function fetchCommentsBy(username) {
+  const written = answered;
+  const data = await withTimeout(async (signal) => {
+    const url = `${addressIp}/comments/${encodeURIComponent(username)}`;
+    return (await fetch(url, { signal })).json();
+  });
+  return answered === written ? data : fetchCommentsBy(username);
+}
 
 const answerTo = (request) =>
   withTimeout(async (signal) => {

@@ -75,6 +75,8 @@
   "comments": {
     "openProfile": "{{username}}'s profile",
     "answers": "replying to",
+    "inReplyTo": "Replying to",
+    "openRecipe": "Opens the recipe on this comment",
     "upvote": "Like, {{count}}",
     "downvote": "Dislike, {{count}}",
     "reply": "Reply",
@@ -90,6 +92,11 @@
     "hideReplies": {
       "one": "Hide the reply",
       "other": "Hide the replies"
+    },
+    "vote": {
+      "networkError": "Network error: your vote may not have been saved.",
+      "refused": "Your vote could not be saved. Try again later.",
+      "gone": "This comment was just deleted."
     },
     "showMore": "View more comments",
     "loadFailed": "Could not load the comments.",
@@ -132,28 +139,27 @@
     }
   },
   "commentHub": {
-    "eyebrow": "Contribution Hub",
-    "sharedOne": "You shared {{count}} review",
-    "sharedMany": "You shared {{count}} reviews",
-    "likesOne": "and earned {{count}} like from the community",
-    "likesMany": "and earned {{count}} likes from the community",
-    "editTitle": "Edit your review",
-    "emptyTitle": "No reviews yet",
-    "emptyBody": "Cook something, share what you thought — your reviews live here.",
-    "explore": "Explore recipes",
+    "title": "Your reviews",
+    "reviews": {
+      "one": "{{count}} review",
+      "other": "{{count}} reviews"
+    },
+    "likes": {
+      "one": "{{count}} like received",
+      "other": "{{count}} likes received"
+    },
     "sort": {
       "recent": "Most Recent",
       "liked": "Most Liked",
       "a11y": "Sort by {{label}}"
     },
-    "editPlaceholder": "Write your review...",
-    "a11y": {
-      "loading": "Loading your reviews",
-      "retry": "Retry loading your reviews",
-      "editField": "Text of your review",
-      "cancelEdit": "Cancel the edit",
-      "saveEdit": "Save the edited review"
-    }
+    "openRecipe": "Opens the recipe",
+    "loading": "Loading your reviews",
+    "loadFailed": "Could not load your reviews.",
+    "reloadFailed": "Your reviews could not be refreshed. Try again later.",
+    "emptyTitle": "No reviews yet",
+    "emptyBody": "Cook something, share what you thought — your reviews live here.",
+    "explore": "Explore recipes"
   },
   "profile": {
     "topBarPreview": "View my public profile",
@@ -665,6 +671,10 @@
     "image": {
       "placeholder": "No photo for this recipe yet"
     },
+    "author": {
+      "catalog": "Cookez catalog"
+    },
+    "refreshFailed": "The recipe could not be refreshed. Try again later.",
     "notFound": "Recipe not found."
   },
   "userDashboard": {
@@ -852,15 +862,5 @@
       "tsp": "tsp",
       "unit": "unit"
     }
-  },
-  "commentScreen": {
-    "emptyMessage": "Your review can't be empty.",
-    "updateFailed": "Could not save your changes. Try again later.",
-    "saveNetworkError": "Network error: your changes were not saved.",
-    "deleteFailed": "Could not delete the review. Try again later.",
-    "deleteNetworkError": "Network error: the review was not deleted.",
-    "deleteTitle": "Delete review?",
-    "deleteMessage": "This will permanently remove your review from the recipe.",
-    "delete": "Delete"
   }
 }

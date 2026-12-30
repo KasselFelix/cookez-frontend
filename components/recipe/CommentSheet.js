@@ -76,8 +76,16 @@ export default function CommentSheet({ ref }) {
   // `attempt`, which sends them and remembers the attempts made (attemptFor).
   const drafts = useRef(new Map());
 
-  const commentsOf = (recipeId) =>
-    store.getState().recipe.value.find(({ _id }) => _id === recipeId)?.comments;
+  // Those the app knows of a recipe, from its threads and from the comments tab:
+  // either one may be read again without the other.
+  const commentsOf = (recipeId) => {
+    const { recipe, comment } = store.getState();
+    const underRecipe = recipe.value.find(({ _id }) => _id === recipeId)?.comments;
+    const inTab = comment.value?.comments
+      .filter((mine) => mine.recipe?._id === recipeId)
+      .flatMap((mine) => [mine, ...(mine.replies ?? [])]);
+    return underRecipe || inTab ? [...(underRecipe ?? []), ...(inTab ?? [])] : undefined;
+  };
 
   // Sent without an answer, a comment may show in the list read again since: the
   // next text is then another comment, not a correction of that one.

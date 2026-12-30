@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'flex-start',
-    minHeight: 44, // a11y touch target
+    minHeight: 48, // a11y touch target
   },
   text: {
     fontWeight: '600',

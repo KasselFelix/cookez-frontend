@@ -75,6 +75,8 @@
   "comments": {
     "openProfile": "Profil de {{username}}",
     "answers": "répond à",
+    "inReplyTo": "En réponse à",
+    "openRecipe": "Ouvre la recette sur ce commentaire",
     "upvote": "J'aime, {{count}}",
     "downvote": "Je n'aime pas, {{count}}",
     "reply": "Répondre",
@@ -90,6 +92,11 @@
     "hideReplies": {
       "one": "Masquer la réponse",
       "other": "Masquer les réponses"
+    },
+    "vote": {
+      "networkError": "Erreur réseau : votre vote n'est peut-être pas enregistré.",
+      "refused": "Votre vote n'a pas pu être enregistré. Réessayez plus tard.",
+      "gone": "Ce commentaire vient d'être supprimé."
     },
     "showMore": "Voir plus de commentaires",
     "loadFailed": "Les commentaires n'ont pas pu être chargés.",
@@ -132,28 +139,28 @@
     }
   },
   "commentHub": {
-    "eyebrow": "Vos contributions",
-    "sharedOne": "Vous avez partagé {{count}} avis",
-    "sharedMany": "Vous avez partagé {{count}} avis",
-    "likesOne": "et reçu {{count}} j'aime de la communauté",
-    "likesMany": "et reçu {{count}} j'aime de la communauté",
-    "editTitle": "Modifier votre avis",
-    "emptyTitle": "Aucun avis pour l'instant",
-    "emptyBody": "Cuisinez, puis donnez votre avis : vos avis s'affichent ici.",
-    "explore": "Explorer les recettes",
+    "title": "Vos avis",
+    "reviews": {
+      "one": "{{count}} avis",
+      "other": "{{count}} avis"
+    },
+    "likes": {
+      "zero": "{{count}} j'aime reçu",
+      "one": "{{count}} j'aime reçu",
+      "other": "{{count}} j'aime reçus"
+    },
     "sort": {
       "recent": "Plus récents",
       "liked": "Plus aimés",
       "a11y": "Trier par : {{label}}"
     },
-    "editPlaceholder": "Écrivez votre avis...",
-    "a11y": {
-      "loading": "Chargement de vos avis",
-      "retry": "Recharger vos avis",
-      "editField": "Texte de votre avis",
-      "cancelEdit": "Annuler la modification",
-      "saveEdit": "Enregistrer l'avis modifié"
-    }
+    "openRecipe": "Ouvre la recette",
+    "loading": "Chargement de vos avis",
+    "loadFailed": "Vos avis n'ont pas pu être chargés.",
+    "reloadFailed": "Vos avis n'ont pas pu être actualisés. Réessayez plus tard.",
+    "emptyTitle": "Aucun avis pour l'instant",
+    "emptyBody": "Cuisinez, puis donnez votre avis : vos avis s'affichent ici.",
+    "explore": "Explorer les recettes"
   },
   "profile": {
     "topBarPreview": "Voir mon profil public",
@@ -665,6 +672,10 @@
     "image": {
       "placeholder": "Pas encore de photo pour cette recette"
     },
+    "author": {
+      "catalog": "Catalogue Cookez"
+    },
+    "refreshFailed": "La recette n'a pas pu être actualisée. Réessayez plus tard.",
     "notFound": "Recette introuvable."
   },
   "userDashboard": {
@@ -852,15 +863,5 @@
       "tsp": "c. à c.",
       "unit": "pièce"
     }
-  },
-  "commentScreen": {
-    "emptyMessage": "Votre avis ne peut pas être vide.",
-    "updateFailed": "Vos modifications n'ont pas été enregistrées. Réessayez plus tard.",
-    "saveNetworkError": "Erreur réseau : vos modifications n'ont pas été enregistrées.",
-    "deleteFailed": "L'avis n'a pas pu être supprimé. Réessayez plus tard.",
-    "deleteNetworkError": "Erreur réseau : l'avis n'a pas été supprimé.",
-    "deleteTitle": "Supprimer cet avis ?",
-    "deleteMessage": "Votre avis sera définitivement retiré de la recette.",
-    "delete": "Supprimer"
   }
 }

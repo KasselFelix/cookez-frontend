@@ -1,6 +1,7 @@
 // A vote on a comment sends its id only: the backend reads the voter from the
 // token in the Authorization header. The answer updates the counts of the
-// comment and the user's own vote, in either shape of the server.
+// comment and the user's own vote, in either shape of the server; a failure is
+// said.
 import React from 'react';
 import { Text } from 'react-native';
 import { act, screen } from '@testing-library/react-native';
@@ -19,7 +20,7 @@ const comment = { _id: 'c1', username: 'chef', message: 'Tasty', upCount: 0, dow
 async function setUp(user = makeUserState()) {
   let vote;
   function Probe() {
-    vote = useCommentVote('r1');
+    vote = useCommentVote();
     return <Text>probe</Text>;
   }
   const { store } = await renderWithProviders(
@@ -36,7 +37,7 @@ async function setUp(user = makeUserState()) {
   );
   return {
     store,
-    vote: (direction) => act(() => vote(comment, direction)),
+    vote: (direction) => act(() => vote('r1', comment, direction)),
     stored: () => store.getState().recipe.value[0].comments[0],
     myVotes: () => store.getState().user.value.commentVotes,
   };
@@ -81,27 +82,45 @@ describe('useCommentVote', () => {
   it.each([
     [
       'refuses',
-      () => mockFetchJson({ result: false, error: 'Comment not found' }, { status: 404 }),
+      () => mockFetchJson({ result: false, error: 'Internal server error' }, { status: 500 }),
+      'Your vote could not be saved. Try again later.',
     ],
-    ['does not answer', () => mockFetchError()],
-  ])('changes nothing when the server %s', async (_label, answer) => {
+    [
+      'does not answer',
+      () => mockFetchError(),
+      'Network error: your vote may not have been saved.',
+    ],
+  ])('changes nothing, and says so, when the server %s', async (_label, answer, message) => {
     const error = jest.spyOn(console, 'error').mockImplementation(() => {});
     const { vote, stored, myVotes } = await setUp();
     answer();
     await vote('up');
     expect(stored()).toBe(comment);
     expect(myVotes()).toBeUndefined();
+    expect(screen.getByTestId('toast')).toHaveTextContent(message);
     error.mockRestore();
   });
 
-  it('gives nothing to the next account when the answer comes late', async () => {
+  it('takes a comment deleted since off the screen, and says so', async () => {
+    const { store, vote } = await setUp();
+    mockFetchJson({ result: false, error: 'Comment not found' }, { status: 404, ok: false });
+    await vote('up');
+    expect(store.getState().recipe.value[0].comments).toEqual([]);
+    expect(screen.getByTestId('toast')).toHaveTextContent('This comment was just deleted.');
+  });
+
+  it.each([
+    ['a vote', { result: true, upVote: true, downVote: false, comment }],
+    ['a refusal', { result: false, error: 'Comment not found' }],
+  ])('gives nothing to the next account when %s comes late', async (_label, body) => {
     const { store, vote, stored, myVotes } = await setUp();
     let answer;
     global.fetch.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
     const voted = vote('up');
     await act(async () => store.dispatch(addUserToStore({ username: 'ben', token: 'other' })));
-    answer(makeResponse({ result: true, upVote: true, downVote: false, comment }));
+    answer(makeResponse(body));
     await voted;
+    expect(screen.queryByTestId('toast')).toBeNull();
     expect(myVotes()).toBeUndefined();
     expect(stored()).toBe(comment);
   });

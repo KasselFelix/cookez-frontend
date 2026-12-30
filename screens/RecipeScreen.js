@@ -16,7 +16,7 @@ import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shallowEqual, useDispatch, useSelector } from 'react-redux';
-import { setRecipeDetail, updateRecipeVote } from '../reducers/recipe';
+import { updateRecipeVote } from '../reducers/recipe';
 import { setRecipeVote, toggleFavorite } from '../reducers/user';
 // MODULES
 import addressIp from '../modules/addressIp';
@@ -26,9 +26,6 @@ import { enterApp, exitToHome } from '../modules/sessionNavigation';
 import { jsonAuthHeaders } from '../modules/authHeaders';
 import { guardSession } from '../modules/sessionExpiry';
 import { recordRecipeView } from '../modules/session';
-import { isMarkedFor, isRecipeComplete } from '../modules/recipeDetail';
-import { fetchRecipeDetail } from '../modules/recipesApi';
-import { filtersKey } from '../modules/userFilters';
 import { useTheme } from '../contexts/ThemeProvider';
 import useT from '../i18n/useT';
 import { resolveLocale } from '../i18n';
@@ -38,9 +35,11 @@ import { convertToBaseUnit } from '../modules/unitConversion';
 // COMPONENTS
 import { useAuthGate } from '../contexts/AuthGateProvider';
 import { useCommentSheet } from '../contexts/CommentSheetProvider';
+import { useToast } from '../contexts/ToastProvider';
 import HeroImageParallax from '../components/recipe/HeroImageParallax';
 import StickyHeader, { STICKY_HEADER_HEIGHT } from '../components/recipe/StickyHeader';
 import ActionRow from '../components/recipe/ActionRow';
+import RecipeAuthor from '../components/recipe/RecipeAuthor';
 import CommentsSection from '../components/recipe/CommentsSection';
 import FloatingFAB, { FAB_ROOM } from '../components/recipe/FloatingFAB';
 import ServingsStepper from '../components/recipeFilters/ServingsStepper';
@@ -52,6 +51,7 @@ import SeasonalBadge from '../components/result/SeasonalBadge';
 import RecipeVideoButton from '../components/recipe/RecipeVideoButton';
 import { hasDuration } from '../modules/recipeDuration';
 import useCommentVote from '../hooks/useCommentVote';
+import useRecipeDetail from '../hooks/useRecipeDetail';
 import useScrollToLine from '../hooks/useScrollToLine';
 import { navigateToProfile } from '../modules/profileNavigation';
 import { resolveRecipeImageSource } from '../modules/recipeImage';
@@ -79,7 +79,8 @@ export default function RecipeScreen({ route, navigation }) {
   const css = useTheme();
   const styles = makeStyles(css);
 
-  const { recipe: navRecipe = {}, fromRecipeSearch = false } = route.params ?? {};
+  // `commentId`: the comment to open the recipe on.
+  const { recipe: navRecipe = {}, fromRecipeSearch = false, commentId = null } = route.params ?? {};
   const selectedRecipeId = navRecipe._id;
 
   // Always read recipe from Redux — guarantees comments stay in sync after add/vote
@@ -98,66 +99,15 @@ export default function RecipeScreen({ route, navigation }) {
   // Effective language for the origin names ('system' follows the phone).
   const lang = resolveLocale(useSelector((state) => state?.locale?.value?.lang ?? 'system'));
   const { requireAuth } = useAuthGate();
-  const voteOnComment = useCommentVote(selectedRecipeId);
+  const { show: showToast } = useToast();
+  const voteOnComment = useCommentVote();
 
   useEffect(() => {
     if (!user?.token || !recipe?._id) return;
     recordRecipeView(user.token, recipe._id);
   }, [user?.token, recipe?._id]);
 
-  // Opened from the Dashboard, the profile or CommentScreen, the recipe lacks
-  // its populated ingredients (kcal pill, units, shopping list) or comments:
-  // load the full recipe once and merge it into the slice. A recipe from
-  // ResultScreen is already complete and keeps its search-only fields.
-  //
-  // Load it again when its ingredients were marked for other allergies or diets
-  // than the user's: opened as a guest before signing in, or before they
-  // changed them.
-  const userFiltersKey = filtersKey(user);
-  const isMarked = isMarkedFor(recipe, userFiltersKey);
-  const needsDetail = Boolean(selectedRecipeId) && !(isRecipeComplete(recipe) && isMarked);
-  const [isLoadingDetail, setIsLoadingDetail] = useState(needsDetail);
-  // One more each time it is asked for again, after a load that failed.
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    if (!needsDetail) {
-      setIsLoadingDetail(false);
-      return undefined;
-    }
-    const controller = new AbortController();
-    setIsLoadingDetail(true);
-    fetchRecipeDetail({
-      token: user?.token,
-      recipeId: selectedRecipeId,
-      signal: controller.signal,
-    })
-      .then((detail) => {
-        if (detail && !controller.signal.aborted) {
-          // Without the server's word on the marks, no key: the recipe shows,
-          // the shopping list stays hidden for a user who excludes something.
-          const _filtersKey = detail.isMarked ? userFiltersKey : undefined;
-          dispatch(setRecipeDetail({ ...detail.recipe, _filtersKey }));
-        }
-      })
-      .catch((error) => {
-        // React Native rejects an aborted request with its own error ("Fetch
-        // request has been canceled"), not always an AbortError.
-        if (!controller.signal.aborted) {
-          console.error('RecipeScreen.fetchRecipeDetail:', error?.message);
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setIsLoadingDetail(false);
-      });
-    return () => controller.abort();
-    // Once per opened recipe and set of filters: a failed load is not retried
-    // in a loop.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedRecipeId, userFiltersKey, attempt]);
-  const loadDetailAgain = () => {
-    setIsLoadingDetail(true);
-    setAttempt((count) => count + 1);
-  };
+  const { isMarked, isLoading, loadAgain, refresh } = useRecipeDetail(recipe, commentId);
 
   // Servings local au RecipeScreen — découplé de Redux pour ne PAS
   // déclencher de re-fetch côté ResultScreen (qui a currentServings dans
@@ -197,8 +147,9 @@ export default function RecipeScreen({ route, navigation }) {
   const [starNote, setStarNote] = useState(0);
 
   const commentSheet = useCommentSheet();
-  // The comment just published, until the screen has gone to it.
-  const [publishedId, setPublishedId] = useState(null);
+  // The comment to go to, until the screen is there: the one the recipe is
+  // opened on, then each one just published. Deleted since, it never comes.
+  const [targetId, setTargetId] = useState(commentId);
   const nutritionSheetRef = useRef(null);
   const animatableModalRef = useRef(null);
 
@@ -342,33 +293,28 @@ export default function RecipeScreen({ route, navigation }) {
   // Published on a recipe whose comments could not be loaded, a comment would
   // stay alone under the message that says so.
   const showPublished = (comment) => {
-    setPublishedId(comment._id);
-    if (!areCommentsLoaded(recipe.comments)) loadDetailAgain();
+    setTargetId(comment._id);
+    if (!areCommentsLoaded(recipe.comments)) loadAgain();
   };
-
-  // A comment answered or edited here was deleted elsewhere. Only the comments
-  // are taken: the ingredients carry the marks of the user's allergies.
-  const reloadComments = () =>
-    fetchRecipeDetail({ token: user.token, recipeId: selectedRecipeId })
-      .then((detail) => {
-        if (!detail) return;
-        const { comments } = detail.recipe;
-        dispatch(setRecipeDetail({ _id: selectedRecipeId, comments }));
-      })
-      .catch((error) => console.error('RecipeScreen.reloadComments:', error?.message));
 
   const sheetFor = (comment) => ({
     recipeId: selectedRecipeId,
     comment,
     onPublished: showPublished,
-    onGone: reloadComments,
+    // It was deleted elsewhere: the threads on screen are out of date.
+    onGone: refresh,
   });
   const openComposer = () => commentSheet.current?.write(sheetFor());
+  const openProfile = (username) => navigateToProfile(navigation, username, user.username);
 
-  const onRefresh = useCallback(() => {
+  const onRefresh = async () => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 800);
-  }, []);
+    const isRefreshed = await refresh();
+    setRefreshing(false);
+    if (!isRefreshed && navigation.isFocused()) {
+      showToast({ type: 'error', message: t('recipe.refreshFailed') });
+    }
+  };
 
   // Shopping list recalculée 100% client-side à partir de :
   //   - recipe.ingredients (populated avec ri.ingredient = Ingredient doc)
@@ -437,7 +383,7 @@ export default function RecipeScreen({ route, navigation }) {
   if (!recipe?.name) {
     return (
       <View style={styles.fallback}>
-        {isLoadingDetail ? (
+        {isLoading ? (
           <ActivityIndicator size="large" color={css.palette.primary800} />
         ) : (
           <Text style={styles.fallbackText}>{t('recipe.notFound')}</Text>
@@ -512,6 +458,7 @@ export default function RecipeScreen({ route, navigation }) {
       <View style={styles.container}>
         <Animated.ScrollView
           ref={scrollView}
+          testID="recipe-scroll"
           onScroll={scrollHandler}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
@@ -521,11 +468,19 @@ export default function RecipeScreen({ route, navigation }) {
 
           <View style={styles.contentCard}>
             {/* Meta */}
-            <Text style={styles.origin}>
-              {(Array.isArray(recipe.origin) ? recipe.origin : recipe.origin ? [recipe.origin] : [])
-                .map((name) => `${flagForOriginName(name)} ${localizedCountryName(name, lang)}`)
-                .join(' · ')}
-            </Text>
+            <View style={styles.originRow}>
+              <Text style={styles.origin}>
+                {(Array.isArray(recipe.origin)
+                  ? recipe.origin
+                  : recipe.origin
+                    ? [recipe.origin]
+                    : []
+                )
+                  .map((name) => `${flagForOriginName(name)} ${localizedCountryName(name, lang)}`)
+                  .join(' · ')}
+              </Text>
+              <RecipeAuthor author={recipe.author} user={user} onOpenProfile={openProfile} />
+            </View>
             <Text style={styles.title}>{recipe.name}</Text>
             <View style={styles.metaRow}>
               {hasDuration(recipe.preparationTime) && (
@@ -561,13 +516,6 @@ export default function RecipeScreen({ route, navigation }) {
               avgNote={avgNote}
               nbVotes={nbVotes}
             />
-
-            {/* Video — renders nothing when the recipe carries no usable videoUrl */}
-            {videoUrl && (
-              <View style={styles.videoRow}>
-                <RecipeVideoButton videoUrl={videoUrl} />
-              </View>
-            )}
 
             {/* Expiry alert — surfaces ingredients about to expire */}
             <ExpiryAlert ingredients={recipe.expiringIngredients || []} />
@@ -622,6 +570,13 @@ export default function RecipeScreen({ route, navigation }) {
                 </Text>
               ))}
             </Animatable.View>
+
+            {/* Video — renders nothing when the recipe carries no usable videoUrl */}
+            {videoUrl && (
+              <View style={styles.videoRow}>
+                <RecipeVideoButton videoUrl={videoUrl} />
+              </View>
+            )}
           </View>
 
           {/* Comments — Redux source of truth, from edge to edge */}
@@ -629,19 +584,19 @@ export default function RecipeScreen({ route, navigation }) {
             key={selectedRecipeId}
             comments={recipe.comments}
             user={user}
-            isLoading={isLoadingDetail}
-            onRetry={loadDetailAgain}
+            isLoading={isLoading}
+            onRetry={loadAgain}
             onPromptCompose={openComposer}
-            onOpenProfile={(username) => navigateToProfile(navigation, username, user.username)}
-            onVote={voteOnComment}
+            onOpenProfile={openProfile}
+            onVote={(comment, direction) => voteOnComment(selectedRecipeId, comment, direction)}
             onReply={(comment) => commentSheet.current?.reply(sheetFor(comment))}
             onOpenMenu={(comment, replyCount) =>
               commentSheet.current?.openMenu({ ...sheetFor(comment), replyCount })
             }
             // Loading the comments sorts them again: it finds its place after.
-            revealId={isLoadingDetail ? null : publishedId}
+            revealId={isLoading ? null : targetId}
             onReveal={(line) => {
-              setPublishedId(null);
+              setTargetId(null);
               scrollToLine(line);
             }}
           />
@@ -716,7 +671,21 @@ const makeStyles = (css) =>
       paddingHorizontal: css.spacing.md,
       paddingTop: css.spacing.lg,
     },
+    // As high as the creator's button from the start: the title does not move
+    // when the creator is known. The margins give back what the button has
+    // around its photo; over the title, which would take the touches there.
+    originRow: {
+      zIndex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: css.spacing.md,
+      minHeight: 48,
+      marginVertical: -css.spacing.sm,
+    },
     origin: {
+      flex: 1,
+      // On several lines, it keeps clear of the title.
+      marginVertical: css.spacing.sm,
       fontFamily: css.typography.fontUI,
       fontSize: css.typography.overlineSize,
       letterSpacing: css.typography.overlineSpacing,

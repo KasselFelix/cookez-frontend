@@ -23,7 +23,8 @@ const MENU_ICON = 20;
 /**
  * CommentCard
  * One comment, main or reply: who speaks, the message, then the actions. It
- * draws what it is given; the calls to the API are the caller's.
+ * draws what it is given; the calls to the API are the caller's. An answer drawn
+ * as a main line, out of its thread, says whom it answers above its message.
  *
  * @param {{
  *   comment: object,
@@ -33,10 +34,11 @@ const MENU_ICON = 20;
  *   onVote: (comment: object, direction: 'up' | 'down') => void,
  *   onReply?: (comment: object) => void,
  *   onOpenMenu?: (comment: object) => void,
+ *   onPress?: () => void,
  *   onReveal?: (line: object) => void,
  * }} props `comment` as the API sends it, votes in either shape
  *   (modules/commentVotes.js); `user` is `state.user.value`; the menu is on my
- *   own comments only; `onReveal`, for the comment to bring on screen: is given
+ *   own comments only; `onPress`: a touch anywhere but on a button; `onReveal`, for the comment to bring on screen: is given
  *   its line, once there
  */
 export default function CommentCard({
@@ -47,6 +49,7 @@ export default function CommentCard({
   onVote,
   onReply,
   onOpenMenu,
+  onPress,
   onReveal,
 }) {
   const css = useTheme();
@@ -61,6 +64,8 @@ export default function CommentCard({
   const lang = resolveLocale(useSelector((state) => state?.locale?.value?.lang ?? 'system'));
 
   const { username, replyTo } = comment;
+  const isAlone = !isReply && comment.parent != null;
+  const answered = isAlone ? (replyTo ?? comment.parentUsername) : null;
   const counts = commentCounts(comment);
   const myVote = userCommentVote(comment, user);
   // My photo as my profile shows it, even if I changed it since this list was
@@ -103,11 +108,15 @@ export default function CommentCard({
     );
   };
 
+  // Not one element for a screen reader, which would hide the buttons: the
+  // message says that it can be opened.
+  const Row = onPress ? Pressable : View;
   return (
-    <View
+    <Row
       ref={line}
       testID={`comment-${comment._id}`}
       style={[styles.row, isReply && styles.replyRow]}
+      {...(onPress && { onPress, accessible: false })}
     >
       {/* The name next to it is the same button for a screen reader. */}
       <Pressable
@@ -126,7 +135,7 @@ export default function CommentCard({
           style={[styles.header, isReply && styles.replyHeader, hasMenu && styles.headerBesideMenu]}
         >
           {nameLink(username)}
-          {replyTo ? (
+          {replyTo && !isAlone ? (
             <>
               <View accessible accessibilityLabel={t('comments.answers')}>
                 <ArrowRight size={14} color={css.palette.neutral700} />
@@ -137,7 +146,28 @@ export default function CommentCard({
           <Text style={styles.date}>{timeAgo(comment.date, lang)}</Text>
         </View>
 
-        <Text style={[styles.message, isReply && styles.replyMessage]}>{comment.message}</Text>
+        {answered ? (
+          <Pressable
+            style={styles.answered}
+            onPress={() => onOpenProfile(answered)}
+            hitSlop={NAME_SLOP}
+            accessibilityRole="button"
+          >
+            <Text style={styles.answeredText}>
+              {t('comments.inReplyTo')} <Text style={styles.answeredName}>@{answered}</Text>
+            </Text>
+          </Pressable>
+        ) : null}
+
+        <Text
+          style={[styles.message, isReply && styles.replyMessage]}
+          onPress={onPress}
+          suppressHighlighting
+          accessibilityRole={onPress && 'button'}
+          accessibilityHint={onPress && t('comments.openRecipe')}
+        >
+          {comment.message}
+        </Text>
 
         <View style={styles.actions}>
           {voteButton('up', counts.up, ThumbsUp)}
@@ -169,7 +199,7 @@ export default function CommentCard({
           <Ellipsis size={MENU_ICON} color={css.palette.neutral700} />
         </TouchableOpacity>
       ) : null}
-    </View>
+    </Row>
   );
 }
 
@@ -234,6 +264,20 @@ const makeStyles = (css) =>
       fontSize: css.typography.captionSize,
       lineHeight: css.typography.captionLine,
       color: css.palette.neutral700,
+    },
+    answered: {
+      alignSelf: 'flex-start',
+      marginTop: 2,
+    },
+    answeredText: {
+      fontFamily: css.typography.fontBody,
+      fontSize: css.typography.bodySmSize,
+      lineHeight: css.typography.bodySmLine,
+      color: css.palette.neutral700,
+    },
+    answeredName: {
+      fontFamily: css.typography.fontHeading,
+      color: css.surface.commentLink,
     },
     message: {
       marginTop: 2,

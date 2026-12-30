@@ -43,6 +43,9 @@ describe('DevThemeLink', () => {
     expect(screen.getByTestId('theme-key')).toHaveTextContent('light');
     await act(() => urlHandler({ url: 'cookez-dev://dev/theme?name=dark' }));
     await waitFor(() => expect(screen.getByTestId('theme-key')).toHaveTextContent('dark'));
+    // What the capture flows wait for.
+    expect(screen.getByTestId('dev-theme-dark')).toBeTruthy();
+    expect(screen.queryByTestId('dev-theme-light')).toBeNull();
   });
 
   it('applies the theme of the link that opened the app', async () => {
