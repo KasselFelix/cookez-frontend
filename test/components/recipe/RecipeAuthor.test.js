@@ -1,4 +1,4 @@
-// Who created the recipe, under its title: a profile to open, the catalog, or
+// Who created the recipe, above its title: a profile to open, the catalog, or
 // nothing while nobody knows.
 import React from 'react';
 import { fireEvent, screen } from '@testing-library/react-native';

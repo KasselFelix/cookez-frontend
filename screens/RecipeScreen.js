@@ -468,14 +468,21 @@ export default function RecipeScreen({ route, navigation }) {
 
           <View style={styles.contentCard}>
             {/* Meta */}
-            <Text style={styles.origin}>
-              {(Array.isArray(recipe.origin) ? recipe.origin : recipe.origin ? [recipe.origin] : [])
-                .map((name) => `${flagForOriginName(name)} ${localizedCountryName(name, lang)}`)
-                .join(' · ')}
-            </Text>
+            <View style={styles.originRow}>
+              <Text style={styles.origin}>
+                {(Array.isArray(recipe.origin)
+                  ? recipe.origin
+                  : recipe.origin
+                    ? [recipe.origin]
+                    : []
+                )
+                  .map((name) => `${flagForOriginName(name)} ${localizedCountryName(name, lang)}`)
+                  .join(' · ')}
+              </Text>
+              <RecipeAuthor author={recipe.author} user={user} onOpenProfile={openProfile} />
+            </View>
             <Text style={styles.title}>{recipe.name}</Text>
-            <RecipeAuthor author={recipe.author} user={user} onOpenProfile={openProfile} />
-            <View style={[styles.metaRow, recipe.author !== undefined && styles.metaUnderAuthor]}>
+            <View style={styles.metaRow}>
               {hasDuration(recipe.preparationTime) && (
                 <View style={styles.metaPill}>
                   <FontAwesome name="clock-o" size={14} color={css.palette.neutral700} />
@@ -510,13 +517,6 @@ export default function RecipeScreen({ route, navigation }) {
               nbVotes={nbVotes}
             />
 
-            {/* Video — renders nothing when the recipe carries no usable videoUrl */}
-            {videoUrl && (
-              <View style={styles.videoRow}>
-                <RecipeVideoButton videoUrl={videoUrl} />
-              </View>
-            )}
-
             {/* Expiry alert — surfaces ingredients about to expire */}
             <ExpiryAlert ingredients={recipe.expiringIngredients || []} />
 
@@ -526,6 +526,13 @@ export default function RecipeScreen({ route, navigation }) {
                 <Text style={styles.sectionTitle}>{t('recipe.description.title')}</Text>
                 <Text style={styles.body}>{recipe.description}</Text>
               </Animatable.View>
+            )}
+
+            {/* Video — renders nothing when the recipe carries no usable videoUrl */}
+            {videoUrl && (
+              <View style={styles.videoRow}>
+                <RecipeVideoButton videoUrl={videoUrl} />
+              </View>
             )}
 
             {/* Ingredients — header inclut le stepper de servings :
@@ -664,7 +671,20 @@ const makeStyles = (css) =>
       paddingHorizontal: css.spacing.md,
       paddingTop: css.spacing.lg,
     },
+    // As high as the creator's button from the start: the title does not move
+    // when the creator is known. The margins give back what the button has
+    // around its photo.
+    originRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: css.spacing.md,
+      minHeight: 48,
+      marginVertical: -css.spacing.sm,
+    },
     origin: {
+      flex: 1,
+      // On several lines, it keeps clear of the title.
+      marginVertical: css.spacing.sm,
       fontFamily: css.typography.fontUI,
       fontSize: css.typography.overlineSize,
       letterSpacing: css.typography.overlineSpacing,
@@ -685,9 +705,6 @@ const makeStyles = (css) =>
       flexWrap: 'wrap',
       gap: css.spacing.sm,
       marginTop: css.spacing.md,
-    },
-    metaUnderAuthor: {
-      marginTop: css.spacing.xs,
     },
     metaPill: {
       flexDirection: 'row',

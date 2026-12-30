@@ -9,7 +9,7 @@ const PHOTO = 32;
 
 /**
  * RecipeAuthor
- * Under the title of a recipe: its creator, whose profile it opens, or the
+ * At the right end of the line above a recipe's title: its creator, whose profile it opens, or the
  * catalog of the app, which opens nothing. Nothing until it is known.
  *
  * @param {{
@@ -30,22 +30,22 @@ export default function RecipeAuthor({ author, user, onOpenProfile }) {
   if (author === null) {
     return (
       <View style={styles.row}>
-        {photo}
         <Text style={styles.catalog}>{t('recipe.author.catalog')}</Text>
+        {photo}
       </View>
     );
   }
   return (
     <Pressable
-      style={[styles.row, styles.link]}
+      style={styles.row}
       onPress={() => onOpenProfile(author.username)}
       accessibilityRole="button"
       accessibilityLabel={t('comments.openProfile', { username: author.username })}
     >
-      {photo}
       <Text style={styles.name} numberOfLines={1}>
         {author.username}
       </Text>
+      {photo}
     </Pressable>
   );
 }
@@ -57,12 +57,8 @@ const makeStyles = (css) =>
       alignItems: 'center',
       gap: css.spacing.sm,
       minHeight: 48,
-      marginTop: css.spacing.xs,
-    },
-    // As wide as what it shows: the rest of the line opens nothing.
-    link: {
-      alignSelf: 'flex-start',
-      maxWidth: '100%',
+      // A long name leaves room for the origins next to it.
+      maxWidth: '55%',
     },
     name: {
       flexShrink: 1,
