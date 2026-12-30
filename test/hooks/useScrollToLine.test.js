@@ -45,6 +45,15 @@ describe.each([
     return { goTo, scrollView, scrollTo };
   };
 
+  it('scrolls the scroll view inside a list', async () => {
+    const { goTo, scrollView, scrollTo } = await setUp();
+    const inside = scrollView.current;
+    scrollView.current = { getScrollResponder: () => inside };
+    goTo(5000, 80);
+    nextFrame();
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+
   it('waits for the next frame, where the line has its place', async () => {
     const { goTo, scrollTo } = await setUp();
     const measureLayout = goTo(5000, 80);

@@ -75,6 +75,36 @@ describe('CommentCard', () => {
     expect(screen.queryByLabelText('replying to')).toBeNull();
   });
 
+  it.each([
+    ['the comment answered in the thread', { replyTo: 'marie', parentUsername: 'ben' }, 'marie'],
+    ['the thread', { replyTo: null, parentUsername: 'ben' }, 'ben'],
+  ])('says whom it answers when out of its thread: %s', async (_label, names, answered) => {
+    const { onOpenProfile } = await renderCard({ comment: { ...comment, parent: 'c0', ...names } });
+    expect(screen.queryByLabelText('replying to')).toBeNull();
+    await fireEvent.press(button(`Replying to @${answered}`));
+    expect(onOpenProfile).toHaveBeenCalledWith(answered);
+  });
+
+  it('opens where it is asked to, beside its buttons', async () => {
+    const onPress = jest.fn();
+    const { onVote, onReply } = await renderCard({ onPress });
+    await fireEvent.press(button('Like, 3'));
+    await fireEvent.press(button('Reply to chef'));
+    expect(onPress).not.toHaveBeenCalled();
+    expect([onVote, onReply].map((action) => action.mock.calls.length)).toEqual([1, 1]);
+
+    await fireEvent.press(button('Tasty'));
+    await fireEvent.press(screen.getByTestId('comment-c1'));
+    expect(onPress).toHaveBeenCalledTimes(2);
+    // As one element, it would hide its buttons from a screen reader.
+    expect(screen.getByTestId('comment-c1').props.accessible).toBe(false);
+  });
+
+  it('is not a button where nothing opens', async () => {
+    await renderCard();
+    expect(screen.queryByRole('button', { name: 'Tasty' })).toBeNull();
+  });
+
   it('hands the comment and the direction of a vote', async () => {
     const { onVote } = await renderCard();
     await fireEvent.press(button('Like, 3'));

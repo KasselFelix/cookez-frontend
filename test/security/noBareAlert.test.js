@@ -27,7 +27,6 @@ const ROOT_FILES = ['App.js'];
 // The only dialogs left: each one asks the user to choose.
 const ALLOWED_DIALOGS = {
   'screens/SettingsScreen.js': 1, // log out? Cancel / Log out
-  'screens/CommentScreen.js': 1, // delete review? Cancel / Delete
   'components/recipe/CommentSheet.js': 1, // delete this comment? Cancel / Delete
 };
 

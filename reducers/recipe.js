@@ -1,5 +1,5 @@
 import { createSelector, createSlice } from '@reduxjs/toolkit';
-import { commentCounts } from '../modules/commentVotes';
+import { withCountsOf } from '../modules/commentVotes';
 
 // One table of every recipe the app knows (`value`, looked up by _id by
 // RecipeScreen, the comments and Favorites), plus the order of the two lists
@@ -153,20 +153,14 @@ export const recipeSlice = createSlice({
       });
     },
     // `comment` is the comment of a POST /comments/upvote|downvote response,
-    // in either shape. The comment keeps its counts only: the
-    // user's own vote lives in state.user.value.commentVotes, so the voter
-    // lists of the old shape are dropped.
+    // in either shape.
     updateCommentVotes: (state, action) => {
       const { recipeId, commentId, comment: voted } = action.payload;
-      const { up: upCount, down: downCount } = commentCounts(voted);
-
       state.value = state.value.map((recipe) => {
         if (recipe._id !== recipeId) return recipe;
-        const updatedComments = (recipe.comments || []).map((comment) => {
-          if (comment._id !== commentId) return comment;
-          const { up, down, usersAlreadyUpVoted, usersAlreadyDownVoted, ...rest } = comment;
-          return { ...rest, upCount, downCount };
-        });
+        const updatedComments = (recipe.comments || []).map((comment) =>
+          comment._id === commentId ? withCountsOf(comment, voted) : comment,
+        );
         return { ...recipe, comments: updatedComments };
       });
     },

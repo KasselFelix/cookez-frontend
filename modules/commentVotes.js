@@ -33,6 +33,21 @@ export function commentCounts(comment) {
 }
 
 /**
+ * A comment with the counts of a vote's answer. It keeps its counts only: the
+ * user's own vote lives in `state.user.value.commentVotes`, so the voter lists
+ * of the old shape go.
+ *
+ * @param {object} comment
+ * @param {object} voted the comment of the answer, in either shape
+ * @returns {object}
+ */
+export function withCountsOf(comment, voted) {
+  const { up: upCount, down: downCount } = commentCounts(voted);
+  const { up, down, usersAlreadyUpVoted, usersAlreadyDownVoted, ...rest } = comment;
+  return { ...rest, upCount, downCount };
+}
+
+/**
  * The user's vote on a comment.
  *
  * @param {object} comment Comment with its `_id`.

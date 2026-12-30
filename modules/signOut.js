@@ -11,7 +11,7 @@
 import { forgetCatalogLoad } from './catalogLoad';
 import { clearCache as clearRecipeCache } from './recipeCache';
 import { removeToken } from './sessionToken';
-import { setComments } from '../reducers/comment';
+import { clearMyComments } from '../reducers/comment';
 import { clearFollow } from '../reducers/follow';
 import { clearIngredients } from '../reducers/ingredient';
 import { clearNotifications } from '../reducers/notifications';
@@ -73,7 +73,7 @@ async function run({ dispatch, exit, force = false, stillCurrent }) {
   dispatch(removeUserToStore());
   dispatch(clearIngredients());
   dispatch(clearRecipes());
-  dispatch(setComments([]));
+  dispatch(clearMyComments());
   dispatch(clearPicture());
   dispatch(clearFollow());
   dispatch(clearNotifications());
