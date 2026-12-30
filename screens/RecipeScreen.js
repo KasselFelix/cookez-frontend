@@ -100,7 +100,7 @@ export default function RecipeScreen({ route, navigation }) {
   const lang = resolveLocale(useSelector((state) => state?.locale?.value?.lang ?? 'system'));
   const { requireAuth } = useAuthGate();
   const { show: showToast } = useToast();
-  const voteOnComment = useCommentVote(selectedRecipeId);
+  const voteOnComment = useCommentVote();
 
   useEffect(() => {
     if (!user?.token || !recipe?._id) return;
@@ -581,7 +581,7 @@ export default function RecipeScreen({ route, navigation }) {
             onRetry={loadAgain}
             onPromptCompose={openComposer}
             onOpenProfile={openProfile}
-            onVote={voteOnComment}
+            onVote={(comment, direction) => voteOnComment(selectedRecipeId, comment, direction)}
             onReply={(comment) => commentSheet.current?.reply(sheetFor(comment))}
             onOpenMenu={(comment, replyCount) =>
               commentSheet.current?.openMenu({ ...sheetFor(comment), replyCount })

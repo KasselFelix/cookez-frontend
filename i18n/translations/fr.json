@@ -91,6 +91,11 @@
       "one": "Masquer la réponse",
       "other": "Masquer les réponses"
     },
+    "vote": {
+      "networkError": "Erreur réseau : votre vote n'est pas enregistré.",
+      "refused": "Votre vote n'a pas pu être enregistré. Réessayez plus tard.",
+      "gone": "Ce commentaire vient d'être supprimé."
+    },
     "showMore": "Voir plus de commentaires",
     "loadFailed": "Les commentaires n'ont pas pu être chargés.",
     "options": "Options de votre commentaire",

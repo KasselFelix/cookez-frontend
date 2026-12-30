@@ -91,6 +91,11 @@
       "one": "Hide the reply",
       "other": "Hide the replies"
     },
+    "vote": {
+      "networkError": "Network error: your vote was not saved.",
+      "refused": "Your vote could not be saved. Try again later.",
+      "gone": "This comment was just deleted."
+    },
     "showMore": "View more comments",
     "loadFailed": "Could not load the comments.",
     "options": "Options for your comment",
