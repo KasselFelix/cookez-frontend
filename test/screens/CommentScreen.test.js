@@ -211,6 +211,7 @@ describe('CommentScreen actions', () => {
         ? send()
         : Promise.resolve(makeResponse({ result: true, commentsByAuthor: list })),
     );
+    // Second from the top, before and after: its post moves up with the answer.
     const answerC3 = () => fireEvent.press(screen.getAllByTestId('comment-reply')[1]);
     await answerC3();
     await fireEvent.changeText(await screen.findByTestId('comment-field'), 'Thanks');
@@ -222,9 +223,9 @@ describe('CommentScreen actions', () => {
     await act(async () => navigation.comeBack());
     expect(screen.getByText('Thanks')).toBeTruthy();
 
-    // The latest first: the answer found again now comes before c3.
-    const [, , onC3] = screen.getAllByTestId('comment-reply');
-    await fireEvent.press(onC3);
+    await answerC3();
+    expect(screen.getByRole('header', { name: 'Reply to testuser' })).toBeTruthy();
+    expect(screen.getAllByText('message c3')).toHaveLength(2);
     expect(screen.getByTestId('comment-field').props.value).toBe('');
     send = () => Promise.resolve(makeResponse({ result: false }));
     await fireEvent.changeText(screen.getByTestId('comment-field'), 'Which flour?');
