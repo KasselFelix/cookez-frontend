@@ -665,6 +665,10 @@
     "image": {
       "placeholder": "Pas encore de photo pour cette recette"
     },
+    "author": {
+      "catalog": "Catalogue Cookez"
+    },
+    "refreshFailed": "La recette n'a pas pu être actualisée. Réessayez plus tard.",
     "notFound": "Recette introuvable."
   },
   "userDashboard": {

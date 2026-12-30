@@ -665,6 +665,10 @@
     "image": {
       "placeholder": "No photo for this recipe yet"
     },
+    "author": {
+      "catalog": "Cookez catalog"
+    },
+    "refreshFailed": "The recipe could not be refreshed. Try again later.",
     "notFound": "Recipe not found."
   },
   "userDashboard": {

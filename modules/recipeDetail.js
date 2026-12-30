@@ -41,3 +41,19 @@ export function isRecipeComplete(recipe) {
 export function isMarkedFor(recipe, key) {
   return (recipe?._filtersKey ?? '') === key;
 }
+
+const SOCIAL_KEYS = ['author', 'comments', 'votes'];
+
+/**
+ * What a complete recipe takes when it is loaded again: its creator and what
+ * others wrote on it. Never its ingredients: those at hand carry the marks of
+ * the user's allergies. A key that the server does not send (one older than
+ * `author`) is left out, so that it erases nothing.
+ *
+ * @param {object} recipe - from GET /recipes/detail/:id
+ * @returns {object} `_id` and the keys of SOCIAL_KEYS it has
+ */
+export function socialPart(recipe) {
+  const sent = SOCIAL_KEYS.filter((key) => recipe[key] !== undefined);
+  return { _id: recipe._id, ...Object.fromEntries(sent.map((key) => [key, recipe[key]])) };
+}
