@@ -49,13 +49,18 @@ export const commentSlice = createSlice({
       .addCase(addCommentToRecipe, (state, action) => {
         if (!state.value) return;
         const { recipeId, comment } = action.payload;
+        // Read again before it was sent once more, with another text. What it
+        // has here only, its recipe above all, stays.
+        const { recipe: _recipeId, ...news } = comment;
+        change(state, comment._id, (known) => ({ ...known, ...news }));
+
         const { username, comments } = state.value;
         const parent = comment.parent ?? null;
 
         const main = comments.find(({ _id }) => _id === parent);
         if (main) {
-          const others = (main.replies ?? []).filter(({ _id }) => _id !== comment._id);
-          main.replies = [...others, comment];
+          const replies = main.replies ?? [];
+          if (!replies.some(({ _id }) => _id === comment._id)) main.replies = [...replies, comment];
           return;
         }
         if (comment.username !== username) return;

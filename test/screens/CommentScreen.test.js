@@ -120,6 +120,18 @@ describe.each([
     ]);
   });
 
+  it('opens my profile in its tab, and the one of someone else', async () => {
+    const { navigation } = await openTab({ Screen: load() });
+    await fireEvent.press(screen.getAllByRole('button', { name: "testuser's profile" })[0]);
+    await press("chef's profile");
+    await press('Replying to @ben');
+    expect(navigation.navigate.mock.calls).toEqual([
+      ['TabNavigator', { screen: 'Profile' }, { pop: true }],
+      ['PublicProfile', { username: 'chef' }],
+      ['PublicProfile', { username: 'ben' }],
+    ]);
+  });
+
   it('counts a vote without moving anything', async () => {
     const routes = {
       '/comments/upvote': {
@@ -177,6 +189,51 @@ describe('CommentScreen actions', () => {
     expect(under).toEqual(expect.arrayContaining(['c1', 'theirs', 'new']));
     // My answer in my own thread is no review of its own.
     expect(screen.getByText(/^3 reviews/)).toBeTruthy();
+  });
+
+  // Written by the server, whose answer was lost: once the tab shows it, the
+  // next text is another answer. It used to replace the first one.
+  it('adds a second answer to one that the tab found again', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const lost = comment('lost', {
+      parent: 'far',
+      replyTo: 'testuser',
+      message: 'Thanks',
+      recipe: rice,
+      parentUsername: 'ben',
+      date: new Date().toISOString(),
+    });
+    let list = written;
+    let send = () => Promise.reject(new TypeError('Network request failed'));
+    const { navigation } = await openTab();
+    global.fetch.mockImplementation((_url, init = {}) =>
+      init.method
+        ? send()
+        : Promise.resolve(makeResponse({ result: true, commentsByAuthor: list })),
+    );
+    const answerC3 = () => fireEvent.press(screen.getAllByTestId('comment-reply')[1]);
+    await answerC3();
+    await fireEvent.changeText(await screen.findByTestId('comment-field'), 'Thanks');
+    await press('Post');
+    await fireEvent.press(screen.getByTestId('comment-close'));
+
+    list = [...written, lost];
+    await act(async () => navigation.leave());
+    await act(async () => navigation.comeBack());
+    expect(screen.getByText('Thanks')).toBeTruthy();
+
+    // The latest first: the answer found again now comes before c3.
+    const [, , onC3] = screen.getAllByTestId('comment-reply');
+    await fireEvent.press(onC3);
+    expect(screen.getByTestId('comment-field').props.value).toBe('');
+    send = () => Promise.resolve(makeResponse({ result: false }));
+    await fireEvent.changeText(screen.getByTestId('comment-field'), 'Which flour?');
+    await press('Post');
+    const writes = global.fetch.mock.calls.filter(([, init]) => init?.method);
+    expect(writes.map(([url, { method }]) => [method, String(url).split('/').pop()])).toEqual([
+      ['POST', 'add'],
+      ['POST', 'add'],
+    ]);
   });
 
   it('deletes a review, and the post that has none left', async () => {

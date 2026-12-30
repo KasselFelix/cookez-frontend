@@ -94,7 +94,7 @@
       "other": "Hide the replies"
     },
     "vote": {
-      "networkError": "Network error: your vote was not saved.",
+      "networkError": "Network error: your vote may not have been saved.",
       "refused": "Your vote could not be saved. Try again later.",
       "gone": "This comment was just deleted."
     },

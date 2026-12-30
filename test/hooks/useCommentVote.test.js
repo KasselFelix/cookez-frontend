@@ -85,7 +85,7 @@ describe('useCommentVote', () => {
       () => mockFetchJson({ result: false, error: 'Internal server error' }, { status: 500 }),
       'Your vote could not be saved. Try again later.',
     ],
-    ['does not answer', () => mockFetchError(), 'Network error: your vote was not saved.'],
+    ['does not answer', () => mockFetchError(), 'Network error: your vote may not have been saved.'],
   ])('changes nothing, and says so, when the server %s', async (_label, answer, message) => {
     const error = jest.spyOn(console, 'error').mockImplementation(() => {});
     const { vote, stored, myVotes } = await setUp();

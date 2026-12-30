@@ -79,6 +79,16 @@ describe('comment slice', () => {
       expect(ids(publish(comment('main')))).toHaveLength(3);
     });
 
+    // Sent again with another text once the list showed the first attempt.
+    it.each(['away', 'mine-in-main'])('corrects the text of one already there: %s', (id) => {
+      const known = find(loaded().value.comments, id);
+      const { recipe: _recipe, parentUsername: _name, loadedUps: _ups, ...sent } = known;
+      const comments = publish({ ...sent, recipe: 'r1', message: 'Better' });
+      expect(find(comments, id)).toEqual({ ...known, message: 'Better' });
+      const inThread = comments[0].replies.filter(({ _id }) => _id === id);
+      expect(inThread.map(({ message }) => message)).toEqual(id === 'away' ? [] : ['Better']);
+    });
+
     it('adds a new review with the recipe of the others', () => {
       const added = find(publish(comment('new', { upCount: 0 })), 'new');
       expect(added).toMatchObject({ recipe, replies: [], loadedUps: 0 });

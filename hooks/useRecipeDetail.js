@@ -63,7 +63,10 @@ export default function useRecipeDetail(recipe, commentId = null) {
     const keyNow = filtersKey(store.getState().user.value);
     if (isRecipeComplete(stored) && isMarkedFor(stored, keyNow)) {
       store.dispatch(setRecipeDetail(socialPart(loaded)));
-    } else {
+    } else if (keyNow === key) {
+      // Loaded for other allergies, or for an account signed out since, it goes
+      // nowhere: the recipe is loaded again for the new ones.
+      //
       // Without the server's word on the marks, no key: the recipe shows, the
       // shopping list stays hidden for a user who excludes something.
       const _filtersKey = detail.isMarked ? key : undefined;

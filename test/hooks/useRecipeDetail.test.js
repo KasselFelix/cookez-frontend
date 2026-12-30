@@ -11,7 +11,7 @@ import useRecipeDetail from '../../hooks/useRecipeDetail';
 import { filtersKey } from '../../modules/userFilters';
 import { REQUEST_TIMEOUT_MS } from '../../modules/withTimeout';
 import { clearRecipes, deleteComment, updateRecipeVote } from '../../reducers/recipe';
-import { updateUserInStore } from '../../reducers/user';
+import { removeUserToStore, updateUserInStore } from '../../reducers/user';
 import { makeRecipeState } from '../factories/recipe';
 import { makeUserState } from '../factories/user';
 import { renderWithProviders } from '../helpers/renderWithProviders';
@@ -148,6 +148,17 @@ describe('useRecipeDetail', () => {
     await act(async () => store.dispatch(clearRecipes()));
     await call.give(answer);
     expect(recipe()).toMatchObject(answer);
+  });
+
+  it('leaves nothing of the allergies of an account signed out since', async () => {
+    const { store, refresh, recipe } = await setUp(complete);
+    const call = await refresh();
+    await act(async () => {
+      store.dispatch(removeUserToStore());
+      store.dispatch(clearRecipes());
+    });
+    await call.give(answer);
+    expect(recipe()).toBeUndefined();
   });
 
   // The screen goes to no comment while the recipe is loading.
