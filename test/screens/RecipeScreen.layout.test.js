@@ -1,6 +1,6 @@
 // The order of the parts of the recipe screen, from top to bottom.
 import React from 'react';
-import { screen } from '@testing-library/react-native';
+import { screen, within } from '@testing-library/react-native';
 
 import RecipeScreen from '../../screens/RecipeScreen';
 import { makeRecipeState } from '../factories/recipe';
@@ -47,6 +47,10 @@ describe('RecipeScreen, from top to bottom', () => {
     const places = order('Italy', 'marie', 'Rice bowl');
     expect(places).not.toContain(-1);
     expect(places).toEqual(sorted(places));
+    const line = screen.getByText(/Italy/).parent;
+    expect(within(line).getByRole('button', { name: "marie's profile" })).toBeTruthy();
+    // The title starts over the bottom of the button: it must not take its touches.
+    expect(line).toHaveStyle({ flexDirection: 'row', zIndex: 1 });
   });
 
   it('offers the video after the steps, before the comments', async () => {

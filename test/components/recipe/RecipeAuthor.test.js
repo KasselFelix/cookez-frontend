@@ -18,7 +18,10 @@ const show = async (author, { user = { username: 'camille' }, lang = 'en' } = {}
 describe('RecipeAuthor', () => {
   it('opens the profile of the creator', async () => {
     const onOpenProfile = await show({ username: 'marie', image: null });
-    expect(screen.getByText('marie')).toBeTruthy();
+    // The name, then the photo.
+    const button = screen.getByRole('button');
+    expect(button.children).toHaveLength(2);
+    expect(button.children[0]).toBe(screen.getByText('marie'));
     await fireEvent.press(screen.getByRole('button', { name: "marie's profile" }));
     expect(onOpenProfile).toHaveBeenCalledWith('marie');
   });
@@ -28,8 +31,8 @@ describe('RecipeAuthor', () => {
     ['fr', 'Catalogue Cookez'],
   ])('names the catalog, which opens nothing (%s)', async (lang, name) => {
     await show(null, { lang });
-    expect(screen.getByText(name)).toBeTruthy();
-    expect(screen.getByTestId('author-catalog', { includeHiddenElements: true })).toBeTruthy();
+    const icon = screen.getByTestId('author-catalog', { includeHiddenElements: true });
+    expect(icon.parent.children).toEqual([screen.getByText(name), icon]);
     expect(screen.queryByRole('button')).toBeNull();
   });
 

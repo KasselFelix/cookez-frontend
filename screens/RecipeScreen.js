@@ -673,8 +673,9 @@ const makeStyles = (css) =>
     },
     // As high as the creator's button from the start: the title does not move
     // when the creator is known. The margins give back what the button has
-    // around its photo.
+    // around its photo; over the title, which would take the touches there.
     originRow: {
+      zIndex: 1,
       flexDirection: 'row',
       alignItems: 'center',
       gap: css.spacing.md,
