@@ -57,17 +57,19 @@ const answerTo = (request) =>
  *   recipeId: string,
  *   message: string,
  *   replyTo?: string,
- * }} call `replyTo`: the id of the comment answered, a reply included
+ *   submissionId?: string,
+ * }} call `replyTo`: the id of the comment answered, a reply included;
+ *   `submissionId`: the same one gives back the comment it already published
  * @returns {Promise<object>} `{ result, comment }`
  */
-export function addComment({ token, recipeId, message, replyTo }) {
+export function addComment({ token, recipeId, message, replyTo, submissionId }) {
   return answerTo((signal) =>
     guardSession(
       token,
       fetch(`${addressIp}/comments/add`, {
         method: 'POST',
         headers: jsonAuthHeaders(token),
-        body: JSON.stringify({ message, recipe: recipeId, replyTo }),
+        body: JSON.stringify({ message, recipe: recipeId, replyTo, submissionId }),
         signal,
       }),
     ),

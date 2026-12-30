@@ -16,9 +16,10 @@ const comment = (_id, overrides = {}) => ({
 const LOST = 'lost';
 
 // The server: what it holds, and what becomes of its answers. An answer LOST
-// leaves the comment on the server and tells nothing to the app.
+// leaves the comment on the server and tells nothing to the app. The same
+// `submissionId` gives back the comment it published.
 function fakeServer({ comments = [] } = {}) {
-  const server = { comments, answers: {}, calls: [] };
+  const server = { comments, answers: {}, calls: [], submitted: new Map() };
   global.fetch.mockImplementation(async (url, { method = 'GET', body } = {}) => {
     const route = `${method} ${new URL(url).pathname}`;
     const sent = body && JSON.parse(body);
@@ -28,13 +29,17 @@ function fakeServer({ comments = [] } = {}) {
     if (answer && answer !== LOST) return makeResponse(answer);
 
     let given = { result: true, recipe: { _id: 'r1', comments: server.comments }, isLogged: true };
-    if (method === 'POST') {
+    const submitted = server.submitted.get(sent?.submissionId);
+    if (submitted) {
+      given = { result: true, comment: server.comments.find(({ _id }) => _id === submitted) };
+    } else if (method === 'POST') {
       const target = server.comments.find(({ _id }) => _id === sent.replyTo);
       const thread = target
         ? { parent: target.parent ?? target._id, replyTo: target.parent ? target.username : null }
         : {};
       const added = comment(`new${server.calls.length}`, { message: sent.message, ...thread });
       server.comments = [...server.comments, added];
+      server.submitted.set(sent.submissionId, added._id);
       given = { result: true, comment: added };
     }
     if (method === 'PUT') {
@@ -42,7 +47,7 @@ function fakeServer({ comments = [] } = {}) {
       server.comments = server.comments.map((one) =>
         one._id === id ? { ...one, message: sent.message } : one,
       );
-      given = { result: true, comment: { _id: id, message: sent.message } };
+      given = { result: true, comment: { _id: id, message: sent.message, mentions: ['zoe'] } };
     }
     if (answer === LOST) throw new TypeError('Network request failed');
     return makeResponse(given);
@@ -62,7 +67,49 @@ describe('commentPublisher', () => {
     const server = fakeServer();
     const data = await attempt(commentPublisher({ recipeId: 'r1' }));
     expect(data).toMatchObject({ result: true, comment: { message: 'Great dish' } });
-    expect(server.calls).toEqual([[ADD, { message: 'Great dish', recipe: 'r1' }]]);
+    const submissionId = expect.stringMatching(/^[\w-]{8,64}$/);
+    expect(server.calls).toEqual([[ADD, { message: 'Great dish', recipe: 'r1', submissionId }]]);
+  });
+
+  const submissionIds = (server) =>
+    server.calls.filter(([route]) => route === ADD).map(([, { submissionId }]) => submissionId);
+
+  it('gives each comment an identifier of its own, the same for all its attempts', async () => {
+    const server = fakeServer();
+    const publish = commentPublisher({ recipeId: 'r1' });
+    server.answers[ADD] = 'down';
+    await expect(attempt(publish)).rejects.toThrow();
+    server.answers = {};
+    await attempt(publish, 'Great dish!');
+    await attempt(commentPublisher({ recipeId: 'r1' }));
+
+    const [first, again, other] = submissionIds(server);
+    expect(again).toBe(first);
+    expect(other).not.toBe(first);
+  });
+
+  // The server wrote the first attempt after the reading that did not find it.
+  it.each([
+    ['the same text', 'Great dish', [ADD, READ, ADD]],
+    ['another text', 'Great dish!', [ADD, READ, ADD, 'PUT /comments/update/new1']],
+  ])('keeps one comment when the server is late, with %s', async (_label, text, expected) => {
+    const server = fakeServer();
+    const publish = commentPublisher({ recipeId: 'r1' });
+    server.answers[ADD] = LOST;
+    await expect(attempt(publish)).rejects.toThrow();
+
+    server.answers = { [READ]: { result: true, recipe: { _id: 'r1', comments: [] } } };
+    const data = await attempt(publish, text);
+    expect(data).toMatchObject({ result: true, comment: { _id: 'new1', message: text } });
+    expect(texts(server)).toEqual([text]);
+    expect(routes(server)).toEqual(expected);
+  });
+
+  it('gives the refusal of the server as it is', async () => {
+    const server = fakeServer();
+    server.answers[ADD] = { result: false, error: 'User banned' };
+    const data = await attempt(commentPublisher({ recipeId: 'r1' }));
+    expect(data).toEqual({ result: false, error: 'User banned' });
   });
 
   it('finds the comment whose answer was lost, instead of a second one', async () => {
@@ -118,7 +165,12 @@ describe('commentPublisher', () => {
 
     server.answers = {};
     const data = await attempt(publish, 'Great dish!');
-    expect(data.comment).toMatchObject({ _id: 'new1', username: 'ana', message: 'Great dish!' });
+    expect(data.comment).toMatchObject({
+      _id: 'new1',
+      username: 'ana',
+      message: 'Great dish!',
+      mentions: ['zoe'],
+    });
     expect(texts(server)).toEqual(['Great dish!']);
   });
 

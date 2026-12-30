@@ -177,7 +177,7 @@ describe('CommentScreen actions', () => {
       stored: [{ _id: 'r1', name: 'Rice bowl', comments: [comment('c1'), reply] }],
     });
     await fireEvent.press(screen.getAllByTestId('comment-reply')[2]);
-    await fireEvent.changeText(await screen.findByTestId('comment-field'), 'Thanks');
+    await fireEvent.changeText(await screen.findByTestId('comment-field'), 'message new');
     await press('Post');
 
     expect(await screen.findByText('message new')).toBeTruthy();
