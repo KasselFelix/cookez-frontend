@@ -120,6 +120,7 @@
       },
       "placeholder": "Une astuce, un résultat, une question…",
       "publish": "Publier",
+      "mention": "Mentionner {{username}}",
       "networkError": {
         "write": "Erreur réseau : votre commentaire n'est pas parti.",
         "reply": "Erreur réseau : votre réponse n'est pas partie.",

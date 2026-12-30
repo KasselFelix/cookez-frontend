@@ -14,8 +14,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import InlineMessage from '../feedback/InlineMessage';
 import UserAvatar from '../profile/UserAvatar';
 import { useTheme } from '../../contexts/ThemeProvider';
+import useFollowing from '../../hooks/useFollowing';
 import useKeyboardShown from '../../hooks/useKeyboardShown';
 import useT from '../../i18n/useT';
+import { accountsToMention, mentionAt, putMention } from '../../modules/mentions';
+import MentionSuggestions from './MentionSuggestions';
 import { REPLY } from './commentGeometry';
 
 /** The most the server takes. */
@@ -25,7 +28,8 @@ const LINES = 3;
 /**
  * CommentComposer
  * What the sheet of the comments shows to write one, answer one or edit one's
- * own. It holds the text while it is typed; sending it is the sheet's.
+ * own. It holds the text while it is typed; sending it is the sheet's. While a
+ * mention is typed, the accounts to choose from take the place of its title.
  *
  * @param {{
  *   view: 'write' | 'reply' | 'edit',
@@ -59,6 +63,31 @@ export default function CommentComposer({
   const scale = Math.min(useWindowDimensions().fontScale, 1.5);
   const [text, setText] = useState(initialText);
   const [isFocused, setIsFocused] = useState(false);
+  const [cursor, setCursor] = useState(initialText.length);
+  // Where to put the cursor, once: kept, it would hold it there under the finger.
+  const [selection, setSelection] = useState(undefined);
+  // A text given back may end with a mention: it is not being typed.
+  const [isTyping, setIsTyping] = useState(false);
+
+  const mention = isTyping && !isSending ? mentionAt(text, cursor) : null;
+  const following = useFollowing(mention !== null);
+  const suggestions = mention
+    ? accountsToMention(following, mention.typed).filter(
+        ({ username }) => putMention(text, mention, username).text.length <= MAX_LENGTH,
+      )
+    : [];
+  const isMentioning = suggestions.length > 0;
+
+  const change = (next) => {
+    setText(next);
+    onChange(next);
+  };
+  const pick = (username) => {
+    const next = putMention(text, mention, username);
+    change(next.text);
+    setCursor(next.cursor);
+    setSelection({ start: next.cursor, end: next.cursor });
+  };
 
   const message = text.trim();
   const isUnchanged = view === 'edit' && message === comment.message.trim();
@@ -74,23 +103,27 @@ export default function CommentComposer({
   return (
     // The keyboard covers the bar of the phone: no room to leave for it then.
     <View style={{ paddingBottom: 12 + (isKeyboardShown ? 0 : insets.bottom) }}>
-      <View style={styles.titleRow}>
-        <Text style={styles.title} numberOfLines={2} accessibilityRole="header">
-          {title}
-        </Text>
-        <TouchableOpacity
-          testID="comment-close"
-          style={styles.close}
-          onPress={onClose}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.close')}
-        >
-          <X size={22} color={css.palette.neutral700} />
-        </TouchableOpacity>
-      </View>
+      {isMentioning ? (
+        <MentionSuggestions accounts={suggestions} onPick={pick} />
+      ) : (
+        <View style={styles.titleRow}>
+          <Text style={styles.title} numberOfLines={2} accessibilityRole="header">
+            {title}
+          </Text>
+          <TouchableOpacity
+            testID="comment-close"
+            style={styles.close}
+            onPress={onClose}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.close')}
+          >
+            <X size={22} color={css.palette.neutral700} />
+          </TouchableOpacity>
+        </View>
+      )}
 
-      {isReply ? (
+      {isReply && !isMentioning ? (
         <View style={styles.quote}>
           <View style={styles.quoteLine} />
           <UserAvatar username={comment.username} image={comment.avatar} size={REPLY.photo} />
@@ -113,8 +146,14 @@ export default function CommentComposer({
         onChangeText={(next) => {
           // Not `editable`: turning it off would drop the keyboard at each send.
           if (isSending) return;
-          setText(next);
-          onChange(next);
+          setIsTyping(true);
+          setSelection(undefined);
+          change(next);
+        }}
+        selection={selection}
+        onSelectionChange={({ nativeEvent }) => {
+          setCursor(nativeEvent.selection.end);
+          setSelection(undefined);
         }}
         autoFocus
         multiline

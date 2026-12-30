@@ -168,8 +168,8 @@ export default function CommentSheet({ ref }) {
     if (data?.result === true) {
       drafts.current.delete(key);
       if (view === 'edit') {
-        const { message } = data.comment;
-        dispatch(updateCommentMessage({ recipeId, commentId: comment._id, message }));
+        const { message, mentions } = data.comment;
+        dispatch(updateCommentMessage({ recipeId, commentId: comment._id, message, mentions }));
       } else {
         dispatch(addCommentToRecipe({ recipeId, comment: data.comment }));
         onPublished?.(data.comment);

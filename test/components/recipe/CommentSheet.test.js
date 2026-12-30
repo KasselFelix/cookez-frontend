@@ -152,8 +152,9 @@ describe.each([
   });
 
   it('edits my comment, with the text the server kept', async () => {
-    mockFetchJson({ result: true, comment: comment('c2', { message: 'Less salt.' }) });
-    const { openMenu, messages, onPublished } = await render();
+    const kept = { message: 'Less salt.', mentions: ['marie'] };
+    mockFetchJson({ result: true, comment: comment('c2', kept) });
+    const { openMenu, messages, onPublished, store } = await render();
     await openMenu();
     await press('Edit');
     expect(text()).toBe('Too salty');
@@ -163,6 +164,7 @@ describe.each([
 
     expect(lastCall()).toEqual(['PUT', '/comments/update/c2', { message: 'Less salt' }]);
     expect(messages()).toEqual(['Tasty', 'Less salt.', 'Use less']);
+    expect(store.getState().recipe.value[0].comments[1].mentions).toEqual(['marie']);
     expect(onPublished).not.toHaveBeenCalled();
     expect(field()).toBeNull();
   });

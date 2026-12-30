@@ -120,6 +120,7 @@
       },
       "placeholder": "A tip, a result, a question…",
       "publish": "Post",
+      "mention": "Mention {{username}}",
       "networkError": {
         "write": "Network error: your comment was not sent.",
         "reply": "Network error: your reply was not sent.",

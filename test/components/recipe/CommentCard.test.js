@@ -100,6 +100,20 @@ describe('CommentCard', () => {
     expect(screen.getByTestId('comment-c1').props.accessible).toBe(false);
   });
 
+  it('links each account the server found in the message to its profile', async () => {
+    const message = 'Ask @Marie. Or @nobody';
+    const onPress = jest.fn();
+    const { onOpenProfile } = await renderCard({
+      comment: { ...comment, message, mentions: ['marie'] },
+      onPress,
+    });
+    expect(button(message)).toBeTruthy();
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('link', { name: '@Marie' }));
+    expect(onOpenProfile).toHaveBeenCalledWith('marie');
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
   it('is not a button where nothing opens', async () => {
     await renderCard();
     expect(screen.queryByRole('button', { name: 'Tasty' })).toBeNull();
@@ -241,16 +255,20 @@ describe('CommentCard targets and colours', () => {
 
   it.each(THEME_KEYS)('stays readable on the comments of the %s theme', async (themeKey) => {
     await AsyncStorage.setItem('userTheme', themeKey);
-    await renderCard({ user: { ...me, commentVotes: { c1: 'up' } } });
+    await renderCard({
+      comment: { ...comment, message: 'Tasty @marie', mentions: ['marie'] },
+      user: { ...me, commentVotes: { c1: 'up' } },
+    });
     const { surface } = THEMES[themeKey];
     const colorOf = (text) => StyleSheet.flatten(screen.getByText(text).props.style).color;
-    await waitFor(() => expect(colorOf('Tasty')).toBe(surface.commentInk));
+    await waitFor(() => expect(colorOf('Tasty @marie')).toBe(surface.commentInk));
 
     // '3' is my vote, '0' is not.
-    for (const text of ['chef', '5 hours ago', 'Tasty', '3', '0', 'Reply']) {
+    for (const text of ['chef', '5 hours ago', 'Tasty @marie', '@marie', '3', '0', 'Reply']) {
       expect(contrastRatio(colorOf(text), surface.comment)).toBeGreaterThanOrEqual(4.5);
     }
     expect(colorOf('3')).toBe(surface.commentLink);
+    expect(colorOf('@marie')).toBe(surface.commentLink);
     expect(colorOf('0')).not.toBe(colorOf('3'));
   });
 

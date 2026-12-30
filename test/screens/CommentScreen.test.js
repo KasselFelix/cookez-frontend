@@ -84,7 +84,7 @@ async function openTab({
 }
 const button = (name) => screen.getByRole('button', { name });
 const press = (name) => fireEvent.press(button(name));
-const messages = () => screen.queryAllByText(/^message /).map((node) => node.props.children);
+const messages = () => screen.queryAllByText(/^message /).map((node) => node.children.join(''));
 const inStore = (store, id) =>
   store.getState().comment.value.comments.find(({ _id }) => _id === id);
 

@@ -78,8 +78,8 @@ export const commentSlice = createSlice({
         change(state, commentId, (comment) => withCountsOf(comment, voted));
       })
       .addCase(updateCommentMessage, (state, action) => {
-        const { commentId, message } = action.payload;
-        change(state, commentId, (comment) => ({ ...comment, message }));
+        const { commentId, message, mentions } = action.payload;
+        change(state, commentId, (comment) => ({ ...comment, message, mentions }));
       })
       // With its replies, as the server does.
       .addCase(deleteComment, (state, action) => {

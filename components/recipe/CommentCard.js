@@ -8,6 +8,7 @@ import { useTheme } from '../../contexts/ThemeProvider';
 import { resolveLocale } from '../../i18n';
 import useT from '../../i18n/useT';
 import { commentCounts, userCommentVote } from '../../modules/commentVotes';
+import { mentionParts } from '../../modules/mentions';
 import { timeAgo } from '../../modules/timeAgo';
 import { MAIN, REPLY } from './commentGeometry';
 
@@ -166,7 +167,20 @@ export default function CommentCard({
           accessibilityRole={onPress && 'button'}
           accessibilityHint={onPress && t('comments.openRecipe')}
         >
-          {comment.message}
+          {mentionParts(comment.message, comment.mentions).map((part, index) =>
+            part.username ? (
+              <Text
+                key={index}
+                style={styles.mention}
+                onPress={() => onOpenProfile(part.username)}
+                accessibilityRole="link"
+              >
+                {part.text}
+              </Text>
+            ) : (
+              part.text
+            ),
+          )}
         </Text>
 
         <View style={styles.actions}>
@@ -285,6 +299,9 @@ const makeStyles = (css) =>
       fontSize: css.typography.bodySize,
       lineHeight: css.typography.bodyLine,
       color: css.surface.commentInk,
+    },
+    mention: {
+      color: css.surface.commentLink,
     },
     replyMessage: {
       marginTop: 0,
