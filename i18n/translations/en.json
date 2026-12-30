@@ -72,6 +72,65 @@
       "skip": "SKIP"
     }
   },
+  "comments": {
+    "openProfile": "{{username}}'s profile",
+    "answers": "replying to",
+    "upvote": "Like, {{count}}",
+    "downvote": "Dislike, {{count}}",
+    "reply": "Reply",
+    "replyTo": "Reply to {{username}}",
+    "showReplies": {
+      "one": "View the reply",
+      "other": "View {{count}} replies"
+    },
+    "showMoreReplies": {
+      "one": "View {{count}} more reply",
+      "other": "View {{count}} more replies"
+    },
+    "hideReplies": {
+      "one": "Hide the reply",
+      "other": "Hide the replies"
+    },
+    "showMore": "View more comments",
+    "loadFailed": "Could not load the comments.",
+    "options": "Options for your comment",
+    "edit": "Edit",
+    "delete": {
+      "action": "Delete",
+      "title": "Delete this comment?",
+      "message": {
+        "zero": "This cannot be undone.",
+        "one": "Its reply will be deleted too. This cannot be undone.",
+        "other": "Its {{count}} replies will be deleted too. This cannot be undone."
+      },
+      "networkError": "Network error: the comment was not deleted.",
+      "refused": "The comment could not be deleted. Try again later."
+    },
+    "composer": {
+      "title": {
+        "write": "Your comment",
+        "edit": "Edit your comment"
+      },
+      "placeholder": "A tip, a result, a question…",
+      "publish": "Post",
+      "networkError": {
+        "write": "Network error: your comment was not sent.",
+        "reply": "Network error: your reply was not sent.",
+        "edit": "Network error: your changes were not saved."
+      },
+      "refused": {
+        "write": "Your comment could not be posted. Try again later.",
+        "reply": "Your reply could not be posted. Try again later.",
+        "edit": "Your changes could not be saved. Try again later."
+      },
+      "gone": {
+        "reply": "This comment was just deleted: your reply can no longer be posted.",
+        "edit": "Your comment was already deleted."
+      },
+      "banned": "Your account can no longer post comments.",
+      "kept": "Your text is kept."
+    }
+  },
   "commentHub": {
     "eyebrow": "Contribution Hub",
     "sharedOne": "You shared {{count}} review",
@@ -593,7 +652,8 @@
       "or": "or"
     },
     "vote": {
-      "title": "Rate this recipe"
+      "title": "Rate this recipe",
+      "star": "Rate {{note}} out of 5"
     },
     "comments": {
       "title": "Comments",

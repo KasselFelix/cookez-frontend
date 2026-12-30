@@ -7,6 +7,7 @@ import {
   putUserProfile,
   searchRecipes,
 } from '../../modules/recipesApi';
+import { addComment } from '../../modules/commentsApi';
 import { setSessionExpiryHandler } from '../../modules/sessionExpiry';
 import { expectPending } from '../helpers/pending';
 import { makeResponse } from '../mocks/api';
@@ -224,6 +225,29 @@ describe('fetchRecipeDetail', () => {
       .mockResolvedValue(makeResponse({ result: true, isLogged: false, recipe }));
     await expectPending(fetchRecipeDetail({ token: 't', recipeId: 'r1' }));
     expect(onRefused).toHaveBeenCalledWith({ token: 't', atStartup: false });
+  });
+
+  // Read before the comment was written, the first answer would take it off the
+  // screen.
+  it('asks again when a comment was written here while the answer was on its way', async () => {
+    const answerWith = (body) => makeResponse({ result: true, isLogged: true, ...body });
+    const written = { _id: 'c1', message: 'Tasty' };
+    let sendDetail;
+    global.fetch = jest
+      .fn()
+      .mockReturnValueOnce(new Promise((resolve) => (sendDetail = resolve)))
+      .mockResolvedValueOnce(answerWith({ comment: written }))
+      .mockResolvedValueOnce(answerWith({ recipe: { ...recipe, comments: [written] } }));
+
+    const detail = fetchRecipeDetail({ token: 't', recipeId: 'r1' });
+    await addComment({ token: 't', recipeId: 'r1', message: 'Tasty' });
+    sendDetail(answerWith({ recipe: { ...recipe, comments: [] } }));
+    await expect(detail).resolves.toEqual({
+      recipe: { ...recipe, comments: [written] },
+      isMarked: true,
+    });
+    const urls = global.fetch.mock.calls.map(([url]) => new URL(url).pathname);
+    expect(urls).toEqual(['/recipes/detail/r1', '/comments/add', '/recipes/detail/r1']);
   });
 
   it('returns null when the API refuses the recipe', async () => {

@@ -6,6 +6,7 @@ import reducer, {
   addCommentToRecipe,
   addRecipe,
   clearRecipes,
+  deleteComment,
   removeRecipe,
   selectCatalogRecipes,
   selectResultRecipes,
@@ -237,5 +238,55 @@ describe('recipe slice comment votes', () => {
     const fresh = { _id: 'k3', username: 'alex', message: 'Yum', upCount: 0, downCount: 0 };
     state = reducer(state, addCommentToRecipe({ recipeId: 'c1', comment: fresh }));
     expect(commentOf(state)).toEqual(fresh);
+  });
+
+  // Read again before its answer came: the text sent last wins.
+  it('addCommentToRecipe brings a comment already there up to date', () => {
+    const there = { _id: 'k3', username: 'alex', message: 'Yum', upCount: 1 };
+    const other = { _id: 'k4', message: 'Hi' };
+    let state = reducer(initial, setCatalogRecipes([{ _id: 'c1', comments: [there, other] }]));
+    const comment = { _id: 'k3', username: 'alex', message: 'Yummy' };
+    state = reducer(state, addCommentToRecipe({ recipeId: 'c1', comment }));
+    expect(state.value[0].comments).toEqual([{ ...there, message: 'Yummy' }, other]);
+  });
+});
+
+// The server deletes the replies of a main comment with it and names only the
+// comment: the slice removes the whole thread.
+describe('recipe slice deleteComment', () => {
+  const comments = [
+    { _id: 'k1', parent: null },
+    { _id: 'r1', parent: 'k1' },
+    { _id: 'k2', parent: null },
+    { _id: 'r2', parent: 'k1', replyTo: 'alex' },
+    { _id: 'r3', parent: 'k2' },
+  ];
+  const state = reducer(
+    initial,
+    setCatalogRecipes([
+      { _id: 'c1', comments },
+      { _id: 'c2', comments: [{ _id: 'k9', parent: null }] },
+    ]),
+  );
+  const left = (next, index = 0) => next.value[index].comments.map((c) => c._id);
+
+  it.each([
+    ['with the recipe', { recipeId: 'c1', commentId: 'k1' }],
+    ['without the recipe', { commentId: 'k1' }],
+  ])('removes a comment and its replies, %s', (_label, payload) => {
+    const next = reducer(state, deleteComment(payload));
+    expect(left(next)).toEqual(['k2', 'r3']);
+    expect(next.value[1]).toBe(state.value[1]);
+  });
+
+  it('removes a reply alone, even one that another reply answers', () => {
+    const next = reducer(state, deleteComment({ recipeId: 'c1', commentId: 'r1' }));
+    expect(left(next)).toEqual(['k1', 'k2', 'r2', 'r3']);
+  });
+
+  it('changes nothing for a comment that is not there', () => {
+    expect(reducer(state, deleteComment({ recipeId: 'c1', commentId: 'gone' })).value[0]).toBe(
+      state.value[0],
+    );
   });
 });

@@ -4,11 +4,14 @@ import { FontAwesome } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../../contexts/ThemeProvider';
 
+/** What a page keeps free at its end, for its last line to stop above it. */
+export const FAB_ROOM = 112;
+
 /**
  * FloatingFAB
  * Bottom-right floating action button — primary entry point to comment composer.
  */
-export default function FloatingFAB({ onPress, accessibilityLabel = 'Add a comment' }) {
+export default function FloatingFAB({ onPress, accessibilityLabel }) {
   const css = useTheme();
   const styles = makeStyles(css);
 

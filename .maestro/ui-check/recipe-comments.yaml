@@ -1,0 +1,62 @@
+# The comments of a recipe: a thread unfolded, the sheet opened to answer, then the options of the
+# test account's own comment, each in the five themes (or THEME). Publishes nothing. It needs a
+# recipe named "Verify commented recipe" where that account wrote a comment that got replies: the
+# CI seed has none. The name is data, the same in every language: the only text looked for.
+appId: com.v2.cookez.dev
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/login.yaml
+- scrollUntilVisible:
+    element: .*Verify commented recipe
+    timeout: 60000
+- tapOn: .*Verify commented recipe
+- extendedWaitUntil:
+    visible:
+      id: recipe-screen
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: comment-menu
+    centerElement: true
+    timeout: 60000
+- tapOn:
+    id: comments-toggle
+    index: 0
+- waitForAnimationToEnd
+- runFlow:
+    file: ../common/capture.yaml
+    env:
+      SCREEN: recipe-comments
+- tapOn:
+    id: comment-reply
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: comment-field
+    timeout: 10000
+- waitForAnimationToEnd
+- runFlow:
+    file: ../common/capture.yaml
+    env:
+      SCREEN: recipe-comments-reply
+# Beside the buttons: on Android, a tap can go through the sheet to the backdrop, which closes it.
+- tapOn:
+    id: comment-sheet
+    point: 50%,98%
+- waitForAnimationToEnd
+- assertVisible:
+    id: comment-field
+- tapOn:
+    id: comment-close
+- extendedWaitUntil:
+    notVisible:
+      id: comment-field
+    timeout: 10000
+- tapOn:
+    id: comment-menu
+    index: 0
+- waitForAnimationToEnd
+- runFlow:
+    file: ../common/capture.yaml
+    env:
+      SCREEN: recipe-comments-menu

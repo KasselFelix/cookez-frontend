@@ -124,3 +124,30 @@ describe('ProfileIdentityBlock theme', () => {
     expect(contrastRatio(palette.surfaceCard, palette.neutral900)).toBeGreaterThanOrEqual(3);
   });
 });
+
+// Every sign-up sends default_M, a grey face: the profile shows the initial of
+// the username instead, as the comments do.
+describe('ProfileIdentityBlock avatar', () => {
+  const hidden = { includeHiddenElements: true };
+  const photo = () =>
+    screen.getByTestId('profile-avatar', hidden).queryAll((node) => node.type === 'Image')[0];
+
+  it.each([
+    ['my profile', { editable: true, onAvatarPress: () => {} }],
+    ['a public profile', { centered: true }],
+  ])('shows the initial of the username on %s without a photo', async (_label, props) => {
+    const user = { username: 'marie', firstname: 'Zoé', lastname: 'Durand', image: 'default_M' };
+    await renderWithProviders(<ProfileIdentityBlock user={user} {...props} />, {
+      withNavigation: false,
+      preloadedState: en,
+    });
+    expect(screen.getByText('M', hidden)).toBeTruthy();
+    expect(photo()).toBeUndefined();
+  });
+
+  it('shows the photo that was chosen', async () => {
+    await renderBlock({ username: 'marie', image: 'https://x.test/marie.jpg' });
+    expect(photo().props.source).toEqual({ uri: 'https://x.test/marie.jpg' });
+    expect(screen.queryByText('M', hidden)).toBeNull();
+  });
+});

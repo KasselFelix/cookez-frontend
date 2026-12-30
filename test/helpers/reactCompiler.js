@@ -5,8 +5,7 @@
 // module constant, a value memoised on too few dependencies) passes the usual
 // tests. Render the returned exports to test the code the app actually runs.
 import path from 'node:path';
-import Module from 'node:module';
-import { transformFileSync } from '@babel/core';
+import { transformFileSync, transformSync } from '@babel/core';
 
 const METRO_CALLER = {
   name: 'metro',
@@ -15,22 +14,33 @@ const METRO_CALLER = {
   supportsReactCompiler: true,
 };
 
+// Loads the compiler along with this module: on a busy machine that takes
+// longer than the time given to a test, and the first one to compile would pay.
+transformSync('', { filename: path.join(__dirname, 'empty.js'), caller: METRO_CALLER });
+
+// Compiled once for a test file, however many of its tests load it.
+const codes = new Map();
+
 /**
  * @param {string} file absolute path of the module to compile
- * @returns {object} its exports
+ * @returns {object} its exports, a new copy of the module each time
  */
 export function requireCompiled(file) {
-  const { code } = transformFileSync(file, { caller: METRO_CALLER });
+  if (!codes.has(file)) {
+    codes.set(file, transformFileSync(file, { caller: METRO_CALLER }).code);
+  }
+  const code = codes.get(file);
   if (!code.includes('react/compiler-runtime')) {
     throw new Error(`React Compiler did not compile ${file}`);
   }
-  const mod = new Module(file, module);
-  mod.filename = file;
-  mod.paths = Module._nodeModulePaths(path.dirname(file));
   // The module's own imports go through Jest's registry, so it shares the
   // store's react-redux, the i18n singleton and the mocks with the test.
-  mod.require = (request) =>
+  const load = (request) =>
     request.startsWith('.') ? require(path.resolve(path.dirname(file), request)) : require(request);
-  mod._compile(code, file);
+  const mod = { exports: {} };
+  // A function of the test, so that it has its globals: what `Module` compiles
+  // runs outside of Jest, where requestAnimationFrame does not exist.
+  const run = new Function('module', 'exports', 'require', `${code}\n//# sourceURL=${file}`);
+  run(mod, mod.exports, load);
   return mod.exports;
 }
