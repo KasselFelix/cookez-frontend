@@ -26,7 +26,8 @@
     "kickoff": "Scan",
     "addRecipe": "Add recipe",
     "comment": "Comments",
-    "profile": "Profile"
+    "profile": "Profile",
+    "profileUnread": "Profile, new notifications"
   },
   "auth": {
     "tooManySignIns": "Too many sign-in attempts. Please try again in a few minutes.",

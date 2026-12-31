@@ -33,7 +33,7 @@ import usePantryInventory from '../hooks/usePantryInventory';
 import useProfileBadges from '../hooks/useProfileBadges';
 import useProfileTab from '../hooks/useProfileTab';
 import useTabBarHeight from '../hooks/useTabBarHeight';
-import useUnreadNotifications from '../hooks/useUnreadNotifications';
+import { useUnreadNotifications } from '../hooks/useUnreadNotifications';
 import useT from '../i18n/useT';
 import { useResponsive } from '../styles/responsive';
 

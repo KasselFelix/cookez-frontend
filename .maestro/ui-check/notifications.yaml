@@ -1,0 +1,33 @@
+# The dot on the profile tab, over the Dashboard, then the notifications, each in the five themes
+# (or THEME). Reads none of them. It needs the test account to have an unread one of each kind that a
+# comment gives (a reply, a mention, a comment on its recipe): the CI seed has none.
+appId: com.v2.cookez.dev
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/login.yaml
+- extendedWaitUntil:
+    visible:
+      id: tabbar-unread
+    timeout: 20000
+- waitForAnimationToEnd
+- runFlow:
+    file: ../common/capture.yaml
+    env:
+      SCREEN: notifications-dot
+- tapOn:
+    id: tabbar-Profile
+- tapOn:
+    id: profile-notifications
+- extendedWaitUntil:
+    visible:
+      id: notification-comment_mention
+    timeout: 20000
+- assertVisible:
+    id: notification-comment_reply
+- assertVisible:
+    id: notification-recipe_comment
+- waitForAnimationToEnd
+- runFlow:
+    file: ../common/capture.yaml
+    env:
+      SCREEN: notifications

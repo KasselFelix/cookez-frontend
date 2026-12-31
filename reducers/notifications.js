@@ -49,15 +49,17 @@ const notificationsSlice = createSlice({
       state.value.hasMore = hasMore;
     },
 
-    // Mark a subset by id; the unread counter is recalculated locally.
+    // Mark a subset by id. The count loses those that were unread: counted in
+    // the list, it would forget the pages not loaded.
     markRead: (state, action) => {
       const ids = action.payload || [];
       if (!ids.length) return;
       const set = new Set(ids);
+      const newlyRead = state.value.items.filter((n) => set.has(n._id) && !n.read).length;
       state.value.items = state.value.items.map((n) =>
         set.has(n._id) && !n.read ? { ...n, read: true } : n,
       );
-      state.value.unread = countUnread(state.value.items);
+      state.value.unread = Math.max(0, state.value.unread - newlyRead);
     },
 
     markAllRead: (state) => {

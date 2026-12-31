@@ -26,7 +26,8 @@
     "kickoff": "Scanner",
     "addRecipe": "Ajouter une recette",
     "comment": "Commentaires",
-    "profile": "Profil"
+    "profile": "Profil",
+    "profileUnread": "Profil, nouvelles notifications"
   },
   "auth": {
     "tooManySignIns": "Trop de tentatives de connexion. Réessayez dans quelques minutes.",
