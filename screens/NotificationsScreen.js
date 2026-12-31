@@ -22,7 +22,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   RefreshControl,
   StyleSheet,
   Text,
@@ -30,13 +29,12 @@ import {
   View,
 } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
-import { CheckCheck, ChevronLeft, ImageOff, Trash2 } from 'lucide-react-native';
+import { CheckCheck, ChevronLeft, Trash2 } from 'lucide-react-native';
 import { useDispatch, useSelector } from 'react-redux';
 
 import addressIp from '../modules/addressIp';
 import { authHeaders, jsonAuthHeaders } from '../modules/authHeaders';
 import { guardSession } from '../modules/sessionExpiry';
-import { getAvatarSource } from '../modules/avatars';
 import { navigateToProfile } from '../modules/profileNavigation';
 import {
   appendNotifications,
@@ -46,11 +44,13 @@ import {
   setNotifications,
   setUnread,
 } from '../reducers/notifications';
+import NotificationRow from '../components/notifications/NotificationRow';
 import ProfileScreenContainer from '../components/profile/ProfileScreenContainer';
 import { useTheme } from '../contexts/ThemeProvider';
 import useT from '../i18n/useT';
 
 const PAGE_LIMIT = 20;
+const OPENS_RECIPE = ['new_recipe', 'comment_reply', 'comment_mention', 'recipe_comment'];
 
 export default function NotificationsScreen({ navigation }) {
   const css = useTheme();
@@ -208,8 +208,10 @@ export default function NotificationsScreen({ navigation }) {
       dispatch(markRead([notif._id]));
       sendMarkRead([notif._id]);
     }
-    if (notif.type === 'new_recipe' && notif.recipe) {
-      navigation.navigate('Recipe', { recipe: notif.recipe });
+    // `comment` is null for a new recipe; a comment deleted since opens the recipe
+    // as usual.
+    if (OPENS_RECIPE.includes(notif.type) && notif.recipe) {
+      navigation.navigate('Recipe', { recipe: notif.recipe, commentId: notif.comment });
       return;
     }
     if (notif.type === 'new_follower' && notif.actor?.username) {
@@ -233,7 +235,7 @@ export default function NotificationsScreen({ navigation }) {
       overshootRight={false}
       friction={2}
     >
-      <NotificationRow notif={item} onPress={() => handleTap(item)} css={css} t={t} />
+      <NotificationRow notif={item} onPress={() => handleTap(item)} />
     </Swipeable>
   );
 
@@ -263,14 +265,16 @@ export default function NotificationsScreen({ navigation }) {
               },
             ]}
           >
-            <Text style={{ color: css.palette.white, fontWeight: '600' }}>{t('common.retry')}</Text>
+            <Text style={{ color: css.palette.surfaceCard, fontWeight: '600' }}>
+              {t('common.retry')}
+            </Text>
           </TouchableOpacity>
         </View>
       );
     }
     return (
       <View style={[styles.center, { backgroundColor: css.palette.surface }]}>
-        <Text style={{ color: css.palette.neutral500, textAlign: 'center' }}>
+        <Text style={{ color: css.palette.neutral700, textAlign: 'center' }}>
           {t('notifications.empty')}
         </Text>
       </View>
@@ -356,125 +360,6 @@ export default function NotificationsScreen({ navigation }) {
   );
 }
 
-function NotificationRow({ notif, onPress, css, t }) {
-  const username = notif.actor?.username || '';
-  const recipeTitle = notif.recipe?.title || '';
-
-  // Expiry warnings render an ingredient photo (Pexels) in the avatar
-  // slot rather than the actor avatar — there is no actor for cron-issued
-  // notifications. Pre-compute everything once so the JSX stays flat.
-  const isExpiry = notif.type === 'expiry_warning';
-  const photoUrl = isExpiry ? notif.ingredient?.photoUrl : null;
-  const ingredientName = notif.ingredient?.name || t('notifications.expiryWarningFallbackName');
-  const days =
-    isExpiry && notif.expiryDate
-      ? Math.max(0, Math.ceil((new Date(notif.expiryDate) - Date.now()) / 86400000))
-      : 0;
-
-  // Explicit if/else replaces the previous binary ternary that defaulted
-  // to `newFollower` for any non-`new_recipe` type — that fallback would
-  // wrongly label `expiry_warning` rows as follow events.
-  let message;
-  if (isExpiry) {
-    message = t('notifications.expiryWarning', { ingredient: ingredientName, days });
-  } else if (notif.type === 'new_recipe') {
-    message = t('notifications.newRecipe', { username, title: recipeTitle });
-  } else {
-    message = t('notifications.newFollower', { username });
-  }
-
-  const recipeImage =
-    typeof notif.recipe?.image === 'string' && notif.recipe.image.startsWith('http')
-      ? { uri: notif.recipe.image }
-      : null;
-  const avatarSource = getAvatarSource(notif.actor?.image);
-  const hasIngredientPhoto = typeof photoUrl === 'string' && photoUrl.startsWith('http');
-
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={message}
-      style={[
-        styles.row,
-        {
-          backgroundColor: notif.read ? css.palette.surfaceCard : css.palette.surface,
-          borderBottomColor: css.palette.neutral200,
-          paddingVertical: css.spacing.md,
-          paddingHorizontal: css.spacing.md,
-        },
-      ]}
-    >
-      {isExpiry ? (
-        hasIngredientPhoto ? (
-          <Image
-            source={{ uri: photoUrl }}
-            style={[styles.avatar, { backgroundColor: css.palette.neutral200, borderRadius: 22 }]}
-            accessibilityIgnoresInvertColors
-          />
-        ) : (
-          <View
-            style={[
-              styles.avatar,
-              {
-                backgroundColor: css.palette.neutral200,
-                borderRadius: 22,
-                alignItems: 'center',
-                justifyContent: 'center',
-              },
-            ]}
-          >
-            <ImageOff size={20} color={css.palette.neutral500} />
-          </View>
-        )
-      ) : (
-        <Image
-          source={avatarSource}
-          style={[
-            styles.avatar,
-            {
-              backgroundColor: css.palette.neutral200,
-              borderRadius: 22,
-            },
-          ]}
-          accessibilityIgnoresInvertColors
-        />
-      )}
-      <View style={styles.rowBody}>
-        <Text
-          style={{
-            fontFamily: css.typography.fontUI,
-            fontSize: css.typography.bodySmSize,
-            lineHeight: css.typography.bodySmLine,
-            color: css.palette.neutral900,
-            fontWeight: notif.read ? '400' : '600',
-          }}
-          numberOfLines={2}
-        >
-          {message}
-        </Text>
-      </View>
-      {!isExpiry && recipeImage ? (
-        <Image
-          source={recipeImage}
-          style={[
-            styles.thumb,
-            {
-              backgroundColor: css.palette.neutral200,
-              borderRadius: css.radius.sm,
-            },
-          ]}
-          accessibilityIgnoresInvertColors
-          accessibilityLabel={recipeTitle || 'Recipe'}
-        />
-      ) : null}
-      {!notif.read ? (
-        <View style={[styles.unreadDot, { backgroundColor: css.palette.primary500 }]} />
-      ) : null}
-    </TouchableOpacity>
-  );
-}
-
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
@@ -482,8 +367,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   headerBtn: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -491,35 +376,6 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
     fontWeight: '600',
-  },
-
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 64,
-    borderBottomWidth: 1,
-  },
-  avatar: {
-    width: 44,
-    height: 44,
-    marginRight: 12,
-  },
-  rowBody: {
-    flex: 1,
-    paddingRight: 8,
-  },
-  thumb: {
-    width: 44,
-    height: 44,
-    marginLeft: 8,
-  },
-  unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    position: 'absolute',
-    top: 12,
-    right: 12,
   },
 
   flexFill: { flexGrow: 1 },
@@ -532,7 +388,7 @@ const styles = StyleSheet.create({
   retryBtn: {
     paddingHorizontal: 24,
     paddingVertical: 12,
-    minHeight: 44,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
