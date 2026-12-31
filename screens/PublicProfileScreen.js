@@ -31,6 +31,7 @@ import { authHeaders } from '../modules/authHeaders';
 import { guardSession } from '../modules/sessionExpiry';
 import { knownBadges } from '../modules/badges';
 import { getTagLabel, tagChips } from '../modules/tagVocabulary';
+import useIsFollowing from '../hooks/useIsFollowing';
 import { commitFollow, setFollowOptimistic } from '../reducers/follow';
 import BadgeCircle from '../components/profile/BadgeCircle';
 import PillChip from '../components/profile/PillChip';
@@ -126,7 +127,6 @@ export default function PublicProfileScreen({ navigation, route }) {
   const { show: showToast } = useToast();
   const dispatch = useDispatch();
   const currentUser = useSelector((state) => state.user.value);
-  const followingMap = useSelector((state) => state.follow?.value?.followingByUsername || {});
   const username = route?.params?.username || currentUser?.username;
   const { width } = useResponsive();
   const gridColumns = publicGridColumnsFor(width);
@@ -144,7 +144,7 @@ export default function PublicProfileScreen({ navigation, route }) {
   const [recipesHasMore, setRecipesHasMore] = useState(true);
   const [recipesLoadingMore, setRecipesLoadingMore] = useState(false);
 
-  const isFollowing = !!followingMap[username];
+  const isFollowing = useIsFollowing(username);
 
   const fetchProfile = useCallback(async () => {
     if (!username) {

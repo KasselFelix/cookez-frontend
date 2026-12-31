@@ -1,19 +1,17 @@
 import { createSlice } from '@reduxjs/toolkit';
 
-// Why a dedicated slice? Follow state is queried from many places
-// (PublicProfileScreen, NotificationsScreen, eventually a feed) and
-// it has a strong optimistic pattern: the UI flips instantly, the
-// network request commits or rolls back. Keeping a single source of
-// truth here prevents stale state drift between screens.
-//
-// Shape:
-//   followingByUsername: { [username: string]: boolean }
-//   isLoading:           true while a follow/unfollow request is in-flight
-//                        (last request only — coarse but enough)
+// Which accounts the user follows. A dedicated slice, so that every screen
+// says the same (hooks/useIsFollowing.js reads it). A press shows at once: it
+// waits in `pendingByUsername` until the API answers, and a refusal leaves
+// what was known before it, even if the list came meanwhile.
 const initialState = {
   value: {
+    // { [username]: boolean }, as the server confirmed it.
     followingByUsername: {},
-    isLoading: false,
+    // { [username]: boolean }, asked for and not answered yet.
+    pendingByUsername: {},
+    // Whether the accounts followed were read from the server, in this session.
+    isKnown: false,
   },
 };
 
@@ -21,33 +19,27 @@ const followSlice = createSlice({
   name: 'follow',
   initialState,
   reducers: {
-    // Bulk hydrate (e.g., after fetching the current user's profile).
+    // The usernames followed, as the server had them when it was asked. What it
+    // confirmed since is more recent: it wins.
     setFollowing: (state, action) => {
-      const list = action.payload || [];
-      state.value.followingByUsername = list.reduce((acc, name) => {
-        if (typeof name === 'string') acc[name] = true;
-        return acc;
-      }, {});
+      const followed = Object.fromEntries(action.payload.map((username) => [username, true]));
+      state.value.followingByUsername = { ...followed, ...state.value.followingByUsername };
+      state.value.isKnown = true;
     },
 
-    // Optimistic flip — call this *before* the API request.
+    // Call this *before* the API request.
     setFollowOptimistic: (state, action) => {
-      const { username, value } = action.payload || {};
-      if (!username) return;
-      state.value.followingByUsername[username] = !!value;
-      state.value.isLoading = true;
+      const { username, value } = action.payload;
+      state.value.pendingByUsername[username] = value;
     },
 
-    // Commit (ok=true) or rollback (ok=false) once the API responds.
+    // Once the API answered: `ok` when it did what was asked.
     commitFollow: (state, action) => {
-      const { username, ok, value } = action.payload || {};
-      state.value.isLoading = false;
-      if (!username) return;
-      if (ok) {
-        state.value.followingByUsername[username] = !!value;
-      } else {
-        // Rollback by toggling: the optimistic write set it; we revert.
-        state.value.followingByUsername[username] = !state.value.followingByUsername[username];
+      const { username, ok, value } = action.payload;
+      if (ok) state.value.followingByUsername[username] = value;
+      // Pressed again meanwhile: that other request has its own answer.
+      if (state.value.pendingByUsername[username] === value) {
+        delete state.value.pendingByUsername[username];
       }
     },
 

@@ -212,3 +212,27 @@ describe('PublicProfileScreen, a username with special characters', () => {
     }
   });
 });
+
+// After a restart, the profile of an account already followed offered to follow
+// it again, and nothing to stop.
+describe('PublicProfileScreen, an account already followed', () => {
+  it('says so, and lets go of it', async () => {
+    const answers = {
+      '/users/public/ana': { result: true, user: { username: 'ana' } },
+      '/users/me/following': { result: true, following: [{ username: 'ana', image: null }] },
+      '/users/unfollow/ana': { result: true, following: false },
+    };
+    global.fetch.mockImplementation(async (url) =>
+      makeResponse(answers[new URL(url).pathname] ?? { result: true, recipes: [], hasMore: false }),
+    );
+    const navigation = { navigate: jest.fn(), goBack: jest.fn(), setParams: jest.fn() };
+    await renderWithProviders(
+      <PublicProfileScreen navigation={navigation} route={{ params: { username: 'ana' } }} />,
+      { preloadedState: { locale: { value: { lang: 'en' } }, user: makeUserState() } },
+    );
+    const button = await screen.findByRole('button', { name: 'Following', selected: true });
+    await fireEvent.press(button);
+    expect(new URL(global.fetch.mock.lastCall[0]).pathname).toBe('/users/unfollow/ana');
+    expect(await screen.findByRole('button', { name: 'Follow', selected: false })).toBeTruthy();
+  });
+});
