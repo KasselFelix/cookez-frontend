@@ -1,5 +1,6 @@
 // The unread count: asked on focus by the bell of the profile, and by the tab
-// bar once signed in, then each time the app comes back to the foreground.
+// bar once signed in, each time the app comes back to the foreground, every
+// minute while it stays there, and when the tab changes.
 import React from 'react';
 import { AppState } from 'react-native';
 import { Provider } from 'react-redux';
@@ -27,8 +28,11 @@ const storeWith = (unread = 0, items = []) =>
     user: makeUserState({ token: 'tok-1' }),
     notifications: { value: { items, unread, unreadChanges: 0 } },
   });
-const render = (hook, store) =>
-  renderHook(hook, { wrapper: ({ children }) => <Provider store={store}>{children}</Provider> });
+const render = (hook, store, options) =>
+  renderHook(hook, {
+    ...options,
+    wrapper: ({ children }) => <Provider store={store}>{children}</Provider>,
+  });
 const count = (unread) => makeResponse({ result: true, unread });
 // Keeps the answer until the test gives it.
 const holdAnswer = () => {
@@ -39,7 +43,7 @@ const holdAnswer = () => {
 
 describe.each([
   ['useUnreadNotifications', () => useUnreadNotifications('tok-1')],
-  ['useUnreadInForeground', () => useUnreadInForeground()],
+  ['useUnreadInForeground', () => useUnreadInForeground('Home')],
 ])('%s', (_name, hook) => {
   it('stores the unread count asked with the token in the header', async () => {
     global.fetch.mockResolvedValue(count(3));
@@ -109,19 +113,20 @@ describe.each([
 
 describe('useUnreadInForeground, over time', () => {
   let changeTo;
-  let remove;
+  let listeners;
   beforeEach(() => {
-    remove = jest.fn();
+    listeners = new Set();
+    changeTo = (state) => act(async () => listeners.forEach((listener) => listener(state)));
     jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => {
-      changeTo = (state) => act(async () => listener(state));
-      return { remove };
+      listeners.add(listener);
+      return { remove: () => listeners.delete(listener) };
     });
   });
   afterEach(() => jest.restoreAllMocks());
 
   it('asks again when the app comes back, not when it leaves', async () => {
     global.fetch.mockResolvedValue(count(0));
-    const { result } = await render(() => useUnreadInForeground(), storeWith());
+    const { result } = await render(() => useUnreadInForeground('Home'), storeWith());
     await changeTo('inactive');
     await changeTo('background');
     expect(global.fetch).toHaveBeenCalledTimes(1);
@@ -134,10 +139,85 @@ describe('useUnreadInForeground, over time', () => {
   it('asks nothing once signed out', async () => {
     global.fetch.mockResolvedValue(count(0));
     const store = storeWith();
-    await render(() => useUnreadInForeground(), store);
+    await render(() => useUnreadInForeground('Home'), store);
     await act(async () => store.dispatch(removeUserToStore()));
-    expect(remove).toHaveBeenCalledTimes(1);
+    expect(listeners.size).toBe(0);
     await changeTo('active');
     expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  describe('every minute, and at each tab', () => {
+    const pass = (ms) => act(async () => jest.advanceTimersByTime(ms));
+    const renderOn = (tab, store) =>
+      render(({ shown }) => useUnreadInForeground(shown), store, { initialProps: { shown: tab } });
+    beforeEach(() => {
+      jest.useFakeTimers();
+      global.fetch.mockResolvedValue(count(0));
+    });
+    afterEach(() => jest.useRealTimers());
+
+    it('shows what came while the app stayed open', async () => {
+      const { result } = await renderOn('Home', storeWith());
+      global.fetch.mockResolvedValue(count(1));
+      await pass(59 * 1000);
+      expect(result.current).toBe(0);
+      await pass(1000);
+      expect(result.current).toBe(1);
+      await pass(60 * 1000);
+      expect(global.fetch).toHaveBeenCalledTimes(3);
+    });
+
+    it('stops while the app is away, and counts the minute from its return', async () => {
+      await renderOn('Home', storeWith());
+      await pass(50 * 1000);
+      await changeTo('background');
+      await pass(10 * 60 * 1000);
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+      await changeTo('active');
+      expect(global.fetch).toHaveBeenCalledTimes(2);
+      await pass(59 * 1000);
+      expect(global.fetch).toHaveBeenCalledTimes(2);
+      await pass(1000);
+      expect(global.fetch).toHaveBeenCalledTimes(3);
+    });
+
+    it('stops once signed out, and once unmounted', async () => {
+      const store = storeWith();
+      const first = await renderOn('Home', store);
+      await act(async () => store.dispatch(removeUserToStore()));
+      await pass(5 * 60 * 1000);
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+      await first.unmount();
+      const second = await renderOn('Home', storeWith());
+      await second.unmount();
+      await pass(5 * 60 * 1000);
+      expect(global.fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('asks at a change of tab, ten seconds apart at least', async () => {
+      const { rerender } = await renderOn('Home', storeWith());
+      await rerender({ shown: 'Comment' });
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+      await pass(10 * 1000);
+      await rerender({ shown: 'Home' });
+      expect(global.fetch).toHaveBeenCalledTimes(2);
+      await rerender({ shown: 'Comment' });
+      expect(global.fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('leaves the profile ask by itself', async () => {
+      const { rerender } = await renderOn('Home', storeWith());
+      await pass(10 * 1000);
+      await rerender({ shown: 'Profile' });
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks for the next account at once', async () => {
+      const store = storeWith();
+      await renderOn('Home', store);
+      await act(async () => store.dispatch(addUserToStore({ username: 'zoe', token: 'other' })));
+      expect(global.fetch).toHaveBeenCalledTimes(2);
+      expect(global.fetch.mock.calls[1][1].headers).toEqual({ Authorization: 'Bearer other' });
+    });
   });
 });
