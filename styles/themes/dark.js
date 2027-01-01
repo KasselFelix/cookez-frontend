@@ -179,6 +179,9 @@ const surface = {
   commentLink: palette.primary400,
   avatar: palette.neutral300, // apart from the comments, a card and a sheet
   avatarInk: palette.neutral900,
+  // As in the light theme: the neutrals of this one would turn it into a light disc.
+  photoBadge: css.surface.photoBadge,
+  photoBadgeInk: css.surface.photoBadgeInk,
   overlay: palette.overlay,
   glass: 'rgba(28,28,30,0.88)',
 };

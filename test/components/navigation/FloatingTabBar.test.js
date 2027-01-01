@@ -2,6 +2,7 @@
 // stiffness 220): it ran past the tab and bounced back. It must glide there
 // without passing it.
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { fireEvent, screen, within } from '@testing-library/react-native';
 import * as Reanimated from 'react-native-reanimated';
 import { renderWithProviders } from '../../helpers/renderWithProviders';
@@ -123,6 +124,14 @@ describe('FloatingTabBar, unread notifications', () => {
     const tab = screen.getByRole('button', { name: 'Profile, new notifications' });
     expect(within(tab).getByTestId('tabbar-unread')).toBeTruthy();
     expect(screen.getAllByTestId('tabbar-unread')).toHaveLength(1);
+  });
+
+  it('draws it as a plain red disc with a glow, without an outline', async () => {
+    await renderBar(1);
+    const dot = StyleSheet.flatten(screen.getByTestId('tabbar-unread').props.style);
+    expect(dot).toMatchObject({ width: 8, height: 8, backgroundColor: css.palette.error });
+    expect(dot.borderWidth).toBeUndefined();
+    expect(dot.boxShadow[0].color).toBe(css.tabBar.unreadGlow);
   });
 
   it('has none when everything is read', async () => {

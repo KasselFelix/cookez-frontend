@@ -164,6 +164,8 @@ const surface = {
   commentLink: palette.primary900, // primary600 is as pale as the comments
   avatar: palette.neutral900,
   avatarInk: palette.accent500,
+  photoBadge: palette.neutral900,
+  photoBadgeInk: palette.surfaceCard,
   overlay: palette.overlay,
   glass: 'rgba(254,240,210,0.88)',
 };

@@ -439,6 +439,7 @@ const tabBar = {
   // Tint colors
   activeTintColor: palette.primary800,
   inactiveTintColor: palette.neutral500,
+  unreadGlow: rgba(palette.error, 0.6), // light around the unread dot
 
   // Active indicator pill behind icon
   indicatorBg: palette.secondary200,
@@ -586,6 +587,9 @@ const surface = {
   // sheet (components/profile/UserAvatar.js).
   avatar: palette.primary800,
   avatarInk: palette.white,
+  // Camera over the avatar of my profile: a dark disc, its icon and ring light.
+  photoBadge: palette.neutral900,
+  photoBadgeInk: palette.surfaceCard,
   overlay: palette.overlay, // modal overlay (primary800 @ 55%)
   glass: rgba(palette.surface, 0.88), // glassmorphism panels
 };

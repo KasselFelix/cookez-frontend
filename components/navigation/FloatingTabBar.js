@@ -339,7 +339,15 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
                           styles.dot,
                           {
                             backgroundColor: css.palette.error,
-                            borderColor: css.palette.surfaceCard,
+                            boxShadow: [
+                              {
+                                offsetX: 0,
+                                offsetY: 0,
+                                blurRadius: 5,
+                                spreadDistance: 1,
+                                color: css.tabBar.unreadGlow,
+                              },
+                            ],
                           },
                         ]}
                       />
@@ -392,12 +400,11 @@ const styles = StyleSheet.create({
   // At the top right of the icon, over its edge.
   dot: {
     position: 'absolute',
-    top: -5,
-    right: -7,
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    borderWidth: 1.5,
+    top: -4,
+    right: -6,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
   slot: {
     flex: 1,
