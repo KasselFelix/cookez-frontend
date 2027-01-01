@@ -24,14 +24,14 @@ import {
   View,
 } from 'react-native';
 import { Award, ChevronLeft, Filter, MoreHorizontal, Search } from 'lucide-react-native';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useSelector, useStore } from 'react-redux';
 
 import addressIp from '../modules/addressIp';
 import { authHeaders } from '../modules/authHeaders';
 import { guardSession } from '../modules/sessionExpiry';
 import { knownBadges } from '../modules/badges';
 import { getTagLabel, tagChips } from '../modules/tagVocabulary';
-import useIsFollowing from '../hooks/useIsFollowing';
+import useIsFollowing, { loadFollowing } from '../hooks/useIsFollowing';
 import { commitFollow, setFollowOptimistic } from '../reducers/follow';
 import BadgeCircle from '../components/profile/BadgeCircle';
 import PillChip from '../components/profile/PillChip';
@@ -126,6 +126,7 @@ export default function PublicProfileScreen({ navigation, route }) {
   const t = useT();
   const { show: showToast } = useToast();
   const dispatch = useDispatch();
+  const store = useStore();
   const currentUser = useSelector((state) => state.user.value);
   const username = route?.params?.username || currentUser?.username;
   const { width } = useResponsive();
@@ -203,6 +204,12 @@ export default function PublicProfileScreen({ navigation, route }) {
     fetchRecipes({ skip: 0, mode: 'replace' });
   }, [fetchProfile, fetchRecipes]);
 
+  const handleRetry = () => {
+    fetchProfile();
+    fetchRecipes({ skip: 0, mode: 'replace' });
+    loadFollowing(store, currentUser?.token);
+  };
+
   const handleFollow = async () => {
     // Own profile = the preview from Profile or Settings: it shows the same
     // Follow button as everyone else sees, which only explains the preview.
@@ -212,6 +219,8 @@ export default function PublicProfileScreen({ navigation, route }) {
     }
     if (!currentUser?.token || !username) return;
     const next = !isFollowing;
+    // Not for the next account, signed in while the answer was on its way.
+    const isSameSession = () => store.getState().user.value?.token === currentUser.token;
     dispatch(setFollowOptimistic({ username, value: next }));
     try {
       const path = next ? 'follow' : 'unfollow';
@@ -225,6 +234,7 @@ export default function PublicProfileScreen({ navigation, route }) {
         }),
       );
       const data = await res.json();
+      if (!isSameSession()) return;
       const ok = !!data.result;
       dispatch(commitFollow({ username, ok, value: next }));
       if (ok && profile) {
@@ -246,6 +256,7 @@ export default function PublicProfileScreen({ navigation, route }) {
         );
       }
     } catch {
+      if (!isSameSession()) return;
       dispatch(commitFollow({ username, ok: false, value: next }));
       showToast({ type: 'error', message: t('common.networkError') });
     }
@@ -310,7 +321,7 @@ export default function PublicProfileScreen({ navigation, route }) {
             {error || t('common.error')}
           </Text>
           <TouchableOpacity
-            onPress={fetchProfile}
+            onPress={handleRetry}
             accessibilityRole="button"
             accessibilityLabel={t('common.retry')}
             style={[
