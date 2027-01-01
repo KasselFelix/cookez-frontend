@@ -55,6 +55,16 @@ describe('NotificationsScreen', () => {
     expect(navigation.navigate.mock.calls).toEqual([['Recipe', { recipe, commentId: null }]]);
   });
 
+  // `pop`: without it, a second set of tabs opens on top of the first.
+  it('goes back to the tabs, on the inventory, for an expiry warning', async () => {
+    const { navigation } = await open(
+      notification('expiry_warning', { ingredient: { name: 'Milk' } }),
+    );
+    expect(navigation.navigate.mock.calls).toEqual([
+      ['TabNavigator', { screen: 'Profile', params: { initialTab: 'inventory' } }, { pop: true }],
+    ]);
+  });
+
   it.each([
     ['a type it does not know', notification('recipe_of_the_day', { recipe })],
     ['a recipe deleted since', notification('comment_reply', { comment: 'c1' })],

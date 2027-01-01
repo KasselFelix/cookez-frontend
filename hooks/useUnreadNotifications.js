@@ -3,13 +3,15 @@ import { AppState } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSelector, useStore } from 'react-redux';
 
-import { refreshUnread, refreshUnreadIfOlder } from '../modules/unreadNotifications';
+import { refreshUnread, refreshUnreadIfOlder, unreadAge } from '../modules/unreadNotifications';
 
 // Nothing tells the app that a notification has come: it asks. A firewall counts
 // the requests of each internet connection (120 in 10 minutes), shared by every
 // phone behind it, hence the pace.
 const ASK_EVERY_MS = 60 * 1000;
-const TAB_GAP_MS = 10 * 1000;
+const TAB_GAP_MS = 30 * 1000;
+// A return to the app asks at once; two tab bars mounted together ask once.
+const RETURN_GAP_MS = 1000;
 
 const useUnread = () => useSelector((state) => state.notifications.value.unread);
 
@@ -44,18 +46,23 @@ export function useUnreadInForeground(tab) {
   useEffect(() => {
     if (!token) return undefined;
     let timer;
+    // Counted from the last time anything asked, whoever it was.
+    const askEveryMinute = () => {
+      refreshUnreadIfOlder(store, token, ASK_EVERY_MS);
+      clearTimeout(timer);
+      timer = setTimeout(askEveryMinute, ASK_EVERY_MS - unreadAge(store, token));
+    };
     const start = () => {
-      clearInterval(timer);
-      refreshUnread(store, token);
-      timer = setInterval(() => refreshUnread(store, token), ASK_EVERY_MS);
+      refreshUnreadIfOlder(store, token, RETURN_GAP_MS);
+      askEveryMinute();
     };
     start();
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') start();
-      else clearInterval(timer);
+      else clearTimeout(timer);
     });
     return () => {
-      clearInterval(timer);
+      clearTimeout(timer);
       subscription.remove();
     };
   }, [store, token]);

@@ -3,7 +3,11 @@ import { authHeaders } from './authHeaders';
 import { guardSession } from './sessionExpiry';
 import { setUnread } from '../reducers/notifications';
 
-// When each store last asked, and for which session.
+// The server counts requests over ten minutes. Refused for having sent too many,
+// the app asks nothing more by itself until that time has passed.
+const PAUSE_MS = 10 * 60 * 1000;
+
+// When each store last asked, for which session, and until when it holds back.
 const lastAsked = new WeakMap();
 
 /**
@@ -18,13 +22,15 @@ export async function refreshUnread(store, token) {
   if (!token) return;
   const changesNow = () => store.getState().notifications.value.unreadChanges;
   const before = changesNow();
-  lastAsked.set(store, { token, at: Date.now() });
+  const asked = { token, at: Date.now(), pausedUntil: 0 };
+  lastAsked.set(store, asked);
   try {
     // One notification comes with the count: the least the route gives.
     const res = await guardSession(
       token,
       fetch(`${addressIp}/notifications?limit=1`, { headers: authHeaders(token) }),
     );
+    if (res.status === 429) asked.pausedUntil = Date.now() + PAUSE_MS;
     const { unread } = await res.json();
     if (typeof unread !== 'number') return;
     // Signed out since, or some were read meanwhile (the server may have counted
@@ -37,7 +43,24 @@ export async function refreshUnread(store, token) {
 }
 
 /**
- * The same, unless this session asked less than `minAge` milliseconds ago.
+ * How long ago this session asked, in milliseconds: Infinity when it never did, 0
+ * while the server wants no more requests.
+ *
+ * @param {object} store
+ * @param {string | undefined} token
+ * @returns {number}
+ */
+export function unreadAge(store, token) {
+  const last = lastAsked.get(store);
+  const now = Date.now();
+  // `at` ahead of now: the clock of the phone was set back.
+  if (last?.token !== token || last.at > now) return Infinity;
+  return now < last.pausedUntil ? 0 : now - last.at;
+}
+
+/**
+ * The same as refreshUnread, unless this session asked less than `minAge`
+ * milliseconds ago.
  *
  * @param {{ dispatch: Function, getState: Function }} store
  * @param {string | undefined} token
@@ -45,7 +68,5 @@ export async function refreshUnread(store, token) {
  * @returns {Promise<void>}
  */
 export async function refreshUnreadIfOlder(store, token, minAge) {
-  const last = lastAsked.get(store);
-  if (last?.token === token && Date.now() - last.at < minAge) return;
-  await refreshUnread(store, token);
+  if (unreadAge(store, token) >= minAge) await refreshUnread(store, token);
 }

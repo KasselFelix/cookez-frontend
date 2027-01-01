@@ -131,6 +131,7 @@ describe('useUnreadInForeground, over time', () => {
     await changeTo('background');
     expect(global.fetch).toHaveBeenCalledTimes(1);
     global.fetch.mockResolvedValue(count(4));
+    jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
     await changeTo('active');
     expect(global.fetch).toHaveBeenCalledTimes(2);
     expect(result.current).toBe(4);
@@ -194,11 +195,11 @@ describe('useUnreadInForeground, over time', () => {
       expect(global.fetch).toHaveBeenCalledTimes(2);
     });
 
-    it('asks at a change of tab, ten seconds apart at least', async () => {
+    it('asks at a change of tab, half a minute apart at least', async () => {
       const { rerender } = await renderOn('Home', storeWith());
       await rerender({ shown: 'Comment' });
       expect(global.fetch).toHaveBeenCalledTimes(1);
-      await pass(10 * 1000);
+      await pass(30 * 1000);
       await rerender({ shown: 'Home' });
       expect(global.fetch).toHaveBeenCalledTimes(2);
       await rerender({ shown: 'Comment' });
@@ -207,9 +208,44 @@ describe('useUnreadInForeground, over time', () => {
 
     it('leaves the profile ask by itself', async () => {
       const { rerender } = await renderOn('Home', storeWith());
-      await pass(10 * 1000);
+      await pass(30 * 1000);
       await rerender({ shown: 'Profile' });
       expect(global.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks once for two tab bars, a minute after the last request of either', async () => {
+      const store = storeWith();
+      await renderOn('Home', store);
+      await pass(20 * 1000);
+      await renderOn('Home', store);
+      await pass(39 * 1000);
+      const before = global.fetch.mock.calls.length;
+      await pass(5 * 60 * 1000);
+      expect(global.fetch.mock.calls.length - before).toBe(5);
+      const atReturn = global.fetch.mock.calls.length;
+      await pass(5 * 1000);
+      await changeTo('background');
+      await changeTo('active');
+      expect(global.fetch).toHaveBeenCalledTimes(atReturn + 1);
+    });
+
+    it('holds back ten minutes once the server has had too many requests', async () => {
+      global.fetch.mockResolvedValue(makeResponse({}, { status: 429, ok: false }));
+      const { rerender } = await renderOn('Home', storeWith());
+      global.fetch.mockResolvedValue(count(2));
+      await rerender({ shown: 'Comment' });
+      await changeTo('active');
+      await pass(9 * 60 * 1000);
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+      await pass(60 * 1000);
+      expect(global.fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('goes on after the clock of the phone is set back', async () => {
+      await renderOn('Home', storeWith());
+      jest.setSystemTime(Date.now() - 24 * 60 * 60 * 1000);
+      await pass(60 * 1000);
+      expect(global.fetch).toHaveBeenCalledTimes(2);
     });
 
     it('asks for the next account at once', async () => {
