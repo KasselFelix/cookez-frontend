@@ -3,11 +3,19 @@ import { authHeaders } from './authHeaders';
 import { guardSession } from './sessionExpiry';
 import { setUnread } from '../reducers/notifications';
 
-// The server counts requests over ten minutes. Refused for having sent too many,
-// the app asks nothing more by itself until that time has passed.
+// The server counts the requests of a connection over ten minutes. Refused for
+// having sent too many, nothing asks for the count until that time has passed,
+// whoever is signed in.
 const PAUSE_MS = 10 * 60 * 1000;
+const pausedUntil = new WeakMap();
 
-// When each store last asked, for which session, and until when it holds back.
+function isPaused(store) {
+  const left = (pausedUntil.get(store) ?? 0) - Date.now();
+  // More than a whole pause left: the clock of the phone was set back.
+  return left > 0 && left <= PAUSE_MS;
+}
+
+// When each store last asked, and for which session.
 const lastAsked = new WeakMap();
 
 /**
@@ -19,18 +27,17 @@ const lastAsked = new WeakMap();
  * @returns {Promise<void>}
  */
 export async function refreshUnread(store, token) {
-  if (!token) return;
+  if (!token || isPaused(store)) return;
   const changesNow = () => store.getState().notifications.value.unreadChanges;
   const before = changesNow();
-  const asked = { token, at: Date.now(), pausedUntil: 0 };
-  lastAsked.set(store, asked);
+  lastAsked.set(store, { token, at: Date.now() });
   try {
     // One notification comes with the count: the least the route gives.
     const res = await guardSession(
       token,
       fetch(`${addressIp}/notifications?limit=1`, { headers: authHeaders(token) }),
     );
-    if (res.status === 429) asked.pausedUntil = Date.now() + PAUSE_MS;
+    if (res.status === 429) pausedUntil.set(store, Date.now() + PAUSE_MS);
     const { unread } = await res.json();
     if (typeof unread !== 'number') return;
     // Signed out since, or some were read meanwhile (the server may have counted
@@ -51,11 +58,11 @@ export async function refreshUnread(store, token) {
  * @returns {number}
  */
 export function unreadAge(store, token) {
+  if (isPaused(store)) return 0;
   const last = lastAsked.get(store);
-  const now = Date.now();
-  // `at` ahead of now: the clock of the phone was set back.
-  if (last?.token !== token || last.at > now) return Infinity;
-  return now < last.pausedUntil ? 0 : now - last.at;
+  const age = last?.token === token ? Date.now() - last.at : Infinity;
+  // Asked in the future: the clock of the phone was set back.
+  return age < 0 ? Infinity : age;
 }
 
 /**

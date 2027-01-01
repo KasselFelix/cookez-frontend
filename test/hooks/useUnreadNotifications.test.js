@@ -241,6 +241,26 @@ describe('useUnreadInForeground, over time', () => {
       expect(global.fetch).toHaveBeenCalledTimes(2);
     });
 
+    it('holds back too when the profile opens, or another account signs in', async () => {
+      global.fetch.mockResolvedValue(makeResponse({}, { status: 429, ok: false }));
+      const store = storeWith();
+      await renderOn('Home', store);
+      global.fetch.mockResolvedValue(count(2));
+      await pass(60 * 1000);
+      await render(() => useUnreadNotifications('tok-1'), store);
+      await act(async () => store.dispatch(addUserToStore({ username: 'zoe', token: 'other' })));
+      await pass(8 * 60 * 1000);
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('ends the pause when the clock of the phone is set back', async () => {
+      global.fetch.mockResolvedValue(makeResponse({}, { status: 429, ok: false }));
+      await renderOn('Home', storeWith());
+      jest.setSystemTime(Date.now() - 24 * 60 * 60 * 1000);
+      await pass(60 * 1000);
+      expect(global.fetch).toHaveBeenCalledTimes(2);
+    });
+
     it('goes on after the clock of the phone is set back', async () => {
       await renderOn('Home', storeWith());
       jest.setSystemTime(Date.now() - 24 * 60 * 60 * 1000);
