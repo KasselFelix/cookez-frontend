@@ -92,6 +92,25 @@ describe.each([
     expect(button('Rice bowl').children).toHaveLength(1);
   });
 
+  it('shows the start of the description in place of a missing photo', async () => {
+    const description = `Warm rice,\n\n  ${'very '.repeat(80)}good.`;
+    await renderPost({ image: null, description });
+    const shown = screen.getByText(/^Warm rice, very very .* very…$/);
+    expect(shown.props.children.length).toBeLessThanOrEqual(111);
+    expect(button(`Rice bowl. ${shown.props.children}`)).toBeTruthy();
+  });
+
+  it('keeps the description out of a post with a photo', async () => {
+    await renderPost({ description: 'Warm rice' });
+    expect(button('Rice bowl')).toBeTruthy();
+    expect(screen.queryByText('Warm rice')).toBeNull();
+  });
+
+  it.each([[null], ['  \n ']])('takes no room for the description %j', async (description) => {
+    await renderPost({ image: null, description });
+    expect(button('Rice bowl').children).toHaveLength(1);
+  });
+
   it('hands each action with its comment', async () => {
     const actions = await renderPost();
     await fireEvent.press(screen.getByText('message c2'));
@@ -122,7 +141,8 @@ describe('CommentPost colours', () => {
   it.each(THEME_KEYS)('stays readable on the background of the %s theme', async (themeKey) => {
     await AsyncStorage.setItem('userTheme', themeKey);
     const CommentPost = require('../../../components/recipe/CommentPost').default;
-    const post = (author) => ({ recipe: { _id: 'r1', name: 'Rice bowl', author }, threads });
+    const shown = { _id: 'r1', name: 'Rice bowl', description: 'Warm rice' };
+    const post = (author) => ({ recipe: { ...shown, author }, threads });
     await renderWithProviders(
       <>
         <CommentPost post={post(chef)} user={me} repliesShown={{}} onOpenProfile={jest.fn()} />
@@ -134,7 +154,8 @@ describe('CommentPost colours', () => {
     const colorOf = (text) => StyleSheet.flatten(screen.getAllByText(text)[0].props.style).color;
     await waitFor(() => expect(colorOf('Rice bowl')).toBe(palette.neutral900));
     // The comments are drawn on this background too, not on the one of a recipe.
-    for (const text of ['Rice bowl', 'chef', 'Cookez catalog', 'message c1', '@marie']) {
+    const texts = ['Rice bowl', 'Warm rice', 'chef', 'Cookez catalog', 'message c1', '@marie'];
+    for (const text of texts) {
       expect(contrastRatio(colorOf(text), palette.surface)).toBeGreaterThanOrEqual(4.5);
     }
   });

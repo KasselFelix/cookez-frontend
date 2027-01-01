@@ -87,15 +87,15 @@ describe('ProfileIdentityBlock diet pill', () => {
   });
 });
 
-// The block read the static light tokens (styles/Global) for its layout,
-// type and camera badge: in the dark theme the badge stayed a light-theme
-// dark disc with a white ring. Every theme value comes from useTheme() now.
+// The block read the static light tokens (styles/Global) for its layout and
+// type. Every theme value comes from useTheme() now, and the camera badge is a
+// dark disc with a light icon in the dark theme too, by choice.
 describe('ProfileIdentityBlock theme', () => {
   afterEach(async () => {
     await AsyncStorage.clear();
   });
 
-  it('takes the name colour and the camera badge from the dark theme', async () => {
+  it('takes the name colour from the dark theme, and keeps the camera badge dark', async () => {
     await AsyncStorage.setItem('userTheme', 'dark');
     const dark = THEMES.dark;
     await renderWithProviders(
@@ -111,17 +111,18 @@ describe('ProfileIdentityBlock theme', () => {
     expect(name.fontFamily).toBe(dark.typography.fontHeading);
     expect(name.fontSize).toBe(dark.typography.h4Size);
 
-    const badge = StyleSheet.flatten(screen.getByTestId('profile-avatar-badge').props.style);
-    expect(badge.backgroundColor).toBe(dark.palette.neutral900);
-    expect(badge.borderColor).toBe(dark.palette.surfaceCard);
+    const disc = screen.getByTestId('profile-avatar-badge');
+    const badge = StyleSheet.flatten(disc.props.style);
+    expect(badge.backgroundColor).toBe(THEMES.light.palette.neutral900);
+    expect(badge.borderColor).toBe(dark.palette.white);
+    expect(disc.children[0].props.stroke).toBe(dark.palette.white);
   });
 
-  // A white camera on the dark theme's light ink disc was invisible (seen on
-  // the emulator, 2026-12-19): the icon takes the card colour, which stands
-  // out from neutral900 in every theme.
+  // A white camera on a light disc was invisible (seen on the emulator,
+  // 2026-12-19): the two change together.
   it.each(THEME_KEYS)('keeps the camera icon visible on its disc in %s', (key) => {
-    const { palette } = THEMES[key];
-    expect(contrastRatio(palette.surfaceCard, palette.neutral900)).toBeGreaterThanOrEqual(3);
+    const { surface } = THEMES[key];
+    expect(contrastRatio(surface.photoBadgeInk, surface.photoBadge)).toBeGreaterThanOrEqual(4.5);
   });
 });
 

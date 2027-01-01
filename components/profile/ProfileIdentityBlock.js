@@ -98,13 +98,11 @@ export default function ProfileIdentityBlock({
           style={[
             styles.avatarBadge,
             badgeStyle,
-            // Ink disc, icon and ring in the card colour: neutral900 is dark in
-            // the light themes and light in the dark one, `white` is not.
-            { backgroundColor: css.palette.neutral900, borderColor: css.palette.surfaceCard },
+            { backgroundColor: css.surface.photoBadge, borderColor: css.surface.photoBadgeInk },
           ]}
           pointerEvents="none"
         >
-          <Camera size={Math.round(badgeSize * 0.55)} color={css.palette.surfaceCard} />
+          <Camera size={Math.round(badgeSize * 0.55)} color={css.surface.photoBadgeInk} />
         </View>
       ) : null}
     </View>
