@@ -362,6 +362,10 @@ const flow = {
   // Icon of a disabled + / » button. The button keeps its background, which
   // is dark in every theme, so a faded white reads as "off" in all of them.
   actionIconDisabled: 'rgba(255,255,255,0.35)',
+  // Main button of a sheet: the action colours, except in dark, where they are
+  // those of the sheet itself.
+  sheetActionBg: palette.primary800,
+  sheetActionText: palette.white,
   clearIcon: palette.error, // "clear all" cross in the Recap header
   shutterBg: palette.primary800, // Kickoff shutter, same family as the actions
   shutterRing: palette.white,
@@ -435,6 +439,7 @@ const tabBar = {
   // Tint colors
   activeTintColor: palette.primary800,
   inactiveTintColor: palette.neutral500,
+  unreadGlow: rgba(palette.error, 0.6), // light around the unread dot
 
   // Active indicator pill behind icon
   indicatorBg: palette.secondary200,
@@ -576,9 +581,15 @@ const surface = {
   card: palette.surfaceCard, // cards, modals, sheets (white)
   // Recipe comments, set apart from the white step and ingredient cards.
   comment: palette.secondary200, // pale mint
-  commentPill: palette.surfaceCard, // vote and score pills on a comment
-  commentAvatar: palette.primary800, // circle behind the author's initial (flow.actionText)
   commentInk: palette.primary900, // names, messages and title in the comments
+  commentLink: palette.primary600, // "View 4 replies", the user's own vote
+  // Initial of an account without a chosen photo, on the comments, a card or a
+  // sheet (components/profile/UserAvatar.js).
+  avatar: palette.primary800,
+  avatarInk: palette.white,
+  // Camera over the avatar of my profile: a dark disc, its icon and ring light.
+  photoBadge: palette.neutral900,
+  photoBadgeInk: palette.surfaceCard,
   overlay: palette.overlay, // modal overlay (primary800 @ 55%)
   glass: rgba(palette.surface, 0.88), // glassmorphism panels
 };

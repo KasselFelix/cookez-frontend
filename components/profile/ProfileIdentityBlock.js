@@ -1,10 +1,10 @@
-import React, { useMemo } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Camera, Leaf } from 'lucide-react-native';
 
 import { useResponsive } from '../../styles/responsive';
-import { getAvatarSource } from '../../modules/avatars';
 import PillChip from './PillChip';
+import UserAvatar from './UserAvatar';
 import { useTheme } from '../../contexts/ThemeProvider';
 import useT from '../../i18n/useT';
 import { readDietRestrictions } from '../../modules/diets';
@@ -16,7 +16,7 @@ import { readDietRestrictions } from '../../modules/diets';
  * Used in two modes:
  *  - editable=true  → ProfileScreen (own profile, avatar shows camera badge,
  *                     pressing fires onAvatarPress).
- *  - editable=false → PublicProfileScreen (read-only, avatar is a static Image).
+ *  - editable=false → PublicProfileScreen (read-only, static avatar).
  *
  * Layout:
  *  - Phone: row with avatar on the left and identity text on the right.
@@ -43,7 +43,6 @@ export default function ProfileIdentityBlock({
   const t = useT();
   const { isTablet } = useResponsive();
   const avatarSize = isTablet ? 96 : 72;
-  const avatarSource = useMemo(() => getAvatarSource(user?.image), [user?.image]);
 
   const displayName =
     `${user?.firstname || ''} ${user?.lastname || ''}`.trim() || user?.username || 'Chef';
@@ -85,10 +84,13 @@ export default function ProfileIdentityBlock({
 
   const Avatar = (
     <View style={[styles.avatarWrap, avatarStyle]}>
-      <Image
-        source={avatarSource}
-        style={[avatarStyle, { backgroundColor: css.palette.neutral200 }]}
-        accessibilityIgnoresInvertColors
+      {/* Without a chosen photo, the initial of the username, as on their
+          comments, even when a full name shows next to it. */}
+      <UserAvatar
+        testID="profile-avatar"
+        username={user?.username}
+        image={user?.image}
+        size={avatarSize}
       />
       {editable ? (
         <View
@@ -96,13 +98,11 @@ export default function ProfileIdentityBlock({
           style={[
             styles.avatarBadge,
             badgeStyle,
-            // Ink disc, icon and ring in the card colour: neutral900 is dark in
-            // the light themes and light in the dark one, `white` is not.
-            { backgroundColor: css.palette.neutral900, borderColor: css.palette.surfaceCard },
+            { backgroundColor: css.surface.photoBadge, borderColor: css.surface.photoBadgeInk },
           ]}
           pointerEvents="none"
         >
-          <Camera size={Math.round(badgeSize * 0.55)} color={css.palette.surfaceCard} />
+          <Camera size={Math.round(badgeSize * 0.55)} color={css.surface.photoBadgeInk} />
         </View>
       ) : null}
     </View>

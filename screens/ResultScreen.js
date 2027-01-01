@@ -12,6 +12,7 @@ import { useConnectivity } from '../hooks/useConnectivity';
 import { fetchRecipeResult } from '../modules/recipesApi';
 import { getCachedResult, setCachedResult } from '../modules/recipeCache';
 import { userDiets } from '../modules/diets';
+import { filtersKey } from '../modules/userFilters';
 import { selectResultRecipes, setResultRecipes } from '../reducers/recipe';
 import { setAmazonConfig } from '../reducers/appConfig';
 import { openRecipe } from '../modules/recipeNavigation';
@@ -109,8 +110,15 @@ export default function ResultScreen({ navigation }) {
       // RecipeScreen en a besoin pour scaler `missingIngredients` correctement
       // quand le stepper local change (les missingIngredients sont calculées
       // côté backend pour `manualServings`, pas pour `recipe.servings`).
+      // `_filtersKey`: the allergies and diets its ingredients are marked for
+      // (isMarkedFor). The cache is keyed by them too.
+      const markedFor = filtersKey(user);
       const tagRecipes = (recipes, fetchedAtServings) =>
-        (recipes || []).map((r) => ({ ...r, _fetchedAtServings: fetchedAtServings }));
+        (recipes || []).map((r) => ({
+          ...r,
+          _fetchedAtServings: fetchedAtServings,
+          _filtersKey: markedFor,
+        }));
 
       // Step 1 — only attempt a network fetch when we're plausibly online.
       // The AbortController cancels the request if the screen unmounts

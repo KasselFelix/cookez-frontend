@@ -20,7 +20,9 @@
 export function navigateToProfile(navigation, username, currentUsername) {
   if (!navigation || !username) return;
   if (currentUsername && username === currentUsername) {
-    navigation.navigate('TabNavigator', { screen: 'Profile' });
+    // `pop`: back to the tabs below this screen. Without it, a second set of
+    // tabs opens on top of the first one.
+    navigation.navigate('TabNavigator', { screen: 'Profile' }, { pop: true });
     return;
   }
   navigation.navigate('PublicProfile', { username });

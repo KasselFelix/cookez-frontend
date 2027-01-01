@@ -26,7 +26,8 @@
     "kickoff": "Scan",
     "addRecipe": "Add recipe",
     "comment": "Comments",
-    "profile": "Profile"
+    "profile": "Profile",
+    "profileUnread": "Profile, new notifications"
   },
   "auth": {
     "tooManySignIns": "Too many sign-in attempts. Please try again in a few minutes.",
@@ -72,29 +73,95 @@
       "skip": "SKIP"
     }
   },
+  "comments": {
+    "openProfile": "{{username}}'s profile",
+    "answers": "replying to",
+    "inReplyTo": "Replying to",
+    "openRecipe": "Opens the recipe on this comment",
+    "upvote": "Like, {{count}}",
+    "downvote": "Dislike, {{count}}",
+    "reply": "Reply",
+    "replyTo": "Reply to {{username}}",
+    "showReplies": {
+      "one": "View the reply",
+      "other": "View {{count}} replies"
+    },
+    "showMoreReplies": {
+      "one": "View {{count}} more reply",
+      "other": "View {{count}} more replies"
+    },
+    "hideReplies": {
+      "one": "Hide the reply",
+      "other": "Hide the replies"
+    },
+    "vote": {
+      "networkError": "Network error: your vote may not have been saved.",
+      "refused": "Your vote could not be saved. Try again later.",
+      "gone": "This comment was just deleted."
+    },
+    "showMore": "View more comments",
+    "loadFailed": "Could not load the comments.",
+    "options": "Options for your comment",
+    "edit": "Edit",
+    "delete": {
+      "action": "Delete",
+      "title": "Delete this comment?",
+      "message": {
+        "zero": "This cannot be undone.",
+        "one": "Its reply will be deleted too. This cannot be undone.",
+        "other": "Its {{count}} replies will be deleted too. This cannot be undone."
+      },
+      "networkError": "Network error: the comment was not deleted.",
+      "refused": "The comment could not be deleted. Try again later."
+    },
+    "composer": {
+      "title": {
+        "write": "Your comment",
+        "edit": "Edit your comment"
+      },
+      "placeholder": "A tip, a result, a question…",
+      "publish": "Post",
+      "mention": "Mention {{username}}",
+      "networkError": {
+        "write": "Network error: your comment was not sent.",
+        "reply": "Network error: your reply was not sent.",
+        "edit": "Network error: your changes were not saved."
+      },
+      "refused": {
+        "write": "Your comment could not be posted. Try again later.",
+        "reply": "Your reply could not be posted. Try again later.",
+        "edit": "Your changes could not be saved. Try again later."
+      },
+      "gone": {
+        "reply": "This comment was just deleted: your reply can no longer be posted.",
+        "edit": "Your comment was already deleted."
+      },
+      "banned": "Your account can no longer post comments.",
+      "kept": "Your text is kept."
+    }
+  },
   "commentHub": {
-    "eyebrow": "Contribution Hub",
-    "sharedOne": "You shared {{count}} review",
-    "sharedMany": "You shared {{count}} reviews",
-    "likesOne": "and earned {{count}} like from the community",
-    "likesMany": "and earned {{count}} likes from the community",
-    "editTitle": "Edit your review",
-    "emptyTitle": "No reviews yet",
-    "emptyBody": "Cook something, share what you thought — your reviews live here.",
-    "explore": "Explore recipes",
+    "title": "Your reviews",
+    "reviews": {
+      "one": "{{count}} review",
+      "other": "{{count}} reviews"
+    },
+    "likes": {
+      "one": "{{count}} like received",
+      "other": "{{count}} likes received"
+    },
     "sort": {
       "recent": "Most Recent",
       "liked": "Most Liked",
       "a11y": "Sort by {{label}}"
     },
-    "editPlaceholder": "Write your review...",
-    "a11y": {
-      "loading": "Loading your reviews",
-      "retry": "Retry loading your reviews",
-      "editField": "Text of your review",
-      "cancelEdit": "Cancel the edit",
-      "saveEdit": "Save the edited review"
-    }
+    "openRecipe": "Opens the recipe",
+    "loading": "Loading your reviews",
+    "loadFailed": "Could not load your reviews.",
+    "reloadFailed": "Your reviews could not be refreshed. Try again later.",
+    "emptyTitle": "No reviews yet",
+    "emptyBody": "Cook something, share what you thought — your reviews live here.",
+    "explore": "Explore recipes"
   },
   "profile": {
     "topBarPreview": "View my public profile",
@@ -397,8 +464,15 @@
     "title": "Notifications",
     "markAllRead": "Mark all as read",
     "empty": "No notifications yet.",
-    "newRecipe": "@{{username}} posted a new recipe: {{title}}",
-    "newFollower": "@{{username}} started following you",
+    "newRecipe": "{{who}} posted a new recipe: {{title}}",
+    "newFollower": "{{who}} started following you",
+    "commentReply": "{{who}} replied to your comment on {{title}}",
+    "commentMention": "{{who}} mentioned you in a comment on {{title}}",
+    "recipeComment": "{{who}} commented on your recipe {{title}}",
+    "unknown": "You have a new notification",
+    "deletedAccount": "A deleted account",
+    "deletedRecipe": "deleted recipe",
+    "unread": "Unread",
     "expiryWarning": "Your {{ingredient}} expires in {{days}} days.",
     "expiryWarningFallbackName": "an ingredient",
     "deleteAction": "Delete notification",
@@ -593,7 +667,8 @@
       "or": "or"
     },
     "vote": {
-      "title": "Rate this recipe"
+      "title": "Rate this recipe",
+      "star": "Rate {{note}} out of 5"
     },
     "comments": {
       "title": "Comments",
@@ -605,6 +680,10 @@
     "image": {
       "placeholder": "No photo for this recipe yet"
     },
+    "author": {
+      "catalog": "Cookez catalog"
+    },
+    "refreshFailed": "The recipe could not be refreshed. Try again later.",
     "notFound": "Recipe not found."
   },
   "userDashboard": {
@@ -792,15 +871,5 @@
       "tsp": "tsp",
       "unit": "unit"
     }
-  },
-  "commentScreen": {
-    "emptyMessage": "Your review can't be empty.",
-    "updateFailed": "Could not save your changes. Try again later.",
-    "saveNetworkError": "Network error: your changes were not saved.",
-    "deleteFailed": "Could not delete the review. Try again later.",
-    "deleteNetworkError": "Network error: the review was not deleted.",
-    "deleteTitle": "Delete review?",
-    "deleteMessage": "This will permanently remove your review from the recipe.",
-    "delete": "Delete"
   }
 }

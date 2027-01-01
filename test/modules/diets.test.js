@@ -25,5 +25,9 @@ describe('diets', () => {
     expect(userDiets(user)).toEqual(['gluten_free', 'no_pork']);
     expect(dietsKey(user)).toBe('gluten_free,no_pork');
     expect(dietsKey(null)).toBe('');
+    // As the server does: an unknown restriction does not hide the legacy diet.
+    expect(
+      userDiets({ dietRestrictions: ['vegetarian'], settings: { diet: 'gluten_free' } }),
+    ).toEqual(['gluten_free']);
   });
 });

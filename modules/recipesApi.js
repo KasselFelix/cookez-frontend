@@ -1,5 +1,6 @@
 import addressIp from './addressIp';
 import { authHeaders, jsonAuthHeaders } from './authHeaders';
+import { answeredCommentCalls } from './commentsApi';
 import { abandonCall, guardSession, refusedAsGuest } from './sessionExpiry';
 
 // Typed error so callers can tell a reachable-but-errored server (has .status)
@@ -181,4 +182,32 @@ export async function searchRecipes({ token, query, signal }) {
   const data = await res.json();
   if (refusedAsGuest(token, data)) return abandonCall();
   return data;
+}
+
+// GET /recipes/detail/:id, one recipe with everything RecipeScreen reads.
+// Signed in, the server marks the ingredients the saved allergies and diets
+// exclude (`blockedByAllergy`). A token it no longer knows is answered as to a
+// guest, without marks: a refused session, the call is abandoned.
+//
+// Returns `{ recipe, isMarked }`, or null when the API refuses the recipe.
+// `isMarked` is false when a token was sent and the server does not confirm it
+// (a server that does not mark yet): the missing marks then prove nothing.
+//
+// Asks again when a comment was written here while the answer was on its way:
+// read before it, that answer would take the new comment off the screen, or
+// bring a deleted one back.
+export async function fetchRecipeDetail({ token, recipeId, signal }) {
+  const written = answeredCommentCalls();
+  const res = await guardSession(
+    token,
+    fetch(`${addressIp}/recipes/detail/${encodeURIComponent(recipeId)}`, {
+      headers: authHeaders(token),
+      signal,
+    }),
+  );
+  const data = await res.json();
+  if (refusedAsGuest(token, data)) return abandonCall();
+  if (!data?.result || !data.recipe?._id) return null;
+  if (answeredCommentCalls() !== written) return fetchRecipeDetail({ token, recipeId, signal });
+  return { recipe: data.recipe, isMarked: !token || data.isLogged === true };
 }

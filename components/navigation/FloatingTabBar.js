@@ -33,6 +33,7 @@ import { Camera, Home, MessageCircle, Plus, User } from 'lucide-react-native';
 import { useTheme } from '../../contexts/ThemeProvider';
 import useT from '../../i18n/useT';
 import { BAR_HEIGHT, BAR_MARGIN_BOTTOM, BAR_PADDING_HORIZONTAL } from '../../hooks/useTabBarHeight';
+import { useUnreadInForeground } from '../../hooks/useUnreadNotifications';
 import { hasLiquidGlass } from '../../modules/liquidGlass';
 
 // Map route.name → Lucide icon component.
@@ -120,6 +121,7 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
   const css = useTheme();
   const t = useT();
   const insets = useSafeAreaInsets();
+  const hasUnread = useUnreadInForeground() > 0;
   const glass = css.tabBar.glass;
   const colorScheme = css.key === 'dark' ? 'dark' : 'light';
 
@@ -293,7 +295,11 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
             const isActive = index === state.index;
             const Icon = ROUTE_ICONS[route.name];
             const color = isActive ? glass.puckIcon : css.tabBar.inactiveTintColor;
-            const a11yLabel = t(`tabBar.${routeKeyToI18n(route.name)}`);
+            // The notifications open from the profile: its tab says there are some.
+            const hasDot = hasUnread && route.name === 'Profile';
+            const a11yLabel = t(
+              hasDot ? 'tabBar.profileUnread' : `tabBar.${routeKeyToI18n(route.name)}`,
+            );
 
             const onPress = () => {
               // Fire-and-forget light haptic. Catch swallows the rejection on
@@ -323,7 +329,31 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
                 accessibilityLabel={a11yLabel}
                 hitSlop={8}
               >
-                {Icon ? <Icon size={ICON_SIZE} color={color} /> : null}
+                {Icon ? (
+                  <View>
+                    <Icon size={ICON_SIZE} color={color} />
+                    {hasDot ? (
+                      <View
+                        testID="tabbar-unread"
+                        style={[
+                          styles.dot,
+                          {
+                            backgroundColor: css.palette.error,
+                            boxShadow: [
+                              {
+                                offsetX: 0,
+                                offsetY: 0,
+                                blurRadius: 5,
+                                spreadDistance: 1,
+                                color: css.tabBar.unreadGlow,
+                              },
+                            ],
+                          },
+                        ]}
+                      />
+                    ) : null}
+                  </View>
+                ) : null}
               </Pressable>
             );
           })}
@@ -366,6 +396,15 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  // At the top right of the icon, over its edge.
+  dot: {
+    position: 'absolute',
+    top: -4,
+    right: -6,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
   slot: {
     flex: 1,

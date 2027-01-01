@@ -8,6 +8,9 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import PublicProfileScreen from '../../screens/PublicProfileScreen';
+import { clearFollow } from '../../reducers/follow';
+import { addUserToStore } from '../../reducers/user';
+import { makeUserState } from '../factories/user';
 import { makeResponse } from '../mocks/api';
 import { renderWithProviders } from '../helpers/renderWithProviders';
 import { contrastRatio } from '../helpers/colorDistance';
@@ -178,5 +181,108 @@ describe('PublicProfileScreen, ink buttons', () => {
   it.each(THEME_KEYS)('keeps the label readable on the ink in %s', (key) => {
     const { palette } = THEMES[key];
     expect(contrastRatio(palette.surfaceCard, palette.neutral900)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+// Nothing limits the characters of a username, and the comments open the
+// profile of anyone: unencoded, "léa?#1" asked for the profile of "léa".
+describe('PublicProfileScreen, a username with special characters', () => {
+  it('asks for that very account, to show it and to follow it', async () => {
+    const username = 'léa?#1/x';
+    global.fetch.mockImplementation((url) =>
+      Promise.resolve(
+        makeResponse(
+          String(url).includes('/users/public/')
+            ? { result: true, user: { username } }
+            : { result: true, recipes: [], hasMore: false },
+        ),
+      ),
+    );
+    const navigation = { navigate: jest.fn(), goBack: jest.fn(), setParams: jest.fn() };
+    await renderWithProviders(
+      <PublicProfileScreen navigation={navigation} route={{ params: { username } }} />,
+      { preloadedState: { locale: { value: { lang: 'en' } }, user: makeUserState() } },
+    );
+    await fireEvent.press(await screen.findByRole('button', { name: 'Follow' }));
+
+    const paths = global.fetch.mock.calls.map(([url]) => new URL(url));
+    const encoded = '/l%C3%A9a%3F%231%2Fx';
+    for (const route of ['/users/public', '/users/recipes', '/users/follow']) {
+      const [call] = paths.filter(({ pathname }) => pathname.startsWith(route));
+      expect(call.pathname).toBe(`${route}${encoded}`);
+      expect(call.hash).toBe('');
+    }
+  });
+});
+
+// After a restart, the profile of an account already followed offered to follow
+// it again, and nothing to stop.
+const openAna = () =>
+  renderWithProviders(
+    <PublicProfileScreen
+      navigation={{ navigate: jest.fn(), goBack: jest.fn(), setParams: jest.fn() }}
+      route={{ params: { username: 'ana' } }}
+    />,
+    { preloadedState: { locale: { value: { lang: 'en' } }, user: makeUserState() } },
+  );
+
+describe('PublicProfileScreen, an account already followed', () => {
+  it('says so, and lets go of it', async () => {
+    const answers = {
+      '/users/public/ana': { result: true, user: { username: 'ana' } },
+      '/users/me/following': { result: true, following: [{ username: 'ana', image: null }] },
+      '/users/unfollow/ana': { result: true, following: false },
+    };
+    global.fetch.mockImplementation(async (url) =>
+      makeResponse(answers[new URL(url).pathname] ?? { result: true, recipes: [], hasMore: false }),
+    );
+    await openAna();
+    const button = await screen.findByRole('button', { name: 'Following', selected: true });
+    await fireEvent.press(button);
+    expect(new URL(global.fetch.mock.lastCall[0]).pathname).toBe('/users/unfollow/ana');
+    expect(await screen.findByRole('button', { name: 'Follow', selected: false })).toBeTruthy();
+  });
+
+  it('says so, with the recipes, once the network is back', async () => {
+    global.fetch.mockRejectedValue(new TypeError('Network request failed'));
+    await openAna();
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    const answers = {
+      '/users/public/ana': { result: true, user: { username: 'ana' } },
+      '/users/me/following': { result: true, following: [{ username: 'ana', image: null }] },
+      '/users/recipes/ana': { result: true, recipes: [{ _id: 'r1', title: 'Tart' }] },
+    };
+    global.fetch.mockImplementation(async (url) => makeResponse(answers[new URL(url).pathname]));
+    await fireEvent.press(retry);
+    expect(await screen.findByRole('button', { name: 'Following', selected: true })).toBeTruthy();
+    expect(await screen.findByLabelText('Tart')).toBeTruthy();
+  });
+});
+
+// On a slow network, the user signs out and someone else signs in on the phone.
+describe('PublicProfileScreen, a follow answered after the account has left', () => {
+  it.each([
+    ['done', async () => makeResponse({ result: true, following: true })],
+    ['failed', () => Promise.reject(new TypeError('Network request failed'))],
+  ])('says nothing to the next account: %s', async (_label, answer) => {
+    let store;
+    global.fetch.mockImplementation(async (url) => {
+      const { pathname } = new URL(url);
+      if (pathname === '/users/follow/ana') {
+        store.dispatch(clearFollow());
+        store.dispatch(addUserToStore({ username: 'zoe', token: 'other' }));
+        return answer();
+      }
+      if (pathname === '/users/public/ana') {
+        return makeResponse({ result: true, user: { username: 'ana' } });
+      }
+      return makeResponse({ result: true, recipes: [], following: [], hasMore: false });
+    });
+    ({ store } = await openAna());
+    await fireEvent.press(await screen.findByRole('button', { name: 'Follow' }));
+    expect(store.getState().user.value.token).toBe('other');
+    const { followingByUsername, pendingByUsername } = store.getState().follow.value;
+    expect([followingByUsername, pendingByUsername]).toEqual([{}, {}]);
+    expect(screen.queryByText(/network/i)).toBeNull();
   });
 });

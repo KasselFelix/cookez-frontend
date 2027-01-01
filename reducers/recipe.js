@@ -1,5 +1,5 @@
 import { createSelector, createSlice } from '@reduxjs/toolkit';
-import { commentCounts } from '../modules/commentVotes';
+import { withCountsOf } from '../modules/commentVotes';
 
 // One table of every recipe the app knows (`value`, looked up by _id by
 // RecipeScreen, the comments and Favorites), plus the order of the two lists
@@ -36,9 +36,18 @@ const hasCommentObjects = (recipe) =>
 
 function mergeRecipe(existing, incoming) {
   const merged = { ...existing, ...incoming };
-  if (hasPopulatedIngredients(existing) && !hasPopulatedIngredients(incoming)) {
+  // `_filtersKey` says whose allergies and diets the rows are marked for
+  // (isMarkedFor): it always comes from the copy the rows come from. A marked
+  // copy is a full one, even with a row whose ingredient was deleted.
+  const isFull = (recipe) =>
+    hasPopulatedIngredients(recipe) || typeof recipe?._filtersKey === 'string';
+  if (isFull(existing) && !isFull(incoming)) {
     merged.ingredients = existing.ingredients;
+    merged._filtersKey = existing._filtersKey;
+  } else if (incoming.ingredients) {
+    merged._filtersKey = incoming._filtersKey;
   }
+  if (merged._filtersKey === undefined) delete merged._filtersKey;
   if (hasCommentObjects(existing) && !hasCommentObjects(incoming)) {
     merged.comments = existing.comments;
   }
@@ -135,35 +144,28 @@ export const recipeSlice = createSlice({
       const safeComment = { ...comment };
       state.value = state.value.map((r) => {
         if (r._id !== recipeId) return r;
-        // Dedup by _id: if a comment with this _id already exists, skip the push.
-        // Prevents duplicate-key React errors when the same payload is dispatched twice
-        // (e.g. fast double-tap on Post, or stale composer state across navigation).
-        const existing = (r.comments || []).some(
-          (c) => c._id && safeComment._id && c._id === safeComment._id,
-        );
-        if (existing) return r;
-        return { ...r, comments: [...(r.comments || []), safeComment] };
+        // There already, from a list read again since it was sent: it takes this
+        // text, and never shows twice.
+        const comments = r.comments || [];
+        const isSame = (c) => Boolean(c._id) && c._id === safeComment._id;
+        if (!comments.some(isSame)) return { ...r, comments: [...comments, safeComment] };
+        return { ...r, comments: comments.map((c) => (isSame(c) ? { ...c, ...safeComment } : c)) };
       });
     },
     // `comment` is the comment of a POST /comments/upvote|downvote response,
-    // in either shape. The comment keeps its counts only: the
-    // user's own vote lives in state.user.value.commentVotes, so the voter
-    // lists of the old shape are dropped.
+    // in either shape.
     updateCommentVotes: (state, action) => {
       const { recipeId, commentId, comment: voted } = action.payload;
-      const { up: upCount, down: downCount } = commentCounts(voted);
-
       state.value = state.value.map((recipe) => {
         if (recipe._id !== recipeId) return recipe;
-        const updatedComments = (recipe.comments || []).map((comment) => {
-          if (comment._id !== commentId) return comment;
-          const { up, down, usersAlreadyUpVoted, usersAlreadyDownVoted, ...rest } = comment;
-          return { ...rest, upCount, downCount };
-        });
+        const updatedComments = (recipe.comments || []).map((comment) =>
+          comment._id === commentId ? withCountsOf(comment, voted) : comment,
+        );
         return { ...recipe, comments: updatedComments };
       });
     },
-    // Removes a comment by _id. recipeId is optional — when missing, scans
+    // Removes a comment by _id, with its replies: the server deletes them too,
+    // and names only the comment. recipeId is optional — when missing, scans
     // every recipe (the comment may have been hydrated from
     // GET /comments/:username, which doesn't carry the parent recipe's full
     // payload through the slice).
@@ -172,15 +174,18 @@ export const recipeSlice = createSlice({
       if (!commentId) return;
       state.value = state.value.map((r) => {
         if (recipeId && r._id !== recipeId) return r;
-        const filtered = (r.comments || []).filter((c) => c._id !== commentId);
+        const filtered = (r.comments || []).filter(
+          (c) => c._id !== commentId && c.parent !== commentId,
+        );
         if (filtered.length === (r.comments || []).length) return r;
         return { ...r, comments: filtered };
       });
     },
-    // Updates only the `message` field of a single comment, immutably.
+    // Updates the `message` of a single comment and the `mentions` the server
+    // read in it, immutably.
     // recipeId optional — same scan-all fallback as deleteComment.
     updateCommentMessage: (state, action) => {
-      const { recipeId, commentId, message } = action.payload;
+      const { recipeId, commentId, message, mentions } = action.payload;
       if (!commentId) return;
       state.value = state.value.map((r) => {
         if (recipeId && r._id !== recipeId) return r;
@@ -189,7 +194,7 @@ export const recipeSlice = createSlice({
         const updated = comments.map((c) => {
           if (c._id !== commentId) return c;
           touched = true;
-          return { ...c, message };
+          return { ...c, message, mentions };
         });
         if (!touched) return r;
         return { ...r, comments: updated };

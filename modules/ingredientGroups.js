@@ -42,21 +42,25 @@
  *   - `isAltGroup` {boolean} — true only for multi-member groups
  */
 /**
- * The rows to buy from: without the group members /recipes/result flagged with
- * `blockedByAllergy`. The quantity of a group sits on its first member, so a safe
- * member takes over the quantity of the blocked one.
+ * The rows to buy from: without those the server flagged with
+ * `blockedByAllergy`. /recipes/result flags group members only (it drops a
+ * recipe without a safe alternative), /recipes/detail/:id flags any row: what
+ * the user excludes is never offered, even without an alternative. The quantity of a group sits on its first member, so a safe
+ * member takes over the quantity of the blocked one: the first safe one only,
+ * since one member is enough.
  *
  * @param {Array<object>} ingredients - raw `recipe.ingredients`
  * @returns {Array<object>}
  */
 export function withoutBlockedMembers(ingredients = []) {
-  return ingredients
-    .filter((row) => !row.blockedByAllergy)
-    .map((row) => {
-      if (row.altGroup == null || row.quantity) return row;
-      const blocked = ingredients.find((r) => r.blockedByAllergy && r.altGroup === row.altGroup);
-      return blocked ? { ...row, quantity: blocked.quantity, unit: blocked.unit } : row;
-    });
+  const safeRows = ingredients.filter((row) => !row.blockedByAllergy);
+  return safeRows.map((row) => {
+    if (row.altGroup == null) return row;
+    const safeMembers = safeRows.filter((r) => r.altGroup === row.altGroup);
+    if (row !== safeMembers[0] || safeMembers.some((r) => r.quantity)) return row;
+    const blocked = ingredients.find((r) => r.blockedByAllergy && r.altGroup === row.altGroup);
+    return blocked ? { ...row, quantity: blocked.quantity, unit: blocked.unit } : row;
+  });
 }
 
 export function groupIngredients(scaledIngredients, connector) {

@@ -1,285 +1,336 @@
-import React, { useMemo } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { FontAwesome } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import { useDispatch, useSelector } from 'react-redux';
-import moment from 'moment';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import addressIp from '../../modules/addressIp';
-import { jsonAuthHeaders } from '../../modules/authHeaders';
-import { guardSession } from '../../modules/sessionExpiry';
-import { commentCounts, userCommentVote, voteFromResponse } from '../../modules/commentVotes';
-import { updateCommentVotes } from '../../reducers/recipe';
-import { setCommentVote } from '../../reducers/user';
-import { useAuthGate } from '../../contexts/AuthGateProvider';
-import { useTheme } from '../../contexts/ThemeProvider';
+import React, { useEffect, useEffectEvent, useRef } from 'react';
+import { Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ArrowRight, Ellipsis, ThumbsDown, ThumbsUp } from 'lucide-react-native';
+import { useSelector } from 'react-redux';
 
-const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
+import UserAvatar from '../profile/UserAvatar';
+import { useTheme } from '../../contexts/ThemeProvider';
+import { resolveLocale } from '../../i18n';
+import useT from '../../i18n/useT';
+import { commentCounts, userCommentVote } from '../../modules/commentVotes';
+import { mentionParts } from '../../modules/mentions';
+import { timeAgo } from '../../modules/timeAgo';
+import { MAIN, REPLY } from './commentGeometry';
+
+// The photo and the name open the same profile: 48 on the photo, whatever its
+// size, and what the line leaves free around the name.
+const PHOTO_SLOP = {
+  main: { top: 4, bottom: 4, left: 4, right: 4 },
+  reply: { top: 8, bottom: 12, left: 10, right: 10 },
+};
+const NAME_SLOP = { top: 8, bottom: 8 };
+const MENU_ICON = 20;
 
 /**
  * CommentCard
- * Presentational social bubble — derives all vote state from props (Redux is the
- * source of truth). Owns ONE piece of local UI state (the auth-popover trigger).
+ * One comment, main or reply: who speaks, the message, then the actions. It
+ * draws what it is given; the calls to the API are the caller's. An answer drawn
+ * as a main line, out of its thread, says whom it answers above its message.
  *
- * Props (shape from API/Redux comment object):
- *  _id, username, message, date, and the votes in either shape read by
- *  modules/commentVotes: upCount and downCount, or the old up[], down[],
- *  usersAlreadyUpVoted[] and usersAlreadyDownVoted[].
+ * @param {{
+ *   comment: object,
+ *   user: object,
+ *   isReply?: boolean,
+ *   onOpenProfile: (username: string) => void,
+ *   onVote: (comment: object, direction: 'up' | 'down') => void,
+ *   onReply?: (comment: object) => void,
+ *   onOpenMenu?: (comment: object) => void,
+ *   onPress?: () => void,
+ *   onReveal?: (line: object) => void,
+ * }} props `comment` as the API sends it, votes in either shape
+ *   (modules/commentVotes.js); `user` is `state.user.value`; the menu is on my
+ *   own comments only; `onPress`: a touch anywhere but on a button; `onReveal`, for the comment to bring on screen: is given
+ *   its line, once there
  */
 export default function CommentCard({
-  _id,
-  recipeId,
-  username,
-  message,
-  date,
-  upCount,
-  downCount,
-  up,
-  down,
-  usersAlreadyUpVoted,
-  usersAlreadyDownVoted,
+  comment,
+  user,
+  isReply = false,
+  onOpenProfile,
+  onVote,
+  onReply,
+  onOpenMenu,
+  onPress,
+  onReveal,
 }) {
   const css = useTheme();
   const styles = makeStyles(css);
+  const t = useT();
+  const line = useRef(null);
+  const isRevealed = Boolean(onReveal);
+  const reveal = useEffectEvent(() => onReveal(line.current));
+  useEffect(() => {
+    if (isRevealed) reveal();
+  }, [isRevealed]);
+  const lang = resolveLocale(useSelector((state) => state?.locale?.value?.lang ?? 'system'));
 
-  const user = useSelector((state) => state.user.value);
-  const dispatch = useDispatch();
-  const { requireAuth } = useAuthGate();
-
-  // Derived vote state — pure projection of props and of the user's votes
-  const comment = { _id, upCount, downCount, up, down, usersAlreadyUpVoted, usersAlreadyDownVoted };
+  const { username, replyTo } = comment;
+  const isAlone = !isReply && comment.parent != null;
+  const answered = isAlone ? (replyTo ?? comment.parentUsername) : null;
   const counts = commentCounts(comment);
   const myVote = userCommentVote(comment, user);
-  const alreadyUp = myVote === 'up';
-  const alreadyDown = myVote === 'down';
-  const score = counts.up - counts.down;
+  // My photo as my profile shows it, even if I changed it since this list was
+  // loaded.
+  const image = (username === user?.username && user?.image) || comment.avatar;
+  // A server older than the replies sends no `parent`: it would take the reply
+  // as a new comment.
+  const canReply = Boolean(onReply) && comment.parent !== undefined;
+  const hasMenu = Boolean(onOpenMenu) && Boolean(user?.username) && username === user.username;
 
-  const relativeDate = useMemo(() => {
-    if (!date) return '';
-    try {
-      return moment(date).fromNow();
-    } catch {
-      return '';
-    }
-  }, [date]);
+  const nameLink = (name) => (
+    <Pressable
+      style={styles.nameLink}
+      onPress={() => onOpenProfile(name)}
+      hitSlop={NAME_SLOP}
+      accessibilityRole="button"
+      accessibilityLabel={t('comments.openProfile', { username: name })}
+    >
+      <Text style={styles.name} numberOfLines={1}>
+        {name}
+      </Text>
+    </Pressable>
+  );
 
-  const initial = (username || '?').charAt(0).toUpperCase();
-
-  // Spring scale on vote press
-  const upScale = useSharedValue(1);
-  const downScale = useSharedValue(1);
-  const upStyle = useAnimatedStyle(() => ({ transform: [{ scale: upScale.value }] }));
-  const downStyle = useAnimatedStyle(() => ({ transform: [{ scale: downScale.value }] }));
-
-  const animatePress = (sv) => {
-    sv.value = withSpring(0.9, css.animation.spring, () => {
-      sv.value = withSpring(1, css.animation.spring);
-    });
+  const voteButton = (direction, count, Icon) => {
+    const selected = myVote === direction;
+    const color = selected ? css.surface.commentLink : css.palette.neutral700;
+    return (
+      <TouchableOpacity
+        style={styles.action}
+        onPress={() => onVote(comment, direction)}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={t(`comments.${direction}vote`, { count })}
+        accessibilityState={{ selected }}
+      >
+        <Icon size={18} strokeWidth={1.75} color={color} fill={selected ? color : 'none'} />
+        <Text style={[styles.actionText, selected && styles.selectedCount]}>{count}</Text>
+      </TouchableOpacity>
+    );
   };
 
-  const syncVoteToRedux = (data) => {
-    dispatch(setCommentVote({ commentId: _id, vote: voteFromResponse(data) }));
-    if (!recipeId || !data?.comment) return;
-    dispatch(updateCommentVotes({ recipeId, commentId: _id, comment: data.comment }));
-  };
-
-  const handleUp = async () => {
-    if (!requireAuth('comment_vote')) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    animatePress(upScale);
-    try {
-      const res = await guardSession(
-        user.token,
-        fetch(`${addressIp}/comments/upvote`, {
-          method: 'POST',
-          headers: jsonAuthHeaders(user.token),
-          body: JSON.stringify({ _id }),
-        }),
-      );
-      const data = await res.json();
-      if (data.result === true) syncVoteToRedux(data);
-    } catch (err) {
-      console.error('Upvote failed', err);
-    }
-  };
-
-  const handleDown = async () => {
-    if (!requireAuth('comment_vote')) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    animatePress(downScale);
-    try {
-      const res = await guardSession(
-        user.token,
-        fetch(`${addressIp}/comments/downvote`, {
-          method: 'POST',
-          headers: jsonAuthHeaders(user.token),
-          body: JSON.stringify({ _id }),
-        }),
-      );
-      const data = await res.json();
-      if (data.result === true) syncVoteToRedux(data);
-    } catch (err) {
-      console.error('Downvote failed', err);
-    }
-  };
-
+  // Not one element for a screen reader, which would hide the buttons: the
+  // message says that it can be opened.
+  const Row = onPress ? Pressable : View;
   return (
-    <View style={styles.card}>
-      <View style={styles.header}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{initial}</Text>
+    <Row
+      ref={line}
+      testID={`comment-${comment._id}`}
+      style={[styles.row, isReply && styles.replyRow]}
+      {...(onPress && { onPress, accessible: false })}
+    >
+      {/* The name next to it is the same button for a screen reader. */}
+      <Pressable
+        testID={`comment-photo-${comment._id}`}
+        onPress={() => onOpenProfile(username)}
+        hitSlop={isReply ? PHOTO_SLOP.reply : PHOTO_SLOP.main}
+        accessible={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <UserAvatar username={username} image={image} size={isReply ? REPLY.photo : MAIN.photo} />
+      </Pressable>
+
+      <View style={styles.body}>
+        <View
+          style={[styles.header, isReply && styles.replyHeader, hasMenu && styles.headerBesideMenu]}
+        >
+          {nameLink(username)}
+          {replyTo && !isAlone ? (
+            <>
+              <View accessible accessibilityLabel={t('comments.answers')}>
+                <ArrowRight size={14} color={css.palette.neutral700} />
+              </View>
+              {nameLink(replyTo)}
+            </>
+          ) : null}
+          <Text style={styles.date}>{timeAgo(comment.date, lang)}</Text>
         </View>
-        <View style={styles.headerText}>
-          <Text style={styles.username} numberOfLines={1}>
-            @{username}
-          </Text>
-          <Text style={styles.date}>{relativeDate}</Text>
+
+        {answered ? (
+          <Pressable
+            style={styles.answered}
+            onPress={() => onOpenProfile(answered)}
+            hitSlop={NAME_SLOP}
+            accessibilityRole="button"
+          >
+            <Text style={styles.answeredText}>
+              {t('comments.inReplyTo')} <Text style={styles.answeredName}>@{answered}</Text>
+            </Text>
+          </Pressable>
+        ) : null}
+
+        <Text
+          style={[styles.message, isReply && styles.replyMessage]}
+          onPress={onPress}
+          suppressHighlighting
+          accessibilityRole={onPress && 'button'}
+          accessibilityHint={onPress && t('comments.openRecipe')}
+        >
+          {mentionParts(comment.message, comment.mentions).map((part, index) =>
+            part.username ? (
+              <Text
+                key={index}
+                style={styles.mention}
+                onPress={() => onOpenProfile(part.username)}
+                accessibilityRole="link"
+              >
+                {part.text}
+              </Text>
+            ) : (
+              part.text
+            ),
+          )}
+        </Text>
+
+        <View style={styles.actions}>
+          {voteButton('up', counts.up, ThumbsUp)}
+          {voteButton('down', counts.down, ThumbsDown)}
+          {canReply ? (
+            <TouchableOpacity
+              testID="comment-reply"
+              style={styles.action}
+              onPress={() => onReply(comment)}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={t('comments.replyTo', { username })}
+            >
+              <Text style={styles.actionText}>{t('comments.reply')}</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
       </View>
 
-      <Text style={styles.message}>{message}</Text>
-
-      <View style={styles.voteRow}>
-        <AnimatedTouchable
-          style={[styles.votePill, alreadyUp && styles.votePillActiveUp, upStyle]}
-          onPress={handleUp}
+      {hasMenu ? (
+        <TouchableOpacity
+          testID="comment-menu"
+          style={[styles.menu, isReply && styles.replyMenu]}
+          onPress={() => onOpenMenu(comment)}
           activeOpacity={0.7}
           accessibilityRole="button"
-          accessibilityLabel={`Upvote comment, ${counts.up} upvotes`}
-          accessibilityState={{ selected: alreadyUp }}
+          accessibilityLabel={t('comments.options')}
         >
-          <FontAwesome
-            name="thumbs-up"
-            size={14}
-            color={alreadyUp ? css.palette.success : css.palette.neutral500}
-          />
-          <Text style={[styles.votePillText, alreadyUp && styles.votePillTextActiveUp]}>
-            {counts.up}
-          </Text>
-        </AnimatedTouchable>
-
-        <AnimatedTouchable
-          style={[styles.votePill, alreadyDown && styles.votePillActiveDown, downStyle]}
-          onPress={handleDown}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel={`Downvote comment, ${counts.down} downvotes`}
-          accessibilityState={{ selected: alreadyDown }}
-        >
-          <FontAwesome
-            name="thumbs-down"
-            size={14}
-            color={alreadyDown ? css.palette.error : css.palette.neutral500}
-          />
-          <Text style={[styles.votePillText, alreadyDown && styles.votePillTextActiveDown]}>
-            {counts.down}
-          </Text>
-        </AnimatedTouchable>
-
-        <View style={styles.scorePill}>
-          <Text style={styles.scoreText}>{score >= 0 ? `+${score}` : score}</Text>
-        </View>
-      </View>
-    </View>
+          <Ellipsis size={MENU_ICON} color={css.palette.neutral700} />
+        </TouchableOpacity>
+      ) : null}
+    </Row>
   );
 }
 
 const makeStyles = (css) =>
   StyleSheet.create({
-    card: {
-      backgroundColor: css.surface.comment,
-      borderRadius: css.radius.lg,
-      padding: css.spacing.md,
-      marginBottom: css.spacing.sm,
-      ...css.shadow.sm,
-    },
-    header: {
+    // flex-start: stretched, the photo would open a profile from the whole margin
+    // under it.
+    row: {
       flexDirection: 'row',
-      alignItems: 'center',
-      marginBottom: css.spacing.sm,
+      alignItems: 'flex-start',
+      gap: MAIN.gap,
+      paddingTop: MAIN.top,
     },
-    avatar: {
-      width: 36,
-      height: 36,
-      borderRadius: css.radius.pill,
-      // The theme's action colours, darker than the card in dark, where the
-      // action background is the card's own colour. The initial takes the action
-      // ink: white on primary800, a light teal in dark, fell to 2.5:1.
-      backgroundColor: css.surface.commentAvatar,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginRight: css.spacing.sm,
+    replyRow: {
+      gap: REPLY.gap,
+      paddingTop: REPLY.top,
     },
-    avatarText: {
-      color: css.flow.actionText,
-      fontFamily: css.typography.fontHeading,
-      fontSize: css.typography.h5Size,
-    },
-    headerText: {
+    body: {
       flex: 1,
     },
-    username: {
+    // Wraps: two long names push the date to the next line.
+    header: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      columnGap: 6,
+    },
+    // The first line of a reply stands level with its photo.
+    replyHeader: {
+      minHeight: REPLY.photo,
+      alignContent: 'center',
+    },
+    headerBesideMenu: {
+      paddingRight: 32,
+    },
+    // Its icon stands level with the name, and with the right edge of the
+    // message: the padding brings it there, inside a target of 48.
+    menu: {
+      position: 'absolute',
+      top: 2,
+      right: (MENU_ICON - 48) / 2,
+      width: 48,
+      height: 48,
+      paddingTop: 14,
+      alignItems: 'center',
+    },
+    replyMenu: {
+      top: 0,
+      paddingTop: 12,
+    },
+    nameLink: {
+      flexShrink: 1,
+    },
+    name: {
       fontFamily: css.typography.fontHeading,
       fontSize: css.typography.h5Size,
+      lineHeight: css.typography.h5Line,
       color: css.surface.commentInk,
     },
     date: {
       fontFamily: css.typography.fontBody,
       fontSize: css.typography.captionSize,
-      color: css.palette.neutral500,
+      lineHeight: css.typography.captionLine,
+      color: css.palette.neutral700,
+    },
+    answered: {
+      alignSelf: 'flex-start',
+      marginTop: 2,
+    },
+    answeredText: {
+      fontFamily: css.typography.fontBody,
+      fontSize: css.typography.bodySmSize,
+      lineHeight: css.typography.bodySmLine,
+      color: css.palette.neutral700,
+    },
+    answeredName: {
+      fontFamily: css.typography.fontHeading,
+      color: css.surface.commentLink,
     },
     message: {
+      marginTop: 2,
       fontFamily: css.typography.fontBody,
       fontSize: css.typography.bodySize,
       lineHeight: css.typography.bodyLine,
       color: css.surface.commentInk,
-      marginBottom: css.spacing.sm,
     },
-    voteRow: {
+    mention: {
+      color: css.surface.commentLink,
+    },
+    replyMessage: {
+      marginTop: 0,
+    },
+    // Moved left by the padding of a button: the first icon stands under the
+    // first letter of the message.
+    actions: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      columnGap: css.spacing.sm,
+      marginLeft: -css.spacing.sm,
+      marginTop: -2,
+    },
+    action: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: css.spacing.sm,
-    },
-    votePill: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: css.spacing.xs,
-      paddingVertical: css.spacing.xs,
+      gap: 6,
+      minWidth: 48,
+      minHeight: 48,
       paddingHorizontal: css.spacing.sm,
-      borderRadius: css.radius.pill,
-      // Not neutral100, almost the colour of the card in dark and in mint.
-      backgroundColor: css.surface.commentPill,
-      minHeight: 32,
-      minWidth: 56,
-      justifyContent: 'center',
     },
-    votePillActiveUp: {
-      backgroundColor: css.palette.successBg,
-    },
-    votePillActiveDown: {
-      backgroundColor: css.palette.errorBg,
-    },
-    votePillText: {
+    actionText: {
       fontFamily: css.typography.fontUI,
-      fontSize: css.typography.captionSize,
+      fontSize: css.typography.bodySmSize,
+      lineHeight: css.typography.bodySmLine,
       color: css.palette.neutral700,
     },
-    votePillTextActiveUp: {
-      color: css.palette.success,
-    },
-    votePillTextActiveDown: {
-      color: css.palette.error,
-    },
-    scorePill: {
-      marginLeft: 'auto',
-      paddingVertical: css.spacing.xs,
-      paddingHorizontal: css.spacing.sm,
-      borderRadius: css.radius.pill,
-      backgroundColor: css.surface.commentPill,
-    },
-    scoreText: {
+    selectedCount: {
       fontFamily: css.typography.fontHeading,
-      fontSize: css.typography.captionSize,
-      color: css.palette.neutral700,
+      color: css.surface.commentLink,
     },
   });

@@ -70,9 +70,14 @@ jest.mock('react-native-reanimated', () => {
     }
     return animate(toValue, config, callback);
   };
+  const React = require('react');
   const Reanimated = require('react-native-reanimated/mock');
+  const makeSharedValue = Reanimated.useSharedValue;
   return {
     ...Reanimated,
+    // The library's mock makes a new value at each render. A real one lasts as
+    // long as its component, and so does what was set in it.
+    useSharedValue: (init) => React.useState(() => makeSharedValue(init))[0],
     withTiming: holdEnd(Reanimated.withTiming),
     withSpring: holdEnd(Reanimated.withSpring),
   };

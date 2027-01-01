@@ -30,9 +30,9 @@ function filledStore() {
     user: makeUserState(),
     ingredient: { value: [{ _id: 'i1', name: 'Egg', quantity: 2 }] },
     recipe: { value: [{ _id: 'r1', name: 'One' }], catalogIds: ['r1'], resultIds: [] },
-    comment: { value: [{ _id: 'c1' }] },
+    comment: { value: { username: 'testuser', comments: [{ _id: 'c1' }] } },
     picture: { value: 'file:///photo.jpg' },
-    follow: { value: { followingByUsername: { ana: true }, isLoading: false } },
+    follow: { value: { followingByUsername: { ana: true }, pendingByUsername: {}, isKnown: true } },
     notifications: { value: { items: [{ _id: 'n1' }], unread: 1 } },
     pantry: { value: { items: [{ _id: 'p1' }], loading: false, error: null } },
     scan: {

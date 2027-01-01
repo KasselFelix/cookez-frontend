@@ -1,0 +1,51 @@
+# The comments tab: the posts, the other order with my thread unfolded, then the sheet opened to
+# answer, each in the five themes (or THEME). Publishes nothing. It needs the test account to have
+# written a comment that got replies: the CI seed has none.
+appId: com.v2.cookez.dev
+---
+- runFlow: ../common/relaunch.yaml
+- runFlow: ../common/login.yaml
+- tapOn:
+    id: tabbar-Comment
+- extendedWaitUntil:
+    visible:
+      id: comment-menu
+    timeout: 20000
+- waitForAnimationToEnd
+- runFlow:
+    file: ../common/capture.yaml
+    env:
+      SCREEN: comment
+- tapOn:
+    id: comment-sort-liked
+- scrollUntilVisible:
+    element:
+      id: comments-toggle
+    centerElement: true
+    timeout: 60000
+- tapOn:
+    id: comments-toggle
+    index: 0
+- waitForAnimationToEnd
+- runFlow:
+    file: ../common/capture.yaml
+    env:
+      SCREEN: comment-thread
+- tapOn:
+    id: comment-reply
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: comment-field
+    timeout: 10000
+- waitForAnimationToEnd
+- runFlow:
+    file: ../common/capture.yaml
+    env:
+      SCREEN: comment-reply
+- tapOn:
+    id: comment-close
+- extendedWaitUntil:
+    notVisible:
+      id: comment-field
+    timeout: 10000

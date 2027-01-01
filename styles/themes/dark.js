@@ -172,11 +172,16 @@ const surface = {
   base: palette.background,
   raised: palette.surface,
   card: palette.surfaceCard,
-  // A distinct comment card hurt the sheet's clarity in dark: same as cards.
-  comment: palette.surfaceCard,
-  commentPill: palette.surface,
-  commentAvatar: palette.background, // flow.actionBg is the colour of the card here
+  // The comments run to the edges of the screen: in the colour of the cards,
+  // which is also the one of the "+" button, that button would vanish on them.
+  comment: palette.surface,
   commentInk: palette.neutral900, // primary900 is a dark teal, unreadable here
+  commentLink: palette.primary400,
+  avatar: palette.neutral300, // apart from the comments, a card and a sheet
+  avatarInk: palette.neutral900,
+  // As in the light theme: the neutrals of this one would turn it into a light disc.
+  photoBadge: css.surface.photoBadge,
+  photoBadgeInk: css.surface.photoBadgeInk,
   overlay: palette.overlay,
   glass: 'rgba(28,28,30,0.88)',
 };
@@ -214,6 +219,8 @@ const flow = {
   // The lighter teal: #009e97 (pill.textNeutral) read at 4.3:1 on actionBg.
   actionIcon: palette.primary800, // #33b5af, 5.7:1
   actionText: palette.primary800,
+  sheetActionBg: palette.primary800, // actionBg has the colour of a sheet
+  sheetActionText: palette.primary900, // 6.1:1
   clearIcon: palette.error, // 4.2:1 on actionBg
   shutterBg: pill.bgNeutral,
   shutterRing: pill.textNeutral,

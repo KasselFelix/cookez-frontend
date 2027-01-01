@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 import { renderWithProviders } from '../helpers/renderWithProviders';
 import { makeRecipeState } from '../factories/recipe';
 import { updateUserInStore } from '../../reducers/user';
+import { filtersKey } from '../../modules/userFilters';
 
 // Mock the three external collaborators so we drive each terminal state.
 jest.mock('../../modules/recipesApi', () => {
@@ -148,6 +149,9 @@ describe('ResultScreen diets', () => {
     expect(fetchRecipeResult).toHaveBeenCalledTimes(1);
     expect(fetchRecipeResult.mock.calls[0][0].diets).toEqual(['gluten_free', 'no_pork']);
     expect(setCachedResult.mock.calls[0][0].diets).toEqual(['gluten_free', 'no_pork']);
+    // RecipeScreen trusts the marks of a result only for the same filters.
+    const markedFor = () => store.getState().recipe.value[0]._filtersKey;
+    expect(markedFor()).toBe(filtersKey(store.getState().user.value));
 
     // A new render, and a new user object with the same diets: no request.
     await rerender(<ResultScreen navigation={nav} />);
@@ -159,5 +163,6 @@ describe('ResultScreen diets', () => {
     await act(async () => store.dispatch(updateUserInStore({ dietRestrictions: ['no_meat'] })));
     await waitFor(() => expect(fetchRecipeResult).toHaveBeenCalledTimes(2));
     expect(fetchRecipeResult.mock.calls[1][0].diets).toEqual(['no_meat']);
+    await waitFor(() => expect(markedFor()).toBe(filtersKey(store.getState().user.value)));
   });
 });

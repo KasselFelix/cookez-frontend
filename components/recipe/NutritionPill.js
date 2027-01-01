@@ -17,6 +17,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { useTheme } from '../../contexts/ThemeProvider';
 import useT from '../../i18n/useT';
@@ -59,20 +60,38 @@ const reachOf = ({ radius, blur }) => radius + 2 * blur;
 // A disc blurred by a Gaussian, as a gradient. One blur before its edge, on the
 // edge and one blur after it, 84 %, 50 % and 16 % of the centre are left; the
 // centre itself fades when the blur nears the radius.
-function softDisc(orb, color) {
+//
+// Drawn with SVG, which Android turns into a picture once. As a radial-gradient
+// in backgroundImage, eight of them made the Android emulator crash when it
+// draws without a graphics card, as on a CI runner.
+function SoftDisc({ orb, color }) {
   const { radius, blur } = orb;
+  const reach = reachOf(orb);
   const centre = ORB_OPACITY * (1 - Math.exp(-(radius ** 2) / (2 * blur ** 2)));
   const stops = [
     [0, 1],
     [radius - blur, 0.84],
     [radius, 0.5],
     [radius + blur, 0.16],
-    [reachOf(orb), 0],
-  ].map(
-    ([distance, share]) =>
-      `${withAlpha(color, centre * share)} ${(100 * distance) / reachOf(orb)}%`,
+    [reach, 0],
+  ];
+  return (
+    <Svg width={2 * reach} height={2 * reach}>
+      <Defs>
+        <RadialGradient id="orb" gradientUnits="userSpaceOnUse" cx={reach} cy={reach} r={reach}>
+          {stops.map(([distance, share]) => (
+            <Stop
+              key={distance}
+              offset={distance / reach}
+              stopColor={color}
+              stopOpacity={centre * share}
+            />
+          ))}
+        </RadialGradient>
+      </Defs>
+      <Rect width={2 * reach} height={2 * reach} fill="url(#orb)" />
+    </Svg>
   );
-  return `radial-gradient(circle closest-side, ${stops.join(', ')})`;
 }
 
 function Orb({ orb, color }) {
@@ -97,13 +116,9 @@ function Orb({ orb, color }) {
   }));
 
   return (
-    <Animated.View
-      style={[
-        styles.orb,
-        { width: 2 * reach, height: 2 * reach, backgroundImage: softDisc(orb, color) },
-        drift,
-      ]}
-    />
+    <Animated.View style={[styles.orb, { width: 2 * reach, height: 2 * reach }, drift]}>
+      <SoftDisc orb={orb} color={color} />
+    </Animated.View>
   );
 }
 

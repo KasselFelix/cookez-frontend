@@ -35,7 +35,7 @@ const GUARD_FILE = 'modules/sessionExpiry.js';
 // Routes behind requireAuth or optionalAuth on the backend.
 const AUTH_ROUTES = [
   /\/upload\//,
-  /\/recipes\/(add|result|vote\/|all\b|search\b)/, // all, search: filtered for the signed-in user
+  /\/recipes\/(add|result|vote\/|all\b|search\b|detail\b)/, // all, search: filtered for the signed-in user; detail: marked
   /\/comments\/(add|upvote|downvote|update\/|delete\/)/,
   /\/users\/(profile|settings|preferences|me\b|favorites\/|follow\/|unfollow\/)/,
   /\/users\/\$\{path\}\//, // PublicProfileScreen: path is 'follow' or 'unfollow'
@@ -46,14 +46,14 @@ const AUTH_ROUTES = [
 
 // Routes behind optionalAuth: an unknown token answers as a guest
 // (`isLogged: false`), which only refusedAsGuest reads.
-const OPTIONAL_AUTH_ROUTES = [/\/recipes\/(result|all|search)\b/];
+const OPTIONAL_AUTH_ROUTES = [/\/recipes\/(result|all|search|detail)\b/];
 
 const PUBLIC_ROUTES = [
-  /\/recipes\/(origins|detail)\b/,
+  /\/recipes\/origins\b/,
   /\/ingredients\//,
   /\/users\/(public|recipes)\//,
   /\/users\/(signin|signup)\b/,
-  /\/comments\/\$\{user\.username\}/, // GET /comments/:username
+  /\/comments\/\$\{encodeURIComponent\(username\)\}/, // GET /comments/:username
 ];
 
 const HELPERS = ['jsonAuthHeaders', 'authHeaders'];

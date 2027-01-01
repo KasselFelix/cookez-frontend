@@ -27,6 +27,16 @@ describe('withoutBlockedMembers', () => {
     expect(withoutBlockedMembers([butter, own])).toEqual([own]);
   });
 
+  it('gives the quantity to one safe member only: one is enough', () => {
+    const oil = { ...margarine, name: 'canola oil' };
+    expect(withoutBlockedMembers([butter, margarine, oil])).toEqual([
+      { ...margarine, quantity: 100, unit: 'g' },
+      oil,
+    ]);
+    const own = { ...oil, quantity: 50, unit: 'ml' };
+    expect(withoutBlockedMembers([butter, margarine, own])).toEqual([margarine, own]);
+  });
+
   it('leaves a recipe without a blocked row untouched', () => {
     const open = { ...butter, blockedByAllergy: undefined };
     expect(withoutBlockedMembers([open, margarine, tomato])).toEqual([open, margarine, tomato]);

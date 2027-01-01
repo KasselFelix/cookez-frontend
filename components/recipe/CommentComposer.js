@@ -1,214 +1,298 @@
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
-  ActivityIndicator,
+  useWindowDimensions,
 } from 'react-native';
-import { useDispatch, useSelector } from 'react-redux';
-import { BottomSheetView, BottomSheetTextInput } from '@gorhom/bottom-sheet';
-import * as Haptics from 'expo-haptics';
-import addressIp from '../../modules/addressIp';
-import { jsonAuthHeaders } from '../../modules/authHeaders';
-import { guardSession } from '../../modules/sessionExpiry';
-import { addCommentToRecipe } from '../../reducers/recipe';
-import { useTheme } from '../../contexts/ThemeProvider';
+import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
+import { X } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const MAX_LENGTH = 250;
+import InlineMessage from '../feedback/InlineMessage';
+import UserAvatar from '../profile/UserAvatar';
+import { useTheme } from '../../contexts/ThemeProvider';
+import useFollowing from '../../hooks/useFollowing';
+import useKeyboardShown from '../../hooks/useKeyboardShown';
+import useT from '../../i18n/useT';
+import { accountsToMention, mentionAt, putMention } from '../../modules/mentions';
+import MentionSuggestions from './MentionSuggestions';
+import { REPLY } from './commentGeometry';
+
+/** The most the server takes. */
+export const MAX_LENGTH = 500;
+const LINES = 3;
 
 /**
  * CommentComposer
- * BottomSheet content — input + char count + submit. On success dispatches
- * `addCommentToRecipe` with the populated comment shape from the backend.
+ * What the sheet of the comments shows to write one, answer one or edit one's
+ * own. It holds the text while it is typed; sending it is the sheet's. While a
+ * mention is typed, the accounts to choose from take the place of its title.
  *
- * @param {string} recipeId
- * @param {() => void} onClose
+ * @param {{
+ *   view: 'write' | 'reply' | 'edit',
+ *   comment?: object,
+ *   initialText: string,
+ *   isSending?: boolean,
+ *   error?: string | null,
+ *   onChange: (text: string) => void,
+ *   onSend: (message: string) => void,
+ *   onClose: () => void,
+ * }} props `comment`: the one answered or edited; `error`: why the last
+ *   attempt failed
  */
-export default function CommentComposer({ recipeId, onClose }) {
+export default function CommentComposer({
+  view,
+  comment,
+  initialText,
+  isSending = false,
+  error = null,
+  onChange,
+  onSend,
+  onClose,
+}) {
   const css = useTheme();
   const styles = makeStyles(css);
+  const t = useT();
+  const insets = useSafeAreaInsets();
+  const isKeyboardShown = useKeyboardShown();
+  // The field follows the text size of the phone, up to a point: the button must
+  // stay above the keyboard, and the field scrolls.
+  const scale = Math.min(useWindowDimensions().fontScale, 1.5);
+  const [text, setText] = useState(initialText);
+  const [isFocused, setIsFocused] = useState(false);
+  const [cursor, setCursor] = useState(initialText.length);
+  // Where to put the cursor, once: kept, it would hold it there under the finger.
+  const [selection, setSelection] = useState(undefined);
+  // A text given back may end with a mention: it is not being typed.
+  const [isTyping, setIsTyping] = useState(false);
 
-  const user = useSelector((state) => state.user.value);
-  const dispatch = useDispatch();
-  const [message, setMessage] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(null);
+  const mention = isTyping && !isSending ? mentionAt(text, cursor) : null;
+  const following = useFollowing(mention !== null);
+  const suggestions = mention
+    ? accountsToMention(following, mention.typed).filter(
+        ({ username }) => putMention(text, mention, username).text.length <= MAX_LENGTH,
+      )
+    : [];
+  const isMentioning = suggestions.length > 0;
 
-  const trimmed = message.trim();
-  const canSubmit = trimmed.length > 0 && !submitting;
-
-  const handleSubmit = async () => {
-    if (!canSubmit) return;
-    if (!user.token) {
-      setError('You must be signed in to comment.');
-      return;
-    }
-    setSubmitting(true);
-    setError(null);
-    try {
-      const response = await guardSession(
-        user.token,
-        fetch(`${addressIp}/comments/add`, {
-          method: 'POST',
-          headers: jsonAuthHeaders(user.token),
-          body: JSON.stringify({
-            message: trimmed,
-            recipe: recipeId,
-          }),
-        }),
-      );
-      const data = await response.json();
-      if (data.result && data.comment) {
-        dispatch(addCommentToRecipe({ recipeId, comment: data.comment }));
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        setMessage('');
-        onClose?.();
-      } else {
-        setError(data.error || 'Failed to post comment.');
-      }
-    } catch (err) {
-      console.error('Add comment failed', err);
-      setError('Network error — please retry.');
-    } finally {
-      setSubmitting(false);
-    }
+  const change = (next) => {
+    setText(next);
+    onChange(next);
+  };
+  const pick = (username) => {
+    const next = putMention(text, mention, username);
+    change(next.text);
+    setCursor(next.cursor);
+    setSelection({ start: next.cursor, end: next.cursor });
   };
 
+  const message = text.trim();
+  const isUnchanged = view === 'edit' && message === comment.message.trim();
+  const isEmpty = message === '' || isUnchanged;
+  const isReply = view === 'reply';
+  const title = isReply
+    ? t('comments.replyTo', { username: comment.username })
+    : t(`comments.composer.title.${view}`);
+
+  let fieldBorder = isFocused ? css.input.borderColorFocus : css.input.borderColor;
+  if (error) fieldBorder = css.palette.error;
+
   return (
-    <BottomSheetView style={styles.container}>
-      <Text style={styles.title}>Add a comment</Text>
+    // The keyboard covers the bar of the phone: no room to leave for it then.
+    <View style={{ paddingBottom: 12 + (isKeyboardShown ? 0 : insets.bottom) }}>
+      {isMentioning ? (
+        <MentionSuggestions accounts={suggestions} onPick={pick} />
+      ) : (
+        <View style={styles.titleRow}>
+          <Text style={styles.title} numberOfLines={2} accessibilityRole="header">
+            {title}
+          </Text>
+          <TouchableOpacity
+            testID="comment-close"
+            style={styles.close}
+            onPress={onClose}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.close')}
+          >
+            <X size={22} color={css.palette.neutral700} />
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {isReply && !isMentioning ? (
+        <View style={styles.quote}>
+          <View style={styles.quoteLine} />
+          <UserAvatar username={comment.username} image={comment.avatar} size={REPLY.photo} />
+          <Text style={styles.quoteText} numberOfLines={2}>
+            {comment.message}
+          </Text>
+        </View>
+      ) : null}
 
       <BottomSheetTextInput
-        style={styles.input}
-        placeholder="Share your thoughts on this recipe..."
-        placeholderTextColor={css.palette.neutral500}
-        value={message}
-        onChangeText={(text) => {
-          if (text.length <= MAX_LENGTH) setMessage(text);
+        testID="comment-field"
+        style={[
+          styles.field,
+          {
+            height: LINES * css.typography.bodyLine * scale + 2 * FIELD_PADDING,
+            borderColor: fieldBorder,
+          },
+        ]}
+        value={text}
+        onChangeText={(next) => {
+          // Not `editable`: turning it off would drop the keyboard at each send.
+          if (isSending) return;
+          setIsTyping(true);
+          setSelection(undefined);
+          change(next);
         }}
+        selection={selection}
+        onSelectionChange={({ nativeEvent }) => {
+          setCursor(nativeEvent.selection.end);
+          setSelection(undefined);
+        }}
+        autoFocus
         multiline
         maxLength={MAX_LENGTH}
-        accessibilityLabel="Comment text input"
-        editable={!submitting}
+        placeholder={t('comments.composer.placeholder')}
+        placeholderTextColor={css.input.placeholderColor}
+        cursorColor={css.surface.commentLink}
+        selectionColor={css.surface.commentLink}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
+        accessibilityLabel={title}
       />
 
-      <View style={styles.metaRow}>
-        <Text style={styles.charCount}>
-          {message.length}/{MAX_LENGTH}
-        </Text>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-      </View>
+      <InlineMessage
+        message={error ? `${error} ${t('comments.composer.kept')}` : null}
+        style={styles.error}
+      />
 
-      <View style={styles.buttonRow}>
+      <View style={styles.sendRow}>
+        <Text style={styles.count}>
+          {text.length} / {MAX_LENGTH}
+        </Text>
         <TouchableOpacity
-          style={[styles.button, styles.buttonSecondary]}
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel="Cancel comment"
+          style={[styles.send, isEmpty && styles.sendOff]}
+          onPress={() => onSend(message)}
           activeOpacity={0.7}
-          disabled={submitting}
-        >
-          <Text style={styles.buttonSecondaryText}>Cancel</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.button, styles.buttonPrimary, !canSubmit && styles.buttonDisabled]}
-          onPress={handleSubmit}
+          disabled={isEmpty || isSending}
           accessibilityRole="button"
-          accessibilityLabel="Post comment"
-          accessibilityState={{ disabled: !canSubmit }}
-          activeOpacity={0.7}
-          disabled={!canSubmit}
+          accessibilityLabel={view === 'edit' ? t('common.save') : t('comments.composer.publish')}
+          accessibilityState={{ disabled: isEmpty || isSending, busy: isSending }}
         >
-          {submitting ? (
-            <ActivityIndicator color={css.flow.actionText} />
+          {isSending ? (
+            <ActivityIndicator color={css.flow.sheetActionText} />
           ) : (
-            <Text style={styles.buttonPrimaryText}>Post</Text>
+            <Text style={[styles.sendText, isEmpty && styles.sendTextOff]}>
+              {view === 'edit' ? t('common.save') : t('comments.composer.publish')}
+            </Text>
           )}
         </TouchableOpacity>
       </View>
-    </BottomSheetView>
+    </View>
   );
 }
 
+const FIELD_PADDING = 12;
+
 const makeStyles = (css) =>
   StyleSheet.create({
-    container: {
-      paddingHorizontal: css.spacing.lg,
-      paddingTop: css.spacing.sm,
-      paddingBottom: css.spacing.xl,
+    titleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 48,
     },
     title: {
+      flex: 1,
       fontFamily: css.typography.fontHeading,
       fontSize: css.typography.h3Size,
+      lineHeight: css.typography.h3Line,
       color: css.palette.neutral900,
-      marginBottom: css.spacing.md,
     },
-    input: {
-      minHeight: 120,
-      backgroundColor: css.input.bg,
-      borderColor: css.input.borderColor,
-      borderWidth: css.input.borderWidth,
-      borderRadius: css.input.borderRadius,
-      paddingVertical: css.input.paddingV,
-      paddingHorizontal: css.input.paddingH,
-      fontSize: css.input.fontSize,
-      fontFamily: css.input.fontFamily,
-      color: css.input.textColor,
-      textAlignVertical: 'top',
-    },
-    metaRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginTop: css.spacing.xs,
-      marginBottom: css.spacing.md,
-    },
-    charCount: {
-      fontFamily: css.typography.fontBody,
-      fontSize: css.typography.captionSize,
-      color: css.palette.neutral500,
-    },
-    error: {
-      fontFamily: css.typography.fontBody,
-      fontSize: css.typography.captionSize,
-      color: css.palette.error,
-      flexShrink: 1,
-      marginLeft: css.spacing.sm,
-    },
-    buttonRow: {
-      flexDirection: 'row',
-      gap: css.spacing.sm,
-    },
-    button: {
-      flex: 1,
-      minHeight: 44,
-      paddingVertical: css.spacing.sm,
-      paddingHorizontal: css.spacing.md,
-      borderRadius: css.radius.pill,
+    // Moved right: the cross stands under the edge of the field.
+    close: {
+      width: 48,
+      height: 48,
+      marginRight: -13,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    buttonPrimary: {
-      // The theme's action colours: white on primary800 fell to 2.5:1 in dark.
-      backgroundColor: css.flow.actionBg,
+    quote: {
+      flexDirection: 'row',
+      gap: REPLY.gap,
+      paddingBottom: 12,
     },
-    buttonPrimaryText: {
-      color: css.flow.actionText,
-      fontFamily: css.typography.fontUI,
-      fontSize: css.typography.bodySize,
-      fontWeight: '600',
+    // From the photo to the field, as in a thread.
+    quoteLine: {
+      position: 'absolute',
+      left: REPLY.photo / 2 - 1,
+      top: REPLY.photo + 4,
+      bottom: 0,
+      width: 2,
+      backgroundColor: css.border.default,
     },
-    buttonSecondary: {
-      backgroundColor: css.palette.neutral100,
-    },
-    buttonSecondaryText: {
+    // Android cuts a long text for a narrower ellipsis than the one of this
+    // font: without the room on the right, its last dot is clipped.
+    quoteText: {
+      flex: 1,
+      paddingTop: 4,
+      paddingRight: 6,
+      fontFamily: css.typography.fontBody,
+      fontSize: css.typography.bodySmSize,
+      lineHeight: css.typography.bodySmLine,
       color: css.palette.neutral700,
+    },
+    field: {
+      paddingVertical: FIELD_PADDING,
+      paddingHorizontal: 14,
+      borderWidth: css.input.borderWidth,
+      borderRadius: css.input.borderRadius,
+      backgroundColor: css.input.bg,
+      fontFamily: css.input.fontFamily,
+      fontSize: css.input.fontSize,
+      lineHeight: css.typography.bodyLine,
+      color: css.input.textColor,
+      textAlignVertical: 'top',
+    },
+    error: {
+      marginTop: css.spacing.sm,
+    },
+    sendRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: css.spacing.sm,
+    },
+    count: {
+      fontFamily: css.typography.fontBody,
+      fontSize: css.typography.captionSize,
+      lineHeight: css.typography.captionLine,
+      color: css.palette.neutral700,
+    },
+    send: {
+      minWidth: 102,
+      minHeight: 48,
+      paddingHorizontal: css.spacing.lg,
+      borderRadius: css.radius.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: css.flow.sheetActionBg,
+    },
+    sendOff: {
+      backgroundColor: css.button.disabledBg,
+    },
+    sendText: {
       fontFamily: css.typography.fontUI,
       fontSize: css.typography.bodySize,
+      lineHeight: css.typography.bodyLine,
+      color: css.flow.sheetActionText,
     },
-    buttonDisabled: {
-      backgroundColor: css.palette.neutral200,
+    sendTextOff: {
+      color: css.button.disabledText,
     },
   });
