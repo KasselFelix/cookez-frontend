@@ -30,7 +30,7 @@ import {
 } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { CheckCheck, ChevronLeft, Trash2 } from 'lucide-react-native';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useSelector, useStore } from 'react-redux';
 
 import addressIp from '../modules/addressIp';
 import { authHeaders, jsonAuthHeaders } from '../modules/authHeaders';
@@ -56,7 +56,9 @@ export default function NotificationsScreen({ navigation }) {
   const css = useTheme();
   const t = useT();
   const dispatch = useDispatch();
+  const store = useStore();
   const user = useSelector((state) => state.user.value);
+  const token = user?.token;
   const { items, hasMore } = useSelector((state) => state.notifications.value);
 
   const [isLoading, setIsLoading] = useState(false);
@@ -64,9 +66,15 @@ export default function NotificationsScreen({ navigation }) {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState(null);
 
+  // An answer that comes once another account has signed in is not for it.
+  const isSameSession = useCallback(
+    () => store.getState().user.value?.token === token,
+    [store, token],
+  );
+
   const fetchPage = useCallback(
     async ({ before, mode }) => {
-      if (!user?.token) return;
+      if (!token) return;
       // Hermes' URL polyfill is incomplete; build the query string by hand.
       const params = [`limit=${PAGE_LIMIT}`];
       if (before) params.push(`before=${encodeURIComponent(before)}`);
@@ -74,12 +82,13 @@ export default function NotificationsScreen({ navigation }) {
 
       try {
         const res = await guardSession(
-          user.token,
+          token,
           fetch(url, {
-            headers: authHeaders(user.token),
+            headers: authHeaders(token),
           }),
         );
         const data = await res.json();
+        if (!isSameSession()) return;
         if (!data.result) {
           setError(data.error || t('common.error'));
           return;
@@ -106,13 +115,13 @@ export default function NotificationsScreen({ navigation }) {
         setError(t('common.networkError'));
       }
     },
-    [user?.token, dispatch, t],
+    [token, isSameSession, dispatch, t],
   );
 
   // Initial load.
   useEffect(() => {
     let cancelled = false;
-    if (!user?.token) return;
+    if (!token) return;
     setIsLoading(true);
     (async () => {
       await fetchPage({ mode: 'replace' });
@@ -121,7 +130,7 @@ export default function NotificationsScreen({ navigation }) {
     return () => {
       cancelled = true;
     };
-  }, [user?.token, fetchPage]);
+  }, [token, fetchPage]);
 
   const onRefresh = async () => {
     setIsRefreshing(true);
@@ -139,17 +148,18 @@ export default function NotificationsScreen({ navigation }) {
   };
 
   const sendMarkRead = async (payload) => {
-    if (!user?.token) return;
+    if (!token) return;
     try {
       const res = await guardSession(
-        user.token,
+        token,
         fetch(`${addressIp}/notifications/read`, {
           method: 'PATCH',
-          headers: jsonAuthHeaders(user.token),
+          headers: jsonAuthHeaders(token),
           body: JSON.stringify({ ids: payload }),
         }),
       );
       const data = await res.json();
+      if (!isSameSession()) return;
       if (data.result && typeof data.unread === 'number') {
         dispatch(setUnread(data.unread));
       }
@@ -167,17 +177,18 @@ export default function NotificationsScreen({ navigation }) {
   // on failure we re-fetch the page so the row reappears (cheaper than
   // keeping a deep clone of the row around for a manual rollback).
   const handleDelete = async (notif) => {
-    if (!notif?._id || !user?.token) return;
+    if (!notif?._id || !token) return;
     dispatch(removeNotification(notif._id));
     try {
       const res = await guardSession(
-        user.token,
+        token,
         fetch(`${addressIp}/notifications/${notif._id}`, {
           method: 'DELETE',
-          headers: authHeaders(user.token),
+          headers: authHeaders(token),
         }),
       );
       const data = await res.json();
+      if (!isSameSession()) return;
       if (data?.result && typeof data.unread === 'number') {
         dispatch(setUnread(data.unread));
       } else if (!data?.result) {

@@ -7,7 +7,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import { useUnreadInForeground, useUnreadNotifications } from '../../hooks/useUnreadNotifications';
 import { setSessionExpiryHandler } from '../../modules/sessionExpiry';
-import { markAllRead } from '../../reducers/notifications';
+import { markAllRead, setUnread } from '../../reducers/notifications';
 import { addUserToStore, removeUserToStore } from '../../reducers/user';
 import { makeUserState } from '../factories/user';
 import { makeStore } from '../helpers/renderWithProviders';
@@ -25,7 +25,7 @@ jest.mock('@react-navigation/native', () => {
 const storeWith = (unread = 0, items = []) =>
   makeStore({
     user: makeUserState({ token: 'tok-1' }),
-    notifications: { value: { items, unread } },
+    notifications: { value: { items, unread, unreadChanges: 0 } },
   });
 const render = (hook, store) =>
   renderHook(hook, { wrapper: ({ children }) => <Provider store={store}>{children}</Provider> });
@@ -81,6 +81,17 @@ describe.each([
     const store = storeWith(2);
     const { result } = await render(hook, store);
     await act(async () => store.dispatch(markAllRead()));
+    await answer(2);
+    expect(result.current).toBe(0);
+  });
+
+  // Counted by the server just before it saved them as read, answered just after.
+  it('does not bring back those the server was saving as read when asked', async () => {
+    const store = storeWith(2);
+    store.dispatch(markAllRead());
+    const answer = holdAnswer();
+    const { result } = await render(hook, store);
+    await act(async () => store.dispatch(setUnread(0)));
     await answer(2);
     expect(result.current).toBe(0);
   });

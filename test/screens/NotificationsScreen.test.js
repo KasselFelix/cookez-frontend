@@ -1,8 +1,10 @@
 // What a touch on a notification opens, and that it marks it as read.
 import React from 'react';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import NotificationsScreen from '../../screens/NotificationsScreen';
+import { clearNotifications } from '../../reducers/notifications';
+import { addUserToStore } from '../../reducers/user';
 import { makeUserState } from '../factories/user';
 import { fakeNavigation } from '../helpers/fakeNavigation';
 import { renderWithProviders } from '../helpers/renderWithProviders';
@@ -64,5 +66,53 @@ describe('NotificationsScreen', () => {
     expect(JSON.parse(body)).toEqual({ ids: [notif._id] });
     await waitFor(() => expect(store.getState().notifications.value.unread).toBe(0));
     expect(screen.queryByTestId('notification-unread')).toBeNull();
+  });
+});
+
+// On a slow network, the user signs out and someone else signs in on the phone.
+describe('NotificationsScreen, an answer for the account that has left', () => {
+  const notif = notification('new_follower');
+  const list = { result: true, notifications: [notif], unread: 9 };
+
+  // Every answer to the first account that `isLate` picks comes once the next one has signed in.
+  async function openWith(isLate) {
+    let store;
+    global.fetch.mockImplementation(async (_url, { method = 'GET', headers }) => {
+      // Its own list is still on its way: it would hide what was let in.
+      if (headers.Authorization === 'Bearer other') return new Promise(() => {});
+      if (isLate(method)) {
+        await waitFor(() => expect(store).toBeDefined());
+        store.dispatch(clearNotifications());
+        store.dispatch(addUserToStore({ username: 'zoe', token: 'other' }));
+      }
+      return makeResponse(method === 'GET' ? list : { result: true, unread: 8 });
+    });
+    ({ store } = await renderWithProviders(
+      <NotificationsScreen navigation={fakeNavigation('stack')} />,
+      {
+        withNavigation: false,
+        preloadedState: { locale: { value: { lang: 'en' } }, user: makeUserState() },
+      },
+    ));
+    return store;
+  }
+  const expectNothing = async (store) => {
+    await waitFor(() => expect(store.getState().user.value.token).toBe('other'));
+    await act(async () => {});
+    expect(store.getState().notifications.value).toMatchObject({ items: [], unread: 0 });
+  };
+
+  it('leaves out its list', async () => {
+    await expectNothing(await openWith((method) => method === 'GET'));
+  });
+
+  it.each([
+    ['once one is read', 'PATCH', () => screen.getByTestId('notification-new_follower')],
+    ['once one is deleted', 'DELETE', () => screen.getByLabelText('Delete notification')],
+  ])('leaves out its count %s', async (_label, late, button) => {
+    const store = await openWith((method) => method === late);
+    await screen.findByTestId('notification-new_follower');
+    await fireEvent.press(button());
+    await expectNothing(store);
   });
 });

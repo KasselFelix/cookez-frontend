@@ -8,6 +8,9 @@ const initialState = {
   value: {
     items: [], // Notification[] (newest first)
     unread: 0,
+    // How many times something here set the count: tells a count asked before
+    // from one still up to date, even when both are 0 (modules/unreadNotifications.js).
+    unreadChanges: 0,
     lastFetched: null, // ISO string of the last successful fetch
     hasMore: true, // pagination cursor exhausted?
   },
@@ -22,6 +25,7 @@ const notificationsSlice = createSlice({
       const { items = [], unread, hasMore = true } = action.payload || {};
       state.value.items = items;
       state.value.unread = typeof unread === 'number' ? unread : countUnread(items);
+      state.value.unreadChanges += 1;
       state.value.hasMore = hasMore;
       state.value.lastFetched = new Date().toISOString();
     },
@@ -60,11 +64,13 @@ const notificationsSlice = createSlice({
         set.has(n._id) && !n.read ? { ...n, read: true } : n,
       );
       state.value.unread = Math.max(0, state.value.unread - newlyRead);
+      state.value.unreadChanges += 1;
     },
 
     markAllRead: (state) => {
       state.value.items = state.value.items.map((n) => ({ ...n, read: true }));
       state.value.unread = 0;
+      state.value.unreadChanges += 1;
     },
 
     // Permanently drop a notification (swipe-to-delete). If the removed one
@@ -78,6 +84,7 @@ const notificationsSlice = createSlice({
       state.value.items = state.value.items.filter((n) => n._id !== id);
       if (target && !target.read) {
         state.value.unread = Math.max(0, state.value.unread - 1);
+        state.value.unreadChanges += 1;
       }
     },
 
@@ -86,6 +93,7 @@ const notificationsSlice = createSlice({
     setUnread: (state, action) => {
       const next = Number(action.payload);
       state.value.unread = Number.isFinite(next) ? Math.max(0, next) : 0;
+      state.value.unreadChanges += 1;
     },
 
     clearNotifications: () => initialState,

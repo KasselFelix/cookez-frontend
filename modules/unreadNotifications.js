@@ -13,8 +13,8 @@ import { setUnread } from '../reducers/notifications';
  */
 export async function refreshUnread(store, token) {
   if (!token) return;
-  const countNow = () => store.getState().notifications.value.unread;
-  const before = countNow();
+  const changesNow = () => store.getState().notifications.value.unreadChanges;
+  const before = changesNow();
   try {
     // One notification comes with the count: the least the route gives.
     const res = await guardSession(
@@ -23,8 +23,9 @@ export async function refreshUnread(store, token) {
     );
     const { unread } = await res.json();
     if (typeof unread !== 'number') return;
-    // Signed out since, or some were read meanwhile: this count is out of date.
-    if (store.getState().user.value?.token !== token || countNow() !== before) return;
+    // Signed out since, or some were read meanwhile (the server may have counted
+    // before it saved that): this count is out of date.
+    if (store.getState().user.value?.token !== token || changesNow() !== before) return;
     store.dispatch(setUnread(unread));
   } catch {
     // The next focus, or the next return to the app, asks again.
