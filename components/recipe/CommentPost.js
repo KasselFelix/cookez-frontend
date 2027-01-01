@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../contexts/ThemeProvider';
 import useT from '../../i18n/useT';
 import { isPlaceholderSource, resolveRecipeImageSource } from '../../modules/recipeImage';
+import { textStart } from '../../modules/textStart';
 import AuthorPhoto from './AuthorPhoto';
 import CommentThread from './CommentThread';
 import RecipeImage from './RecipeImage';
@@ -14,8 +15,9 @@ const NAME_SLOP = { top: 8, bottom: 4 };
 
 /**
  * CommentPost
- * A recipe as a post of the comments tab: who created it, its name and photo,
- * then my reviews under it, linked by a line.
+ * A recipe as a post of the comments tab: who created it, its name and photo, or
+ * the start of its description when it has no photo, then my reviews under it,
+ * linked by a line.
  *
  * @param {{
  *   post: import('../../modules/commentPosts').Post,
@@ -56,6 +58,9 @@ export default function CommentPost({
   // depends on while rendering, where the catalog has no author.
   const authorName = author?.username;
   const source = resolveRecipeImageSource({ picture: recipe.image });
+  const hasPhoto = !isPlaceholderSource(source);
+  // Absent while an older server answers.
+  const description = hasPhoto ? '' : textStart(recipe.description, DESCRIPTION_LENGTH);
   const openAuthor = () => onOpenProfile(authorName);
 
   return (
@@ -100,13 +105,12 @@ export default function CommentPost({
             style={styles.recipe}
             onPress={onOpenRecipe}
             accessibilityRole="button"
-            accessibilityLabel={recipe.name}
+            accessibilityLabel={description ? `${recipe.name}. ${description}` : recipe.name}
             accessibilityHint={t('commentHub.openRecipe')}
           >
             <Text style={styles.title}>{recipe.name}</Text>
-            {isPlaceholderSource(source) ? null : (
-              <RecipeImage source={source} style={styles.image} />
-            )}
+            {hasPhoto ? <RecipeImage source={source} style={styles.image} /> : null}
+            {description ? <Text style={styles.description}>{description}</Text> : null}
           </Pressable>
         </View>
       </View>
@@ -133,6 +137,8 @@ export default function CommentPost({
 }
 
 const IMAGE_RATIO = 2;
+// About three lines on a phone.
+const DESCRIPTION_LENGTH = 110;
 
 const makeStyles = (css) =>
   StyleSheet.create({
@@ -205,5 +211,12 @@ const makeStyles = (css) =>
       aspectRatio: IMAGE_RATIO,
       marginTop: css.spacing.sm,
       borderRadius: css.radius.lg,
+    },
+    description: {
+      marginTop: css.spacing.xs,
+      fontFamily: css.typography.fontBody,
+      fontSize: css.typography.bodySize,
+      lineHeight: css.typography.bodyLine,
+      color: css.palette.neutral700,
     },
   });
