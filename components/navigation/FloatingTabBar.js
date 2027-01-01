@@ -121,7 +121,7 @@ export default function FloatingTabBar({ state, descriptors, navigation }) {
   const css = useTheme();
   const t = useT();
   const insets = useSafeAreaInsets();
-  const hasUnread = useUnreadInForeground() > 0;
+  const hasUnread = useUnreadInForeground(state.routes[state.index].name) > 0;
   const glass = css.tabBar.glass;
   const colorScheme = css.key === 'dark' ? 'dark' : 'light';
 

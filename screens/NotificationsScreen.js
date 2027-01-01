@@ -233,10 +233,12 @@ export default function NotificationsScreen({ navigation }) {
     // via the nested-navigator params shape so ProfileScreen can read
     // `route.params.initialTab` and switch its in-screen tab on mount.
     if (notif.type === 'expiry_warning') {
-      navigation.navigate('TabNavigator', {
-        screen: 'Profile',
-        params: { initialTab: 'inventory' },
-      });
+      // `pop`: back to the tabs below this screen, not a second set on top of them.
+      navigation.navigate(
+        'TabNavigator',
+        { screen: 'Profile', params: { initialTab: 'inventory' } },
+        { pop: true },
+      );
     }
   };
 
