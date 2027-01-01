@@ -122,11 +122,17 @@ describe('comment slice', () => {
     expect(comments[0].upCount).toBe(4);
   });
 
-  it('changes the text in both places', () => {
+  it('changes the text and its mentions in both places', () => {
     const comments = run(
-      updateCommentMessage({ recipeId: 'r1', commentId: 'mine-in-main', message: 'Better' }),
+      updateCommentMessage({
+        recipeId: 'r1',
+        commentId: 'mine-in-main',
+        message: 'Better',
+        mentions: ['ben'],
+      }),
     );
-    expect(comments[1].message).toBe('Better');
+    expect(comments[1]).toMatchObject({ message: 'Better', mentions: ['ben'] });
+    expect(comments[0].replies[1].mentions).toEqual(['ben']);
     expect(comments[0].replies.map(({ message }) => message)).toEqual(['theirs', 'Better']);
   });
 

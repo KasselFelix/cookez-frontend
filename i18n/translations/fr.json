@@ -26,7 +26,8 @@
     "kickoff": "Scanner",
     "addRecipe": "Ajouter une recette",
     "comment": "Commentaires",
-    "profile": "Profil"
+    "profile": "Profil",
+    "profileUnread": "Profil, nouvelles notifications"
   },
   "auth": {
     "tooManySignIns": "Trop de tentatives de connexion. Réessayez dans quelques minutes.",
@@ -120,6 +121,7 @@
       },
       "placeholder": "Une astuce, un résultat, une question…",
       "publish": "Publier",
+      "mention": "Mentionner {{username}}",
       "networkError": {
         "write": "Erreur réseau : votre commentaire n'est pas parti.",
         "reply": "Erreur réseau : votre réponse n'est pas partie.",
@@ -463,8 +465,15 @@
     "title": "Notifications",
     "markAllRead": "Tout marquer comme lu",
     "empty": "Aucune notification pour l'instant.",
-    "newRecipe": "@{{username}} a publié une nouvelle recette : {{title}}",
-    "newFollower": "@{{username}} a commencé à vous suivre",
+    "newRecipe": "{{who}} a publié une nouvelle recette : {{title}}",
+    "newFollower": "{{who}} a commencé à vous suivre",
+    "commentReply": "{{who}} a répondu à votre commentaire sur {{title}}",
+    "commentMention": "{{who}} vous mentionne dans un commentaire sur {{title}}",
+    "recipeComment": "{{who}} a commenté votre recette {{title}}",
+    "unknown": "Vous avez une nouvelle notification",
+    "deletedAccount": "Un compte supprimé",
+    "deletedRecipe": "recette supprimée",
+    "unread": "Non lue",
     "expiryWarning": "Votre {{ingredient}} périme dans {{days}} jours.",
     "expiryWarningFallbackName": "un ingrédient",
     "deleteAction": "Supprimer la notification",

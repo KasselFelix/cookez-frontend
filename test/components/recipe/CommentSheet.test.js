@@ -37,6 +37,8 @@ const comment = (_id, overrides = {}) => ({
 const theirs = comment('c1', { message: 'Tasty' });
 const mine = comment('c2', { username: 'testuser', message: 'Too salty' });
 const reply = comment('c3', { username: 'marie', parent: 'c2', message: 'Use less' });
+// The same for each attempt, chosen by the app (modules/commentPublisher.js).
+const submissionId = expect.any(String);
 const published = (message) => ({ result: true, comment: comment('c9', { message }) });
 const gone = [
   { result: false, error: 'Comment not found' },
@@ -124,7 +126,8 @@ describe.each([
     await type('  Great dish ');
     await press('Post');
 
-    expect(lastCall()).toEqual(['POST', '/comments/add', { message: 'Great dish', recipe: 'r1' }]);
+    const sent = { message: 'Great dish', recipe: 'r1', submissionId };
+    expect(lastCall()).toEqual(['POST', '/comments/add', sent]);
     expect(messages()).toEqual(['Tasty', 'Too salty', 'Use less', 'Great dish']);
     expect(onPublished).toHaveBeenCalledWith(expect.objectContaining({ _id: 'c9' }));
     expect(field()).toBeNull();
@@ -143,14 +146,15 @@ describe.each([
     await type('Thanks');
     await press('Post');
 
-    const sent = { message: 'Thanks', recipe: 'r1', replyTo: 'c1' };
+    const sent = { message: 'Thanks', recipe: 'r1', replyTo: 'c1', submissionId };
     expect(lastCall()).toEqual(['POST', '/comments/add', sent]);
     expect(sheet.onPublished).toHaveBeenCalledTimes(1);
   });
 
   it('edits my comment, with the text the server kept', async () => {
-    mockFetchJson({ result: true, comment: comment('c2', { message: 'Less salt.' }) });
-    const { openMenu, messages, onPublished } = await render();
+    const kept = { message: 'Less salt.', mentions: ['marie'] };
+    mockFetchJson({ result: true, comment: comment('c2', kept) });
+    const { openMenu, messages, onPublished, store } = await render();
     await openMenu();
     await press('Edit');
     expect(text()).toBe('Too salty');
@@ -160,6 +164,7 @@ describe.each([
 
     expect(lastCall()).toEqual(['PUT', '/comments/update/c2', { message: 'Less salt' }]);
     expect(messages()).toEqual(['Tasty', 'Less salt.', 'Use less']);
+    expect(store.getState().recipe.value[0].comments[1].mentions).toEqual(['marie']);
     expect(onPublished).not.toHaveBeenCalled();
     expect(field()).toBeNull();
   });

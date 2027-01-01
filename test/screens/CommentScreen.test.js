@@ -84,7 +84,7 @@ async function openTab({
 }
 const button = (name) => screen.getByRole('button', { name });
 const press = (name) => fireEvent.press(button(name));
-const messages = () => screen.queryAllByText(/^message /).map((node) => node.props.children);
+const messages = () => screen.queryAllByText(/^message /).map((node) => node.children.join(''));
 const inStore = (store, id) =>
   store.getState().comment.value.comments.find(({ _id }) => _id === id);
 
@@ -177,7 +177,7 @@ describe('CommentScreen actions', () => {
       stored: [{ _id: 'r1', name: 'Rice bowl', comments: [comment('c1'), reply] }],
     });
     await fireEvent.press(screen.getAllByTestId('comment-reply')[2]);
-    await fireEvent.changeText(await screen.findByTestId('comment-field'), 'Thanks');
+    await fireEvent.changeText(await screen.findByTestId('comment-field'), 'message new');
     await press('Post');
 
     expect(await screen.findByText('message new')).toBeTruthy();

@@ -118,7 +118,7 @@ describe('RecipeScreen comments', () => {
 
     expect(await screen.findByRole('button', { name: 'Like, 9' })).toBeSelected();
     expect(JSON.parse(calls('/comments/upvote')[0][1].body)).toEqual({ _id: 'c2' });
-    expect(screen.getAllByText(/^message/).map((node) => node.props.children)).toEqual([
+    expect(screen.getAllByText(/^message/).map((node) => node.children.join(''))).toEqual([
       'message c1',
       'message c2',
     ]);

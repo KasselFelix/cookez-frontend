@@ -181,10 +181,11 @@ export const recipeSlice = createSlice({
         return { ...r, comments: filtered };
       });
     },
-    // Updates only the `message` field of a single comment, immutably.
+    // Updates the `message` of a single comment and the `mentions` the server
+    // read in it, immutably.
     // recipeId optional — same scan-all fallback as deleteComment.
     updateCommentMessage: (state, action) => {
-      const { recipeId, commentId, message } = action.payload;
+      const { recipeId, commentId, message, mentions } = action.payload;
       if (!commentId) return;
       state.value = state.value.map((r) => {
         if (recipeId && r._id !== recipeId) return r;
@@ -193,7 +194,7 @@ export const recipeSlice = createSlice({
         const updated = comments.map((c) => {
           if (c._id !== commentId) return c;
           touched = true;
-          return { ...c, message };
+          return { ...c, message, mentions };
         });
         if (!touched) return r;
         return { ...r, comments: updated };

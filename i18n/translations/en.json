@@ -26,7 +26,8 @@
     "kickoff": "Scan",
     "addRecipe": "Add recipe",
     "comment": "Comments",
-    "profile": "Profile"
+    "profile": "Profile",
+    "profileUnread": "Profile, new notifications"
   },
   "auth": {
     "tooManySignIns": "Too many sign-in attempts. Please try again in a few minutes.",
@@ -120,6 +121,7 @@
       },
       "placeholder": "A tip, a result, a question…",
       "publish": "Post",
+      "mention": "Mention {{username}}",
       "networkError": {
         "write": "Network error: your comment was not sent.",
         "reply": "Network error: your reply was not sent.",
@@ -462,8 +464,15 @@
     "title": "Notifications",
     "markAllRead": "Mark all as read",
     "empty": "No notifications yet.",
-    "newRecipe": "@{{username}} posted a new recipe: {{title}}",
-    "newFollower": "@{{username}} started following you",
+    "newRecipe": "{{who}} posted a new recipe: {{title}}",
+    "newFollower": "{{who}} started following you",
+    "commentReply": "{{who}} replied to your comment on {{title}}",
+    "commentMention": "{{who}} mentioned you in a comment on {{title}}",
+    "recipeComment": "{{who}} commented on your recipe {{title}}",
+    "unknown": "You have a new notification",
+    "deletedAccount": "A deleted account",
+    "deletedRecipe": "deleted recipe",
+    "unread": "Unread",
     "expiryWarning": "Your {{ingredient}} expires in {{days}} days.",
     "expiryWarningFallbackName": "an ingredient",
     "deleteAction": "Delete notification",

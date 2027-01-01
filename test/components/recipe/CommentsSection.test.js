@@ -43,7 +43,7 @@ async function renderSection(comments, props = {}) {
   return { ...actions, update: (list, extra) => rerender(ui(list, extra)) };
 }
 // The messages on screen, from top to bottom.
-const messages = () => screen.queryAllByText(/^message /).map((node) => node.props.children);
+const messages = () => screen.queryAllByText(/^message /).map((node) => node.children.join(''));
 const press = (name) => fireEvent.press(screen.getByRole('button', { name }));
 
 describe('CommentsSection', () => {

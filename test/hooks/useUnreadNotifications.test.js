@@ -1,13 +1,17 @@
-// useUnreadNotifications: the bell count, asked on focus with the token in the
-// header. Invisible to the user, a refused session still signs out.
+// The unread count: asked on focus by the bell of the profile, and by the tab
+// bar once signed in, then each time the app comes back to the foreground.
 import React from 'react';
+import { AppState } from 'react-native';
 import { Provider } from 'react-redux';
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 
-import useUnreadNotifications from '../../hooks/useUnreadNotifications';
+import { useUnreadInForeground, useUnreadNotifications } from '../../hooks/useUnreadNotifications';
 import { setSessionExpiryHandler } from '../../modules/sessionExpiry';
+import { markAllRead, setUnread } from '../../reducers/notifications';
+import { addUserToStore, removeUserToStore } from '../../reducers/user';
+import { makeUserState } from '../factories/user';
 import { makeStore } from '../helpers/renderWithProviders';
-import { makeResponse } from '../mocks/api';
+import { makeResponse, mockFetchError } from '../mocks/api';
 
 // Focus = mount here: the hook runs outside a navigator.
 jest.mock('@react-navigation/native', () => {
@@ -18,16 +22,28 @@ jest.mock('@react-navigation/native', () => {
   };
 });
 
-const renderCount = (store) =>
-  renderHook(() => useUnreadNotifications('tok-1'), {
-    wrapper: ({ children }) => <Provider store={store}>{children}</Provider>,
+const storeWith = (unread = 0, items = []) =>
+  makeStore({
+    user: makeUserState({ token: 'tok-1' }),
+    notifications: { value: { items, unread, unreadChanges: 0 } },
   });
+const render = (hook, store) =>
+  renderHook(hook, { wrapper: ({ children }) => <Provider store={store}>{children}</Provider> });
+const count = (unread) => makeResponse({ result: true, unread });
+// Keeps the answer until the test gives it.
+const holdAnswer = () => {
+  let settle;
+  global.fetch.mockImplementationOnce(() => new Promise((resolve) => (settle = resolve)));
+  return (unread) => act(async () => settle(count(unread)));
+};
 
-describe('useUnreadNotifications', () => {
+describe.each([
+  ['useUnreadNotifications', () => useUnreadNotifications('tok-1')],
+  ['useUnreadInForeground', () => useUnreadInForeground()],
+])('%s', (_name, hook) => {
   it('stores the unread count asked with the token in the header', async () => {
-    global.fetch = jest.fn().mockResolvedValue(makeResponse({ result: true, unread: 3 }));
-    const { result } = await renderCount(makeStore());
-
+    global.fetch.mockResolvedValue(count(3));
+    const { result } = await render(hook, storeWith());
     await waitFor(() => expect(result.current).toBe(3));
     const [url, init] = global.fetch.mock.calls[0];
     expect(url).toMatch(/\/notifications\?limit=1$/);
@@ -37,18 +53,91 @@ describe('useUnreadNotifications', () => {
   it('reports a refused session and keeps the count', async () => {
     const onRefused = jest.fn();
     setSessionExpiryHandler(onRefused);
-    global.fetch = jest
-      .fn()
-      .mockResolvedValue(
-        makeResponse({ result: false, error: 'Invalid token' }, { status: 401, ok: false }),
-      );
-    const { result } = await renderCount(
-      makeStore({ notifications: { value: { items: [], unread: 2 } } }),
+    global.fetch.mockResolvedValue(
+      makeResponse({ result: false, error: 'Invalid token' }, { status: 401, ok: false }),
     );
-
+    const { result } = await render(hook, storeWith(2));
     await waitFor(() =>
       expect(onRefused).toHaveBeenCalledWith({ token: 'tok-1', atStartup: false }),
     );
     expect(result.current).toBe(2);
+  });
+
+  it.each([
+    ['without network', () => mockFetchError()],
+    [
+      'when the server fails',
+      () => global.fetch.mockResolvedValue(makeResponse({ result: false })),
+    ],
+  ])('keeps the count %s', async (_label, fail) => {
+    fail();
+    const { result } = await render(hook, storeWith(2));
+    await act(async () => {});
+    expect(result.current).toBe(2);
+  });
+
+  it('does not bring back those read while the answer was on its way', async () => {
+    const answer = holdAnswer();
+    const store = storeWith(2);
+    const { result } = await render(hook, store);
+    await act(async () => store.dispatch(markAllRead()));
+    await answer(2);
+    expect(result.current).toBe(0);
+  });
+
+  // Counted by the server just before it saved them as read, answered just after.
+  it('does not bring back those the server was saving as read when asked', async () => {
+    const store = storeWith(2);
+    store.dispatch(markAllRead());
+    const answer = holdAnswer();
+    const { result } = await render(hook, store);
+    await act(async () => store.dispatch(setUnread(0)));
+    await answer(2);
+    expect(result.current).toBe(0);
+  });
+
+  it('leaves the count of a session out of the next one', async () => {
+    const answer = holdAnswer();
+    const store = storeWith();
+    const { result } = await render(hook, store);
+    global.fetch.mockResolvedValue(count(0));
+    await act(async () => store.dispatch(addUserToStore({ username: 'zoe', token: 'other' })));
+    await answer(5);
+    expect(result.current).toBe(0);
+  });
+});
+
+describe('useUnreadInForeground, over time', () => {
+  let changeTo;
+  let remove;
+  beforeEach(() => {
+    remove = jest.fn();
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => {
+      changeTo = (state) => act(async () => listener(state));
+      return { remove };
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('asks again when the app comes back, not when it leaves', async () => {
+    global.fetch.mockResolvedValue(count(0));
+    const { result } = await render(() => useUnreadInForeground(), storeWith());
+    await changeTo('inactive');
+    await changeTo('background');
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    global.fetch.mockResolvedValue(count(4));
+    await changeTo('active');
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(result.current).toBe(4);
+  });
+
+  it('asks nothing once signed out', async () => {
+    global.fetch.mockResolvedValue(count(0));
+    const store = storeWith();
+    await render(() => useUnreadInForeground(), store);
+    await act(async () => store.dispatch(removeUserToStore()));
+    expect(remove).toHaveBeenCalledTimes(1);
+    await changeTo('active');
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 });

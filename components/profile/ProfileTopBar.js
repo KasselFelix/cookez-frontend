@@ -112,6 +112,7 @@ export default function ProfileTopBar({
         <TopBarButton
           label={t('profile.topBarNotifications')}
           onPress={onNotifications}
+          testID="profile-notifications"
           badge={unread}
         >
           <Bell size={25} color={iconColor} />
